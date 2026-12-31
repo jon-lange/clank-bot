@@ -468,6 +468,8 @@ mod offer_tests;
 #[cfg(test)]
 mod promise_tests;
 #[cfg(test)]
+mod room_tests;
+#[cfg(test)]
 mod skill_talk_tests;
 #[cfg(test)]
 mod skill_tests;
