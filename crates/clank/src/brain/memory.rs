@@ -1,13 +1,13 @@
 use crate::store;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 const MOST_TURNS: usize = 40;
 const MOST_FACTS: usize = 100;
 const MOST_ALIKE: usize = 10;
-const SAYS_LITTLE: [&str; 117] = [
+const SAYS_LITTLE: [&str; 127] = [
     "a", "an", "the", "and", "or", "but", "nor", "so", "as", "if", "than", "then", "this", "that", "these", "those",
     "there", "here", "it", "its", "i", "im", "me", "my", "mine", "you", "your", "yours", "he", "him", "his", "she",
     "her", "hers", "we", "us", "our", "they", "them", "their", "is", "isn", "are", "aren", "was", "wasn", "were", "be",
@@ -15,7 +15,8 @@ const SAYS_LITTLE: [&str; 117] = [
     "shall", "should", "may", "might", "must", "not", "no", "yes", "to", "of", "in", "on", "at", "by", "for", "from",
     "with", "without", "about", "into", "out", "up", "down", "off", "over", "after", "before", "just", "very",
     "really", "too", "also", "only", "what", "who", "whom", "whose", "when", "where", "why", "how", "which", "s", "t",
-    "m", "d", "ll", "re", "ve", "please", "remember", "forget", "said", "say",
+    "m", "d", "ll", "re", "ve", "please", "remember", "forget", "said", "say", "hey", "clank", "ok", "okay", "now",
+    "delete", "erase", "remove", "note", "notes",
 ];
 const STUCK: usize = 3;
 pub const IN_A_SKILL: &str = " [skill: ";
@@ -60,14 +61,12 @@ impl Saved {
     }
 
     fn note_use(&mut self, talk: &str) {
-        let mut used = speaking_of(talk, &self.facts);
-        for at in used.clone() {
-            let may_correct_it = speaking_of(&self.facts[at], &self.facts).into_iter().filter(|later| *later > at);
-            used.extend(may_correct_it);
+        let notes: Vec<_> = self.facts.iter().map(|note| telling_words(note)).collect();
+        let mut used: BTreeSet<_> = speaking_of(&telling_words(talk), &notes).collect();
+        while let Some(at) = used.pop_first() {
+            used.extend(speaking_of(&notes[at], &notes).filter(|later| *later > at));
+            self.is_used(self.facts[at].clone());
         }
-        used.sort_unstable();
-        used.dedup();
-        used.into_iter().for_each(|at| self.is_used(self.facts[at].clone()));
     }
 
     fn is_used(&mut self, note: String) {
@@ -146,7 +145,9 @@ impl Memory {
     }
 }
 
-fn telling_words(text: &str) -> HashSet<String> {
+type Words = HashSet<String>;
+
+fn telling_words(text: &str) -> Words {
     let text = text.to_lowercase();
     let words = text.split(|letter: char| !letter.is_alphanumeric());
     let words = words.filter(|word| !word.is_empty() && !SAYS_LITTLE.contains(word));
@@ -155,17 +156,30 @@ fn telling_words(text: &str) -> HashSet<String> {
 
 fn is_quoted_in(note: &str, pair: &[Turn]) -> bool {
     let talk = pair.iter().map(|turn| turn.content.as_str()).collect::<Vec<_>>().join(" ");
-    let (wanted, told) = (telling_words(note), telling_words(&talk));
-    let says_it_all = !wanted.is_empty() && wanted.is_subset(&told);
-    says_it_all || talk.to_lowercase().contains(&note.to_lowercase())
+    let words = telling_words(note);
+    let shared = words.intersection(&telling_words(&talk)).count();
+    shared > 0 && shared >= words.len().min(2) || talk.to_lowercase().contains(&note.to_lowercase())
 }
 
-pub fn speaking_of(said: &str, notes: &[String]) -> Vec<usize> {
-    let said = telling_words(said);
-    let notes: Vec<_> = notes.iter().map(|note| telling_words(note)).collect();
+fn speaking_of<'a>(said: &'a Words, notes: &'a [Words]) -> impl Iterator<Item = usize> + 'a {
     let sets_apart = |word: &String| notes.iter().filter(|note| note.contains(word)).count() <= MOST_ALIKE;
-    let is_meant = |note: &HashSet<String>| note.intersection(&said).any(sets_apart);
-    (0..notes.len()).filter(|at| is_meant(&notes[*at])).collect()
+    (0..notes.len()).filter(move |at| notes[*at].intersection(said).any(sets_apart))
+}
+
+pub fn only<T>(mut items: impl Iterator<Item = T>) -> Option<T> {
+    items.next().filter(|_| items.next().is_none())
+}
+
+pub fn named_in<'a>(request: &str, notes: &'a [String]) -> Option<&'a String> {
+    let asked = telling_words(request);
+    let fits = only(notes.iter().filter(|note| asked.is_subset(&telling_words(note))));
+    fits.filter(|note| !asked.is_empty() && asked.len() >= telling_words(note).len().min(2))
+}
+
+pub fn worded_like<'a>(wanted: &str, notes: &'a [String]) -> Option<&'a String> {
+    let wanted = telling_words(wanted);
+    let fits = |note: &Words| !note.is_empty() && (wanted.is_subset(note) || note.is_subset(&wanted));
+    only(notes.iter().filter(|note| !wanted.is_empty() && fits(&telling_words(note))))
 }
 
 pub fn is_same(one: &str, other: &str) -> bool {

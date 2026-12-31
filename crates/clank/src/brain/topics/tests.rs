@@ -91,6 +91,8 @@ fn only_a_request_to_forget_is_one() {
         "I don't live in Chicago anymore, forget that.",
         "Forget that I don't like tea",
         "Yes, forget everyone.",
+        "Why don't you forget Sam",
+        "Can't you just forget that I like tea",
         "forget Sam",
     ] {
         assert!(asks_to_forget(said), "{said}");
@@ -104,6 +106,15 @@ fn only_a_request_to_forget_is_one() {
         "I always lock the door, but I forget why",
         "Did you forget that I like tea?",
         "Why do you forget that I like tea?",
+        "You always forget that I am allergic to peanuts",
+        "How could you forget that I am allergic to peanuts?",
+        "Why can't you forget that dog?",
+        "I don't want you to ever forget that I like tea",
+        "Please don't you ever go and forget that I like tea",
+        "Nobody should forget I like tea",
+        "There's no need to forget I like tea",
+        "How do you remove a wine stain?",
+        "What's the best way to remove a wine stain?",
         "I like tea",
     ] {
         assert!(!asks_to_forget(said), "{said}");

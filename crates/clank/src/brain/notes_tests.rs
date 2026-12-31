@@ -18,7 +18,10 @@ fn a_new_town_takes_the_place_of_the_old_one() {
     let raw = "[neutral] Noted. [remember: Sam lives in Denver] [drop: Sam lives in Chicago]";
     let (_folder, mut clank, calls) =
         with_notes(&[raw, "[neutral] Denver."], &["Sam lives in Chicago", "Sam likes tea"]);
-    clank.answer("Remember I live in Denver now", no_photo).unwrap();
+    let reply = clank.answer("Remember I live in Denver now", no_photo).unwrap();
+    assert_eq!(reply.text, "Noted. Shall I forget this: \"Sam lives in Chicago\"?");
+    assert_eq!(clank.memory.facts(), ["Sam lives in Chicago", "Sam likes tea", "Sam lives in Denver"]);
+    clank.answer("yes", no_photo).unwrap();
     assert_eq!(clank.memory.facts(), ["Sam likes tea", "Sam lives in Denver"]);
     clank.answer("where do I live?", no_photo).unwrap();
     let sent = format!("{:?}", lock(&calls)[1]);
@@ -31,7 +34,7 @@ fn an_offered_note_drops_the_old_one_only_after_a_yes() {
     for (answer, kept) in [("yes", "Sam lives in Denver"), ("no", "Sam lives in Chicago")] {
         let (_folder, mut clank, _) = with_notes(&[raw, "[neutral] Fine."], &["Sam lives in Chicago"]);
         let offered = clank.answer("I moved to Denver", no_photo).unwrap();
-        assert_eq!(offered.text, "Fancy. Want me to remember that?");
+        assert_eq!(offered.text, "Fancy. Want me to remember that, and forget \"Sam lives in Chicago\"?");
         assert_eq!(clank.memory.facts(), ["Sam lives in Chicago"]);
         clank.answer(answer, no_photo).unwrap();
         assert_eq!(clank.memory.facts(), [kept]);
@@ -39,12 +42,106 @@ fn an_offered_note_drops_the_old_one_only_after_a_yes() {
 }
 
 #[test]
-fn a_new_fact_never_takes_an_unrelated_note_with_it() {
-    let raw = "[neutral] Noted. [remember: has moved to Denver] [drop: is allergic to peanuts]";
-    let (_folder, mut clank, _) = with_notes(&[raw], &["is allergic to peanuts"]);
-    let reply = clank.answer("Remember I moved to Denver", no_photo).unwrap();
-    assert_eq!(reply.text, "Noted.");
-    assert_eq!(clank.memory.facts(), ["is allergic to peanuts", "has moved to Denver"]);
+fn a_new_fact_takes_no_note_that_he_did_not_name() {
+    let allergy = "Sam is allergic to peanuts";
+    for (said, ending) in [
+        ("Remember I have a new bike", "[remember: Sam has a new bike]"),
+        ("Remember I'm allergic to cats too", "[remember: Sam is allergic to cats]"),
+        ("Remember I moved to Denver", "[remember: has moved to Denver]"),
+        ("I got a new job", "[maybe: Sam got a new job]"),
+    ] {
+        let raw: &'static str = Box::leak(format!("[neutral] Noted. {ending} [drop: {allergy}]").into_boxed_str());
+        let (_folder, mut clank, _) = with_notes(&[raw, "[neutral] Fine."], &[allergy, "Sam likes tea"]);
+        let reply = clank.answer(said, no_photo).unwrap();
+        assert!(reply.text.contains(allergy) && reply.text.ends_with('?'), "{said}: {}", reply.text);
+        assert_eq!(clank.memory.facts()[0], allergy, "{said}");
+        clank.answer("no", no_photo).unwrap();
+        assert_eq!(clank.memory.facts()[0], allergy, "{said}");
+    }
+}
+
+#[test]
+fn a_note_told_again_is_never_offered_for_deletion() {
+    let raw = "[neutral] Noted. [remember: Sam likes tea] [drop: Sam likes tea]";
+    let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea"]);
+    assert_eq!(clank.answer("Remember I like tea", no_photo).unwrap().text, "Noted.");
+    assert_eq!(clank.memory.facts(), ["Sam likes tea"]);
+}
+
+#[test]
+fn a_request_deletes_at_once_only_the_one_note_it_names() {
+    let notes = ["Sam is allergic to tea", "Sam likes tea", "Sam has a dog"];
+    for (said, dropped) in [
+        ("Forget that Sam likes gin", "Sam is allergic to tea"),
+        ("Forget that Sam likes gin", "Sam likes tea"),
+        ("Forget that I like tea", "Sam is allergic to tea"),
+        ("Forget tea", "Sam likes tea"),
+        ("Hey, this is Sam, forget my address", "Sam has a dog"),
+        ("forget everything, this is Sam", "Sam has a dog"),
+        ("forget Sam", "Sam has a dog"),
+        ("Forget that", "Sam has a dog"),
+    ] {
+        let raw: &'static str = Box::leak(format!("[neutral] Gone. [drop: {dropped}]").into_boxed_str());
+        for notes in [&notes[..], &[dropped]] {
+            let (_folder, mut clank, _) = with_notes(&[raw], notes);
+            let reply = clank.answer(said, no_photo).unwrap();
+            assert_eq!(reply.text, format!("Shall I forget this: \"{dropped}\"?"), "{said}");
+            assert_eq!(clank.memory.facts(), notes, "{said}");
+        }
+    }
+    let (_folder, mut clank, _) = with_notes(&["[neutral] Gone. [drop: Sam likes tea]"], &notes);
+    assert_eq!(clank.answer("Hey Clank, delete the note that I like tea", no_photo).unwrap().text, "Gone.");
+    assert_eq!(clank.memory.facts(), ["Sam is allergic to tea", "Sam has a dog"]);
+}
+
+#[test]
+fn a_note_he_words_differently_is_still_found() {
+    for ending in ["likes tea", "tea", "Sam like tea", "note: Sam likes tea", "Sam likes tea a lot"] {
+        let raw: &'static str = Box::leak(format!("[neutral] Gone. [drop: {ending}]").into_boxed_str());
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea", "Sam has a dog"]);
+        assert_eq!(clank.answer("Forget that I like tea", no_photo).unwrap().text, "Gone.", "{ending}");
+        assert_eq!(clank.memory.facts(), ["Sam has a dog"], "{ending}");
+    }
+}
+
+#[test]
+fn a_forgotten_fact_leaves_with_the_talk_that_told_it_in_other_words() {
+    for note in ["Sam likes tea", "The user likes tea", "likes to drink tea", "likes tea"] {
+        let offer: &'static str = Box::leak(format!("[happy] Nice. [maybe: {note}]").into_boxed_str());
+        let drop: &'static str = Box::leak(format!("[neutral] Gone. [drop: {note}]").into_boxed_str());
+        let answers = [offer, "[smug] You like tea.", drop, "[happy] Hello."];
+        let (folder, mut clank, calls) = with_notes(&answers, &["Sam has a dog"]);
+        for said in ["I like tea", "yes", "what do I like?", "Forget that I like tea", "hello"] {
+            clank.answer(said, no_photo).unwrap();
+        }
+        assert_eq!(clank.memory.facts(), ["Sam has a dog"]);
+        let sent = format!("{:?}", lock(&calls).last().unwrap().1);
+        let written = std::fs::read_to_string(folder.path().join("memory.json")).unwrap();
+        assert!(!sent.contains("tea") && !written.contains("tea"), "{note}: {sent} {written}");
+    }
+}
+
+#[test]
+fn he_never_lets_a_promise_to_forget_stand_when_no_note_went() {
+    for told in ["Done.", "Okay, I'll forget that.", "Consider it out of my head.", "As you wish."] {
+        let raw: &'static str = Box::leak(format!("[neutral] {told}").into_boxed_str());
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea"]);
+        let reply = clank.answer("Forget that I like tea", no_photo).unwrap();
+        assert_eq!(reply.text, format!("{told} I deleted no note."));
+    }
+    let raw = "[neutral] Use cold water, and the stain is gone.";
+    let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea"]);
+    let reply = clank.answer("How can you remove a wine stain?", no_photo).unwrap();
+    assert_eq!(reply.text, "Use cold water, and the stain is gone.");
+}
+
+#[test]
+fn asked_to_keep_the_note_he_read_back_he_keeps_it() {
+    let raw = "[neutral] Gone. [drop: lives at 12 Main Street]";
+    let (_folder, mut clank, _) = with_notes(&[raw, "[neutral] Kept."], &["lives at 12 Main Street"]);
+    clank.answer("Forget my address", no_photo).unwrap();
+    clank.answer("Yes, remember it", no_photo).unwrap();
+    assert_eq!(clank.memory.facts(), ["lives at 12 Main Street"]);
 }
 
 #[test]
@@ -76,7 +173,7 @@ fn he_admits_when_there_is_no_such_note() {
     for (raw, told) in [
         ("[neutral] Gone. [drop: Sam likes gin]", "I found no note like that, so I deleted nothing."),
         ("[neutral] Gone. [drop: Sam has blood type A]", "I found no note like that, so I deleted nothing."),
-        ("[neutral] Gone.", "Gone. I haven't deleted anything. To do that, say \"forget\" and what."),
+        ("[neutral] Gone.", "Gone. I deleted no note."),
         ("[curious] Which note?", "Which note?"),
     ] {
         let notes = ["Sam likes tea", "Sam has blood type A+", "Sam has blood type A-"];
@@ -112,13 +209,15 @@ fn he_reads_a_note_back_when_the_request_did_not_name_it() {
 }
 
 #[test]
-fn one_yes_never_covers_a_note_he_did_not_read_back() {
-    let raw = "[neutral] Gone. [drop: lives at 12 Main Street] [maybe: has a new job]";
-    let (_folder, mut clank, _) = with_notes(&[raw], &["lives at 12 Main Street"]);
-    let reply = clank.answer("Forget my address, I have a new job", no_photo).unwrap();
-    assert!(reply.text.contains("I haven't deleted anything"), "{}", reply.text);
+fn one_yes_covers_only_what_he_read_back() {
+    let raw = "[neutral] Gone. [drop: likes tea] [drop: lives at 12 Main Street] [maybe: has a new job]";
+    let (_folder, mut clank, _) = with_notes(&[raw], &["likes tea", "lives at 12 Main Street"]);
+    let reply = clank.answer("Forget tea and my address, I have a new job", no_photo).unwrap();
+    let asked = "Want me to remember that, and forget \"likes tea\" and \"lives at 12 Main Street\"?";
+    assert_eq!(reply.text, asked);
+    assert_eq!(clank.memory.facts(), ["likes tea", "lives at 12 Main Street"]);
     clank.answer("yes", no_photo).unwrap();
-    assert_eq!(clank.memory.facts(), ["lives at 12 Main Street", "has a new job"]);
+    assert_eq!(clank.memory.facts(), ["has a new job"]);
 }
 
 #[test]
@@ -198,6 +297,16 @@ fn an_old_note_that_is_mentioned_never_outlives_its_correction() {
     assert_eq!(clank.memory.facts()[..2], [old, new]);
     clank.memory.keep([], trivia(100..199)).unwrap();
     assert_eq!((clank.memory.facts().len(), clank.memory.facts()[0].as_str()), (100, new));
+}
+
+#[test]
+fn the_last_of_several_corrections_stays_the_longest() {
+    let notes = ["Sam lives in Chicago", "Sam lives in Denver", "has moved from Denver to Boston"];
+    let (_folder, mut clank, _) = with_notes(&["[neutral] Windy."], &notes);
+    clank.memory.keep([], trivia(0..97)).unwrap();
+    clank.answer("How is Chicago?", no_photo).unwrap();
+    clank.memory.keep([], trivia(100..198)).unwrap();
+    assert_eq!(clank.memory.facts()[..2], notes[1..]);
 }
 
 #[test]

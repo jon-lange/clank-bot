@@ -1,7 +1,7 @@
 use super::{Brain, Reply};
 use crate::brain::company::asks_to_take_a_photo;
 use crate::brain::memory::is_same;
-use crate::brain::notes::{IT_IS_GONE, words};
+use crate::brain::notes::{IT_IS_GONE, KEPT_THE_REST, words};
 use crate::brain::promises::NOTHING_FORGOTTEN;
 use crate::brain::topics::{
     agrees, asks_for_a_job, asks_for_everyone, asks_to_forget, asks_to_remember, asks_to_turn_off, is_about_money,
@@ -51,7 +51,9 @@ impl Brain {
         let agrees_to_the_note = || is_yes(&said.to_lowercase().replace("forget", "").replace("delete", ""));
         self.offer.as_ref().is_some_and(|offer| {
             let only_forgets = offer.facts.is_empty() && !offer.drops.is_empty();
-            is_yes(said) || offer.everyone && agrees_to_everyone() || only_forgets && agrees_to_the_note()
+            let keeps_it = only_forgets && asks_to_remember(said);
+            let agrees_to_it = offer.everyone && agrees_to_everyone() || only_forgets && agrees_to_the_note();
+            !keeps_it && (is_yes(said) || agrees_to_it)
         })
     }
 
@@ -125,29 +127,23 @@ impl Brain {
             Offer { everyone: false, facts: Vec::new(), drops: Vec::new(), job: None, made: Instant::now() };
         if !reply.facts.is_empty() && !asks_to_remember(said) {
             offer.facts = std::mem::take(&mut reply.facts);
-            if !asks_to_forget(said) {
-                offer.drops = std::mem::take(&mut reply.drops);
-            }
         }
         let money = |(_, task): &(String, String)| is_about_money(said) || is_about_money(task);
         let asked = asks_for_a_job(said, &self.bots.names());
         offer.job = reply.job.take_if(|job| self.bots.known(&job.0).is_ok() && (!asked || money(job)));
-        if !unsure.is_empty() && (offer.job.is_some() || !offer.facts.is_empty()) {
-            reply.say(NOTHING_FORGOTTEN);
-        }
         offer.everyone = reply.forgets.take_if(|name| name.trim().eq_ignore_ascii_case("all")).is_some();
         if offer.everyone {
-            (offer.job, offer.facts, offer.drops) = (None, Vec::new(), Vec::new());
+            (offer.job, offer.facts) = (None, Vec::new());
             reply.drops.clear();
             reply.say_instead(REALLY_EVERYONE);
         } else if let Some((bot, task)) = &offer.job {
-            offer.drops.clear();
+            if asks_to_forget(said) && !unsure.is_empty() {
+                reply.say(if reply.drops.is_empty() { NOTHING_FORGOTTEN } else { KEPT_THE_REST });
+            }
             let task: String = task.trim_end_matches('.').chars().take(LONGEST_TASK).collect();
             reply.say(&format!("Shall I pass this to {bot}: {task}?"));
-        } else if !offer.facts.is_empty() {
-            reply.say("Want me to remember that?");
-        } else if !unsure.is_empty() {
-            Self::read_back(&unsure, reply);
+        } else if !(offer.facts.is_empty() && unsure.is_empty()) {
+            Self::read_back(said, !offer.facts.is_empty(), &unsure, reply);
             offer.drops = unsure;
         }
         let offers = offer.everyone || offer.job.is_some() || !(offer.facts.is_empty() && offer.drops.is_empty());

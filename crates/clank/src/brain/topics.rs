@@ -188,12 +188,17 @@ pub fn number_in(said: &str) -> Option<u8> {
 }
 
 pub fn asks_to_forget(said: &str) -> bool {
-    let refusals = ["not", "never", "dont", "cant", "cannot", "wont", "didnt", "doesnt", "shouldnt", "mustnt"];
+    let refusals = [
+        "not", "never", "dont", "cant", "cannot", "wont", "didnt", "doesnt", "shouldnt", "mustnt", "nobody", "how",
+        "why", "what", "whats", "always",
+    ];
     said.split([',', '.', '!', '?', ';', ':']).map(simple).any(|part| {
+        let part = part.replace("why dont you", "").replace("cant you", "");
+        let part = part.replace("no need", "never").replace("no one", "nobody");
         let words: Vec<_> = part.split_whitespace().collect();
         let only_tells = |at: usize| {
             let before = &words[..at];
-            let refuses = before.iter().rev().take(4).any(|word| refusals.contains(word));
+            let refuses = before.iter().any(|word| refusals.contains(word));
             refuses || matches!(before, [.., "i" | "we" | "they"] | [.., "did" | "do" | "does", "you"])
         };
         let orders = ["forget", "delete", "erase", "remove"];
