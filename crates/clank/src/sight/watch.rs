@@ -52,6 +52,7 @@ pub trait Witness: Send + Sync + 'static {
     fn saw(&self, sight: Sight);
     fn talking(&self) -> bool;
     fn hears_a_voice(&self) -> bool;
+    fn called_by_name(&self) -> bool;
     fn facing(&self) -> f32;
     fn watches_a_print(&self) -> bool;
 }
@@ -59,6 +60,7 @@ pub trait Witness: Send + Sync + 'static {
 #[derive(Default)]
 struct Rhythm {
     face: Option<Instant>,
+    mouths: Option<Instant>,
     who: Option<Instant>,
     things: Option<Instant>,
     print: Option<Instant>,
@@ -117,6 +119,7 @@ impl Watcher {
     pub fn look(&mut self, picture: &RgbImage, now: Instant) -> Result<()> {
         let pace = if self.witness.talking() || lock(&self.people).is_meeting() { QUICK } else { CALM };
         if time_for(&mut self.rhythm.face, pace, now) {
+            self.rhythm.mouths = Some(now);
             let faces = self.faces.find(picture)?;
             self.nearest = faces.first().copied();
             let place = |face: Face| direction(face.frame.middle(), picture.dimensions());
@@ -131,6 +134,7 @@ impl Watcher {
                 self.recognize(known, picture, faces.len() == 1, now)?;
             }
         }
+        self.compare_mouths_between_talks(picture, now)?;
         let knowledge = self.knowledge.clone();
         self.check_the_print(picture, now)?;
         let Some(known) = knowledge.get() else { return Ok(()) };
@@ -152,10 +156,21 @@ impl Watcher {
     fn find_talker(&mut self, picture: &RgbImage, faces: &[Face], now: Instant) -> Option<Face> {
         let talker = self.talker.as_mut()?;
         if !self.witness.talking() {
-            *talker = Talker::default();
+            talker.wait(picture, faces, now);
             return None;
         }
+        talker.begin(self.witness.called_by_name(), now);
         talker.look(picture, faces, self.witness.hears_a_voice(), now)
+    }
+
+    fn compare_mouths_between_talks(&mut self, picture: &RgbImage, now: Instant) -> Result<()> {
+        if let Some(talker) = self.talker.as_mut().filter(|talker| talker.sees_several())
+            && !self.witness.talking()
+            && time_for(&mut self.rhythm.mouths, QUICK, now)
+        {
+            talker.wait(picture, &self.faces.find(picture)?, now);
+        }
+        Ok(())
     }
 
     fn check_the_print(&mut self, picture: &RgbImage, now: Instant) -> Result<()> {
@@ -266,6 +281,9 @@ mod tests {
         fn hears_a_voice(&self) -> bool {
             false
         }
+        fn called_by_name(&self) -> bool {
+            false
+        }
         fn facing(&self) -> f32 {
             0.0
         }
@@ -302,6 +320,9 @@ mod tests {
             false
         }
         fn hears_a_voice(&self) -> bool {
+            false
+        }
+        fn called_by_name(&self) -> bool {
             false
         }
         fn facing(&self) -> f32 {
@@ -362,6 +383,9 @@ mod tests {
         fn hears_a_voice(&self) -> bool {
             true
         }
+        fn called_by_name(&self) -> bool {
+            true
+        }
         fn facing(&self) -> f32 {
             0.0
         }
@@ -387,6 +411,28 @@ mod tests {
             talk.over.store(true, Ordering::Relaxed);
             look(20);
             assert_eq!(lock(&talk.seen).last().unwrap().0, None);
+        }
+    }
+
+    #[test]
+    fn his_name_turns_him_at_once_to_the_one_whose_mouth_just_moved() {
+        for on in [true, false] {
+            let folder = tempfile::tempdir().unwrap();
+            let people = Arc::new(Mutex::new(People::open(folder.path().join("people.json")).unwrap()));
+            let talk = Arc::new(Talk { seen: Mutex::default(), over: AtomicBool::new(true) });
+            let mut watcher = Watcher::new(Arc::default(), people, talk.clone(), on).unwrap();
+            let start = Instant::now();
+            let mut look = |tenth: usize, talks: [bool; 2]| {
+                watcher.look(&pair(tenth / 2, talks), start + Duration::from_millis(100 * tenth as u64)).unwrap();
+            };
+            (0..14).for_each(|tenth| look(tenth, [false; 2]));
+            (14..24).for_each(|tenth| look(tenth, [false, true]));
+            assert!(lock(&talk.seen).iter().all(|(talker, _)| talker.is_none()), "he turned before his name");
+            assert_eq!(lock(&talk.seen).len(), 4, "the rest of his watching sped up too");
+            talk.over.store(false, Ordering::Relaxed);
+            (24..28).for_each(|tenth| look(tenth, [false; 2]));
+            let (talker, _) = lock(&talk.seen)[4];
+            assert_eq!(talker.is_some_and(|(left, _)| left < 0.0), on);
         }
     }
 }

@@ -13,6 +13,7 @@ use crate::state::{Company, Mood, Phase};
 use anyhow::Result;
 use jiff::{Timestamp, ZonedDateTime};
 use std::path::Path;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -307,6 +308,10 @@ impl Witness for Senses {
 
     fn hears_a_voice(&self) -> bool {
         self.shared.phase() == Phase::Listening && self.shared.meter.hears_a_voice()
+    }
+
+    fn called_by_name(&self) -> bool {
+        self.shared.called.load(Ordering::Relaxed)
     }
 
     fn facing(&self) -> f32 {

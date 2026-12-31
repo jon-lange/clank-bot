@@ -103,6 +103,10 @@ impl Witness for Aloud {
         self.talker
     }
 
+    fn called_by_name(&self) -> bool {
+        false
+    }
+
     fn facing(&self) -> f32 {
         0.0
     }

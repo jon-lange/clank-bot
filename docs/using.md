@@ -86,6 +86,10 @@ voice, he compares how much each mouth moves. It takes him one to three seconds 
 nearest face. Then he stays with that person until someone else clearly talks, someone comes or goes, or the talk ends. He
 compares only people within about a meter. On a Mac, set `CLANK_FOLLOW=on` too.
 
+When someone says his name, he turns at once to the one whose mouth just moved. If no mouth clearly moved more than the
+others in the last second or so, he starts with the nearest face. For this his camera must be on between talks. On the robot
+it is, unless you set `CLANK_NOTICE=off`. On a Mac, set `CLANK_NOTICE=on`.
+
 This is off because it was tried only on drawn faces, not on people. Try it with a friend first: run
 `target/release/clank see talker`, sit side by side about a meter away, and take turns talking. It uses only the camera, so
 it judges the mouths even in silence.

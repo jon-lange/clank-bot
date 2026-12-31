@@ -210,6 +210,7 @@ impl Robot {
 
     pub fn handle(&mut self, event: Event) {
         self.shared.stop.store(self.shared.leaving(), Ordering::Relaxed);
+        self.shared.called.store(matches!(event, Event::Called), Ordering::Relaxed);
         self.shared.change(|view| (view.guilt, view.trick) = (None, None));
         let stranger = self.put_private_things_away();
         let rest = lock(&self.shared.view).rest;

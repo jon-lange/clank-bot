@@ -16,6 +16,7 @@ const MOST_IN_ONE_LOOK: f32 = 0.15;
 const MORE_THAN_THE_OTHERS: f32 = 2.0;
 const SURE_AFTER: usize = 3;
 const MISSED_FOR: Duration = Duration::from_secs(1);
+const JUST_NOW: Duration = Duration::from_secs(1);
 
 struct Part {
     across: Range<i32>,
@@ -46,20 +47,21 @@ fn contrast(look: &GrayImage) -> f32 {
 struct Person {
     face: Face,
     look: GrayImage,
+    moved: f32,
     talks: f32,
 }
 
 impl Person {
     fn new(picture: &RgbImage, face: Face) -> Self {
         let straight = Turn::matching(&face.marks[EYES_AND_NOSE], &PLACES[EYES_AND_NOSE]).cut(picture, SIDE);
-        Self { face, look: imageops::grayscale(&straight), talks: 0.0 }
+        Self { face, look: imageops::grayscale(&straight), moved: 0.0, talks: 0.0 }
     }
 
     fn follows(&mut self, before: &Self, voice: bool) {
         let change = |part: &Part| part.change(&self.look, &before.look);
         let moved = (change(&MOUTH) - change(&REST)) / contrast(&self.look).max(1.0);
-        let moved = moved.clamp(0.0, MOST_IN_ONE_LOOK);
-        self.talks = if voice { before.talks + (moved - before.talks) * NEWEST } else { before.talks };
+        self.moved = moved.clamp(0.0, MOST_IN_ONE_LOOK);
+        self.talks = if voice { before.talks + (self.moved - before.talks) * NEWEST } else { before.talks };
     }
 }
 
@@ -69,32 +71,62 @@ pub struct Talker {
     seen: Option<Instant>,
     chosen: Option<usize>,
     leading: (Option<usize>, usize),
+    waits: bool,
+    last_to_move: Option<(usize, Instant)>,
 }
 
 impl Talker {
+    pub fn sees_several(&self) -> bool {
+        self.people.len() > 1
+    }
+
+    pub fn wait(&mut self, picture: &RgbImage, faces: &[Face], now: Instant) {
+        if !self.waits {
+            *self = Self { waits: true, ..Self::default() };
+        }
+        self.look(picture, faces, true, now);
+    }
+
+    pub fn begin(&mut self, by_name: bool, now: Instant) {
+        if !self.waits {
+            return;
+        }
+        let caller = self.last_to_move.filter(|(_, at)| by_name && now.duration_since(*at) <= JUST_NOW);
+        let people = if caller.is_some() { std::mem::take(&mut self.people) } else { Vec::new() };
+        *self = Self { chosen: caller.map(|(who, _)| who), seen: self.seen, people, ..Self::default() };
+    }
+
     pub fn look(&mut self, picture: &RgbImage, faces: &[Face], voice: bool, now: Instant) -> Option<Face> {
         let mut faces: Vec<Face> = faces.iter().filter(|face| face.frame.width >= LARGE_ENOUGH).copied().collect();
         faces.sort_by(|a, b| a.frame.x.total_cmp(&b.frame.x));
         let same = faces.len() == self.people.len();
         if same || self.seen.is_none_or(|seen| now.duration_since(seen) > MISSED_FOR) {
             if !same || faces.len() < 2 {
-                *self = Self::default();
+                *self = Self { waits: self.waits, ..Self::default() };
             }
             if faces.len() > 1 {
                 self.seen = Some(now);
-                self.compare(faces.into_iter().map(|face| Person::new(picture, face)).collect(), voice);
+                self.compare(faces.into_iter().map(|face| Person::new(picture, face)).collect(), voice, now);
             }
         }
         self.chosen.and_then(|chosen| self.people.get(chosen)).map(|person| person.face)
     }
 
-    fn compare(&mut self, mut people: Vec<Person>, voice: bool) {
+    fn compare(&mut self, mut people: Vec<Person>, voice: bool, now: Instant) {
         people.iter_mut().zip(&self.people).for_each(|(person, before)| person.follows(before, voice));
         self.people = people;
         if !voice {
             return;
         }
         let leader = self.leader();
+        if self.waits {
+            match leader {
+                Some(leader) if self.people[leader].moved >= MOVES => self.last_to_move = Some((leader, now)),
+                None if self.people.iter().any(|person| person.talks >= MOVES) => self.last_to_move = None,
+                _ => {}
+            }
+            return;
+        }
         let looks = if leader == self.leading.0 { self.leading.1 + 1 } else { 1 };
         self.leading = (leader, looks);
         if leader.is_some() && looks >= SURE_AFTER {
@@ -180,5 +212,32 @@ pub mod tests {
         assert_eq!(room.sees(&alone, true), Some(1));
         let later: Vec<_> = (0..8).map(|_| room.sees(&alone, true)).collect();
         assert_eq!(later.last(), Some(&None));
+    }
+
+    #[test]
+    fn he_turns_at_once_to_the_mouth_that_moved_just_before_his_name() {
+        let turns_to = |before: &[(usize, [bool; 2])], by_name: bool| {
+            let mut room = Room::new();
+            for (looks, talks) in before {
+                for _ in 0..*looks {
+                    room.looks += 1;
+                    let picture = pair(room.looks, *talks);
+                    let faces = room.faces.find(&picture).unwrap();
+                    room.talker.wait(&picture, &faces, room.start + LOOK * room.looks as u32);
+                }
+            }
+            room.talker.begin(by_name, room.start + LOOK * (room.looks + 1) as u32);
+            room.sees(&pair(room.looks, [false; 2]), false)
+        };
+        let (left, right, both, nobody) = ([true, false], [false, true], [true; 2], [false; 2]);
+        for (who, talks) in [left, right].into_iter().enumerate() {
+            assert_eq!(turns_to(&[(5, nobody), (5, talks), (2, nobody)], true), Some(who));
+            assert_eq!(turns_to(&[(5, nobody), (5, talks), (2, nobody)], false), None, "nobody said his name");
+        }
+        assert_eq!(turns_to(&[(20, left), (15, nobody)], true), None, "he turned to someone who chewed long ago");
+        assert_eq!(turns_to(&[(20, left), (6, nobody)], true), None, "the mouth stopped more than a second ago");
+        assert_eq!(turns_to(&[(20, left), (6, right)], true), Some(1), "an earlier talker won");
+        assert_eq!(turns_to(&[(10, both)], true), None);
+        assert_eq!(turns_to(&[(5, left), (5, both)], true), None);
     }
 }
