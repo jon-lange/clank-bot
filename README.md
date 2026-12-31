@@ -238,8 +238,9 @@ are extra.
 
 People give his software other bodies, and new characters move in.
 
-- **[Wisp](https://github.com/JayGe/clank-bot-retro/tree/wisp-crt-retro)** by JayGe lives in an old black and white tube TV.
-  Wisp worries about being switched off, and hides from the TV licensing van.
+- **[Wisp](https://github.com/JayGe/clank-bot-retro/tree/wisp-crt-retro)** by John ([@gi7ugv](https://x.com/gi7ugv)) lives in
+  an old mini tube TV and gets its picture by radio. Wisp worries about being switched off, and hides from the TV licensing
+  van. [Watch Wisp](https://x.com/gi7ugv/status/2138632991861838266)
 
 Made one? Keep your own name, call it "powered by Clank", and
 [show us](https://github.com/jon-lange/clank-bot/issues). We'll add it here.
