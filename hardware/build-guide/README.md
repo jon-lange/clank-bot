@@ -3,8 +3,8 @@
 You have the parts and the printed pieces. This takes you from there to a finished Clank, one step at a time. You need no
 experience.
 
-**These steps are drafts.** The clips are made from the real part files, and nobody has finished this version yet. If a step is
-wrong or unclear, [tell us](https://github.com/jon-lange/clank-bot/issues).
+**These steps are drafts.** The clips are made from the part files and still show the older, lower head. Nobody has
+finished this version yet. If a step is wrong or unclear, [tell us](https://github.com/jon-lange/clank-bot/issues).
 
 Still need the parts? See [parts, tools and printing](../README.md).
 
@@ -75,7 +75,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 3. Lead the camera cable out over the middle of the edge with the power socket, between two posts. It must not cross a corner hole: a screw goes through there later. It leaves its socket pointing at the memory card, so turn it with one soft diagonal fold, like a ribbon. Don't press the fold flat, and keep the cable off the fan.
 4. Line up all 40 pins, with the posts over the four corner holes. Hold the screen by its edges and press it on gently and straight.
 5. Look from the side. All four posts must touch the Pi, and the cooler must touch nothing. Daylight under a post? Press the pins fully in. Never close the gap with screws.
-6. Measure from the front of the glass to the back of the Pi's board. That picks your [Pi feet](../README.md#pi-feet): 25.5 mm means two grooves.
+6. Pull the clear film and its tab off the glass. Then measure from the front of the glass to the back of the Pi's board, near all four corners. That picks your [screen rings](../README.md#screen-rings-and-pi-feet). No calipers? Step 6 finds them too.
 7. Connect power. After a minute or two his face appears. Then shut him down, wait for the red light and unplug.
 
 > Never press on the glass. Do the posts sit beside the holes? You are a row of pins off: lift the screen and try again.
@@ -89,7 +89,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 ![Melt in the brass inserts](05-melt-in-the-brass-inserts.gif)
 
 1. Stand an insert in its hole, narrow end down.
-2. Iron at about 230 °C. Rest it on the brass. Do not push. Can't set yours? It runs far hotter: touch the brass for two seconds, lift, look, and touch again.
+2. Iron at about 230 °C. Rest it straight on the brass and let it sink. Do not force it. Can't set yours? It runs far hotter: touch the brass for two seconds, lift, look, and touch again.
 3. Stop when it is level. Let it cool before you touch it.
 4. 16 big ones (M3): four each in body, crown, frame and head front. Lay the frame flat side up, with its raised rings on the table. Its holes go right through, so stop when the brass is level.
 5. 9 small ones (M2.5): four in the crown, four in the body, one in the neck.
@@ -98,30 +98,34 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 6. Put the brain into his head
 
-**You need:** Head front, head frame, the Pi with its screen and camera, four Pi feet of the height you measured, four M2 x 6 and four M2.5 x 8 screws.
+**You need:** Head front, head frame, the Pi with its screen and camera, the three screen rings, four Pi feet, a little double-sided tape, one M2.5 x 6, four M2 x 6 and four M2.5 x 8 screws.
 
-> **Wait with this step.** On the real screen the Pi sits about 10 mm lower than in the model, so the block does not fit this head front. A corrected head is on its way. Don't print the head parts yet.
+> Is your head front 123 mm tall? That is the old one, and the screen does not fit. [Print the new one](../README.md#print), 133 mm tall.
 
 ![Put the brain into his head](06-put-the-brain-into-his-head.gif)
 
-1. Everything unplugged. Take the memory card out, so it can't get knocked.
-2. Lay the head front face down on a soft cloth. Lower the whole block in, glass down: memory card side first, USB side last. Tilt it to get that first edge under the posts, then lay it flat.
-3. Camera over its hole: four M2 x 6 screws. Not too tight.
-4. Push the memory card back in through the opening in the side.
-5. Set a foot on each corner hole of the Pi, small round pad down. Fix each one with an M2.5 x 8, down into the screen's post. Not tight yet.
-6. Turn the arms, seen from the back with his top up: top left points down, bottom left up, bottom right outward to the right, top right down and slightly left.
-7. Lay the bare frame on. It must touch all four columns of the front, and each foot must meet its hole.
-8. Lift the frame off and tighten the four feet, a little each.
+1. Everything unplugged. Take the memory card out, so it can't get knocked. Is the clear film off the glass? Its tab does not fit in the head.
+2. Lay the head front face down on a soft cloth. Lay your screen rings in its square, the thickest first. They fit any way round. A dot of thin tape on each side keeps them there. Didn't measure? Start without a ring and leave the camera screws for last.
+3. Lower the whole block in, glass down. The edge with the power socket goes first, with the memory card side a little ahead. Slide that edge under the two upper columns, then lay the USB side down flat.
+4. Camera over its hole: four M2 x 6 screws. Not too tight. You reach the upper two through the round holes in the slope of the roof, with a screwdriver shaft up to 4 mm.
+5. Push the memory card back in through the opening in the side.
+6. On the table, turn an M2.5 x 6 into the outer hole of each foot once, then take it out. It cuts its own thread. Without this, the screws in step 20 don't grab. An M2.5 x 8 must slide freely through the other hole.
+7. Set a foot on each corner hole of the Pi, small round pad down. The pocket goes over the white cooler pin. Use only feet with this pocket, and the same number of grooves on all four. Fix each one with an M2.5 x 8, down into the screen's post. Not tight yet.
+8. Turn the arms, seen from the back with his top up: top left points down, bottom left up, bottom right outward to the right, top right down and slightly left.
+9. Lay the bare frame on, without screws. It must lie flat on all four columns of the front, and each foot must meet its hole. A gap between the feet and the frame? That gap is about the ring you need. Between two sizes, take the thinner one.
+10. Lift the frame off and tighten the four feet, a little each.
 
 > It is a close fit. If the block catches, lift it out and tilt it again. Don't force it. Hold it by the edges of the screen.
 >
-> The frame rocks or stands off? The feet are too tall: take the next number of grooves up.
+> The frame rocks or stands off? The rings are too thick: use a thinner one, as in [the table](../README.md#screen-rings-and-pi-feet). The screen moves when you tilt the head? Use a thicker one. Never pull a gap closed with screws.
+>
+> Want him running before he has a neck? Plug in the Pi's power cable first and lead it out through the large opening at the bottom. Then hold the frame with four M3 x 12. It comes off again for step 19.
 >
 > Feel for 6 turns in each post. Do not force it further. If a screw gets stiff sooner, stop: put M3 washers under its head, as in [the measuring table](../README.md#before-the-big-plates).
 
 ## 7. Solder the pins on
 
-**You need:** Motor board (ItsyBitsy), its two pin rows, breadboard, pliers, soldering iron, flux core solder for electronics.
+**You need:** Motor board (ItsyBitsy), its two pin rows, breadboard, pliers, soldering iron, flux core solder for electronics, multimeter.
 
 ![Solder the pins on](07-solder-the-pins-on.gif)
 
@@ -132,6 +136,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 5. Keep it there and feed in a little solder from the other side, until it makes a small shiny cone.
 6. Do the corners first, then all 28. Let each one cool.
 7. No solder may touch two pins. If it does, melt it and wipe it away.
+8. Multimeter on beep. G to the metal of the USB socket must beep. G to BAT and G to USB must stay silent. Don't plug the board in before that.
 
 ![One pin up close, right and wrong](one-pin.png)
 
@@ -339,17 +344,16 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 20. Join the head front to the frame
 
-**You need:** The second motor board bar, four M3 x 12, four M2.5 x 6 and two M2.5 x 8 screws. Maybe an M3 washer.
+**You need:** The second motor board bar, four M3 x 12, four M2.5 x 6 and two M2.5 x 8 screws.
 
 ![Join the head front to the frame](20-join-the-head-front-to-the-frame.gif)
 
 1. Hold the front close and coil the spare cable on the spool.
 2. Push the front straight on by hand. No cable may get pinched.
-3. No screws yet: the frame must touch all four columns of the front. If it rocks or stands off, the feet are too tall. Take the next number up.
+3. No screws yet: the frame must lie flat on all four columns of the front. If it rocks or stands off, the screen rings are too thick. Go back to step 6.
 4. Four M3 x 12 screws hold the front. One goes through the motor board tray, one through the motor holder.
 5. Now fit the second motor board bar: two M2.5 x 8.
-6. A foot does not reach the frame? Put an M3 washer in the gap.
-7. Four M2.5 x 6 screws go through the sunk holes into the Pi's feet. Tighten them a little each. Feet with 4 or 5 grooves: M2.5 x 5.
+6. Four M2.5 x 6 screws go through the sunk holes into the Pi's feet. Tighten them a little each. They don't grab? Cut the threads first, as in step 6.
 
 > **Try the Pi's power plug first.** Can it tilt in from behind at the top edge? If it is too long, plug it in now, with the other end out of the wall.
 >
@@ -369,8 +373,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 1. Pi power: tilt the plug in from behind at the top edge, then push it down.
 2. Micro USB into the motor board. Leave its other end loose for now.
-3. Straight plugs? First bring the motor board's and the sound board's cable out through the USB ear. Then click the ear on.
-4. Both USB plugs go in at his left side: motor board and sound.
+3. Straight plugs? Slip a small white ring onto the USB ear from its peg side. Then bring the motor board's and the sound board's cable out through the USB ear. Click the ear on.
+4. Both USB plugs go in at the side, on the left when you look at his face: motor board and sound.
 5. Nodding motor: orange to the wire from 10, red to 6 volts, brown to minus.
 6. 6 volts must not touch the Pi or the motor board. Look once more.
 7. Now switch him on and try everything before you close him up.
@@ -388,14 +392,20 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 22. Close him up
 
-**You need:** Head back, two side caps, white lines and camera ring, four M3 x 12 screws, a little glue.
+**You need:** Head back, two side caps, white lines and rings, four M3 x 12 screws, a little white craft glue.
 
 ![Close him up](22-close-him-up.gif)
 
 1. Put the back on. No cable may stick out.
 2. Four M3 x 12 screws.
-3. Click on the side caps. They pull off again for the card and USB. The USB ear stays on in place of the left cap.
-4. Press the thin white lines into place with a little glue. Use no glue on the USB ear, so its line can move to the closed cap.
-5. Plug him in and say: Hey Clank.
+3. Slip a small white ring onto each side cap from the side with the pegs. It does not fit on later.
+4. Click on the caps. Two pegs: memory card side. Five pegs: USB side, with the single peg at the bottom. They pull off again. The USB ear stays on in place of the USB cap.
+5. Press the thin white lines into place with a little glue. Use no glue on the USB ear, so its ring can move to the closed cap.
+6. Glue the camera ring flat on the front, centered round the lens. It has no groove.
+7. Plug him in and say: Hey Clank.
 
 > If the back does not close by itself, a cable is in the way. Do not press.
+>
+> Super glue instead? Its fumes leave a white haze on the lens and the glass. Robot off, lens covered, tiny dabs, moving air.
+>
+> The Pi's power button is now out of reach. To turn him off, hold a finger on his face for two seconds and touch **Turn off**, or say "turn yourself off", then "yes".

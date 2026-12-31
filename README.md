@@ -133,12 +133,10 @@ say "flip a coin", and his eyes land heads or tails. [What he does when nobody i
 
 ## Build your own
 
-He is 124 mm wide and 185 mm tall. Printing him takes about 15 hours. The rest is wires, screws and a multimeter, and the
+He is 124 mm wide and 215 mm tall. Printing him takes about 15 hours. The rest is wires, screws and a multimeter, and the
 [build guide](hardware/build-guide/README.md) shows every step.
 
 <p align="center"><img src="hardware/pictures/demo-parts.gif" width="480" alt="Clank comes apart into his 3D-printed parts and electronics, turns around with the main parts named, and goes back together"></p>
-
-> **Wait with the head:** don't print the head parts or the Pi feet until the corrected ones are here.
 
 1. [Meet him on your Mac](#meet-him-on-your-mac).
 2. [Buy the parts](hardware/README.md#main-parts), and [try them on the table](hardware/README.md#try-it-on-the-table-first).

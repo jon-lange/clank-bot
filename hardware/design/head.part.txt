@@ -4,30 +4,73 @@ part "Head front" {
   color "#2c2d30"
   made by print(walls: 4, infill: 20)
   // Origin: the tilt axis. Front is -Y. Prints face down.
-  sketch side_plan on xz(-13.5 mm) { o = polygon([[48.09 mm, 82 mm], [47.755 mm, 85.403 mm], [46.963 mm, 88.77 mm], [45.734 mm, 92.046 mm], [44.091 mm, 95.179 mm], [42.069 mm, 98.114 mm], [39.705 mm, 100.801 mm], [37.043 mm, 103.189 mm], [34.131 mm, 105.235 mm], [31.018 mm, 106.897 mm], [27.757 mm, 108.142 mm], [24.4 mm, 108.942 mm], [21 mm, 109.281 mm], [15.75 mm, 109.42 mm], [10.5 mm, 109.52 mm], [5.25 mm, 109.58 mm], [0, 109.6 mm], [-5.25 mm, 109.58 mm], [-10.5 mm, 109.52 mm], [-15.75 mm, 109.42 mm], [-21 mm, 109.281 mm], [-24.4 mm, 108.942 mm], [-27.757 mm, 108.142 mm], [-31.018 mm, 106.897 mm], [-34.131 mm, 105.235 mm], [-37.043 mm, 103.189 mm], [-39.705 mm, 100.801 mm], [-42.069 mm, 98.114 mm], [-44.091 mm, 95.179 mm], [-45.734 mm, 92.046 mm], [-46.963 mm, 88.77 mm], [-47.755 mm, 85.403 mm], [-48.09 mm, 82 mm], [-48.341 mm, 72.312 mm], [-48.507 mm, 62.625 mm], [-48.59 mm, 52.938 mm], [-48.589 mm, 43.25 mm], [-48.503 mm, 33.562 mm], [-48.334 mm, 23.875 mm], [-48.08 mm, 14.188 mm], [-47.742 mm, 4.5 mm], [-47.52 mm, 2.404 mm], [-47.02 mm, 0.329 mm], [-46.255 mm, -1.691 mm], [-45.238 mm, -3.624 mm], [-43.989 mm, -5.435 mm], [-42.531 mm, -7.093 mm], [-40.889 mm, -8.569 mm], [-39.094 mm, -9.837 mm], [-37.174 mm, -10.872 mm], [-35.163 mm, -11.654 mm], [-33.094 mm, -12.168 mm], [-31 mm, -12.404 mm], [-23.25 mm, -12.708 mm], [-15.5 mm, -12.926 mm], [-7.75 mm, -13.056 mm], [0, -13.1 mm], [7.75 mm, -13.056 mm], [15.5 mm, -12.926 mm], [23.25 mm, -12.708 mm], [31 mm, -12.404 mm], [33.094 mm, -12.168 mm], [35.163 mm, -11.654 mm], [37.174 mm, -10.872 mm], [39.094 mm, -9.837 mm], [40.889 mm, -8.569 mm], [42.531 mm, -7.093 mm], [43.989 mm, -5.435 mm], [45.238 mm, -3.624 mm], [46.255 mm, -1.691 mm], [47.02 mm, 0.329 mm], [47.52 mm, 2.404 mm], [47.742 mm, 4.5 mm], [48.08 mm, 14.187 mm], [48.334 mm, 23.875 mm], [48.503 mm, 33.562 mm], [48.589 mm, 43.25 mm], [48.59 mm, 52.938 mm], [48.507 mm, 62.625 mm], [48.341 mm, 72.312 mm]]) - polygon([[45.692 mm, 81.893 mm], [45.387 mm, 85.009 mm], [44.667 mm, 88.071 mm], [43.544 mm, 91.065 mm], [42.037 mm, 93.938 mm], [40.176 mm, 96.638 mm], [37.999 mm, 99.112 mm], [35.549 mm, 101.311 mm], [32.873 mm, 103.191 mm], [30.023 mm, 104.713 mm], [27.049 mm, 105.849 mm], [24.001 mm, 106.576 mm], [20.868 mm, 106.884 mm], [15.695 mm, 107.021 mm], [10.463 mm, 107.12 mm], [5.232 mm, 107.18 mm], [0, 107.2 mm], [-5.232 mm, 107.18 mm], [-10.463 mm, 107.12 mm], [-15.695 mm, 107.021 mm], [-20.868 mm, 106.884 mm], [-24.001 mm, 106.576 mm], [-27.049 mm, 105.849 mm], [-30.023 mm, 104.713 mm], [-32.873 mm, 103.191 mm], [-35.549 mm, 101.311 mm], [-37.999 mm, 99.112 mm], [-40.176 mm, 96.638 mm], [-42.037 mm, 93.938 mm], [-43.544 mm, 91.065 mm], [-44.667 mm, 88.071 mm], [-45.387 mm, 85.009 mm], [-45.692 mm, 81.893 mm], [-45.941 mm, 72.261 mm], [-46.108 mm, 62.594 mm], [-46.19 mm, 52.927 mm], [-46.189 mm, 43.261 mm], [-46.104 mm, 33.594 mm], [-45.934 mm, 23.927 mm], [-45.681 mm, 14.261 mm], [-45.345 mm, 4.614 mm], [-45.155 mm, 2.814 mm], [-44.727 mm, 1.037 mm], [-44.067 mm, -0.705 mm], [-43.185 mm, -2.381 mm], [-42.097 mm, -3.958 mm], [-40.824 mm, -5.406 mm], [-39.392 mm, -6.694 mm], [-37.829 mm, -7.797 mm], [-36.167 mm, -8.693 mm], [-34.436 mm, -9.367 mm], [-32.668 mm, -9.806 mm], [-30.868 mm, -10.008 mm], [-23.169 mm, -10.31 mm], [-15.446 mm, -10.527 mm], [-7.723 mm, -10.657 mm], [0, -10.7 mm], [7.723 mm, -10.657 mm], [15.446 mm, -10.527 mm], [23.169 mm, -10.31 mm], [30.868 mm, -10.008 mm], [32.668 mm, -9.806 mm], [34.436 mm, -9.367 mm], [36.167 mm, -8.693 mm], [37.829 mm, -7.797 mm], [39.392 mm, -6.694 mm], [40.824 mm, -5.406 mm], [42.097 mm, -3.958 mm], [43.185 mm, -2.381 mm], [44.067 mm, -0.705 mm], [44.727 mm, 1.037 mm], [45.155 mm, 2.814 mm], [45.345 mm, 4.614 mm], [45.681 mm, 14.261 mm], [45.934 mm, 23.927 mm], [46.104 mm, 33.594 mm], [46.189 mm, 43.261 mm], [46.19 mm, 52.927 mm], [46.108 mm, 62.594 mm], [45.941 mm, 72.261 mm]]) }
-  side = extrude(side_plan, 35 mm)
-  sketch plate_plan on xz(21.5 mm) { o = polygon([[45.942 mm, 81.904 mm], [45.634 mm, 85.05 mm], [44.906 mm, 88.144 mm], [43.772 mm, 91.167 mm], [42.251 mm, 94.067 mm], [40.374 mm, 96.791 mm], [38.177 mm, 99.288 mm], [35.705 mm, 101.507 mm], [33.004 mm, 103.404 mm], [30.126 mm, 104.941 mm], [27.122 mm, 106.088 mm], [24.043 mm, 106.822 mm], [20.881 mm, 107.134 mm], [15.701 mm, 107.271 mm], [10.467 mm, 107.37 mm], [5.234 mm, 107.43 mm], [0, 107.45 mm], [-5.234 mm, 107.43 mm], [-10.467 mm, 107.37 mm], [-15.701 mm, 107.271 mm], [-20.881 mm, 107.134 mm], [-24.043 mm, 106.822 mm], [-27.122 mm, 106.088 mm], [-30.126 mm, 104.941 mm], [-33.004 mm, 103.404 mm], [-35.705 mm, 101.507 mm], [-38.177 mm, 99.288 mm], [-40.374 mm, 96.791 mm], [-42.251 mm, 94.067 mm], [-43.772 mm, 91.167 mm], [-44.906 mm, 88.144 mm], [-45.634 mm, 85.05 mm], [-45.942 mm, 81.904 mm], [-46.191 mm, 72.266 mm], [-46.358 mm, 62.597 mm], [-46.44 mm, 52.928 mm], [-46.439 mm, 43.26 mm], [-46.354 mm, 33.591 mm], [-46.184 mm, 23.922 mm], [-45.931 mm, 14.253 mm], [-45.595 mm, 4.602 mm], [-45.401 mm, 2.771 mm], [-44.966 mm, 0.964 mm], [-44.295 mm, -0.808 mm], [-43.399 mm, -2.51 mm], [-42.294 mm, -4.112 mm], [-41.002 mm, -5.581 mm], [-39.548 mm, -6.889 mm], [-37.961 mm, -8.009 mm], [-36.272 mm, -8.92 mm], [-34.512 mm, -9.605 mm], [-32.712 mm, -10.052 mm], [-30.882 mm, -10.257 mm], [-23.178 mm, -10.56 mm], [-15.452 mm, -10.777 mm], [-7.726 mm, -10.907 mm], [0, -10.95 mm], [7.726 mm, -10.907 mm], [15.452 mm, -10.777 mm], [23.178 mm, -10.56 mm], [30.882 mm, -10.257 mm], [32.712 mm, -10.052 mm], [34.512 mm, -9.605 mm], [36.272 mm, -8.92 mm], [37.961 mm, -8.009 mm], [39.548 mm, -6.889 mm], [41.002 mm, -5.581 mm], [42.294 mm, -4.112 mm], [43.399 mm, -2.51 mm], [44.295 mm, -0.808 mm], [44.966 mm, 0.964 mm], [45.401 mm, 2.771 mm], [45.595 mm, 4.602 mm], [45.931 mm, 14.253 mm], [46.184 mm, 23.922 mm], [46.354 mm, 33.591 mm], [46.439 mm, 43.26 mm], [46.44 mm, 52.928 mm], [46.358 mm, 62.597 mm], [46.191 mm, 72.266 mm]]) - rect(76 mm, 76 mm, center: [0, 37.5 mm], corner: 3 mm) }
+  // The screen reaches 25 mm past the Pi's power edge, so the forehead is higher in front. It slopes back down to meet the head back.
+  param rise = 10 mm "How much higher the front is than the head back"
+  param camera = 102 mm "Height of the lens above the tilt axis"
+  // The deepest screen and Pi that fit. A thinner pair gets black screen rings in front of the glass, so no new print
+  param stack = 25.5 mm in 23.5..25.5 mm "Front of the screen's glass to the back of the Pi's board, at most"
+  param window = 74 mm "Opening for the 72 x 72 mm picture"
+  let glass = [1 mm, 48.5 mm]
+  // The glass has a wider black border at the top, where its flat cable is
+  let picture = [1 mm, 47.5 mm]
+  let wall = 2.4 mm
+  let rest = stack + 0.2 mm - 4 mm
+  // Half of his front outline, from the chin to the crown. `up` lifts everything above the side caps
+  let half = formula(up, is: path([0, -13.1 mm], arc([31 mm, -12.404 mm], through: [15.5 mm, -12.926 mm]), arc([43.989 mm, -5.435 mm], through: [38.15 mm, -10.38 mm]), arc([47.742 mm, 4.5 mm], through: [46.66 mm, -0.7 mm]), arc([48.09 mm, 82 mm + up], through: [48.59 mm, 48 mm + up / 2]), arc([39.705 mm, 100.801 mm + up], through: [45.734 mm, 92.046 mm + up]), arc([21 mm, 109.281 mm + up], through: [31.018 mm, 106.897 mm + up]), arc([0, 109.6 mm + up], through: [10.5 mm, 109.52 mm + up])))
+  let outline = formula(up, inset, is: offset(half(up) + mirror(half(up), across: y), 0 mm - inset))
+  // Straight for 10 mm, then the slope
+  sketch front_plan on xz(21.5 mm) { o = outline(rise, 0) }
+  front = extrude(front_plan, 10.5 mm, down: true)
+  sketch slope_front on xz(11 mm) { o = outline(rise, 0) }
+  sketch slope_back on xz(-12.5 mm) { o = outline(0, 0) }
+  slope = loft([slope_front, slope_back], leave: [0, 1, 0], arrive: [0, 1, 0])
+  sketch rim_plan on xz(-13.5 mm) { o = outline(0, 0) }
+  rim = extrude(rim_plan, 1 mm)
+  sketch front_in on xz(21.5 mm) { o = outline(rise, wall) }
+  front_hollow = cut(front_in, depth: 10.5 mm)
+  sketch slope_front_in on xz(11 mm) { o = outline(rise, wall) }
+  sketch slope_back_in on xz(-12.5 mm) { o = outline(0, wall) }
+  slope_hollow = cut(loft: [slope_front_in, slope_back_in], leave: [0, 1, 0], arrive: [0, 1, 0])
+  sketch rim_in on xz(-12.5 mm) { o = outline(0, wall) }
+  rim_hollow = cut(rim_in, depth: 1 mm)
+  // The white head line goes round this plate
+  sketch plate_plan on xz(21.5 mm) { o = outline(rise, 2.15 mm) }
   plate = extrude(plate_plan, 2 mm)
-  sketch fl_plan on xz(19.9 mm) { o = polygon([[47.49 mm, 81.973 mm], [47.163 mm, 85.305 mm], [46.389 mm, 88.595 mm], [45.186 mm, 91.801 mm], [43.578 mm, 94.868 mm], [41.596 mm, 97.745 mm], [39.278 mm, 100.378 mm], [36.67 mm, 102.72 mm], [33.817 mm, 104.724 mm], [30.769 mm, 106.351 mm], [27.58 mm, 107.568 mm], [24.3 mm, 108.351 mm], [20.967 mm, 108.681 mm], [15.736 mm, 108.82 mm], [10.491 mm, 108.92 mm], [5.245 mm, 108.98 mm], [0, 109 mm], [-5.245 mm, 108.98 mm], [-10.491 mm, 108.92 mm], [-15.736 mm, 108.82 mm], [-20.967 mm, 108.681 mm], [-24.3 mm, 108.351 mm], [-27.58 mm, 107.568 mm], [-30.769 mm, 106.351 mm], [-33.817 mm, 104.724 mm], [-36.67 mm, 102.72 mm], [-39.278 mm, 100.378 mm], [-41.596 mm, 97.745 mm], [-43.578 mm, 94.868 mm], [-45.186 mm, 91.801 mm], [-46.389 mm, 88.595 mm], [-47.163 mm, 85.305 mm], [-47.49 mm, 81.973 mm], [-47.741 mm, 72.3 mm], [-47.907 mm, 62.617 mm], [-47.99 mm, 52.935 mm], [-47.989 mm, 43.253 mm], [-47.903 mm, 33.57 mm], [-47.734 mm, 23.888 mm], [-47.48 mm, 14.206 mm], [-47.143 mm, 4.529 mm], [-46.928 mm, 2.507 mm], [-46.447 mm, 0.506 mm], [-45.708 mm, -1.445 mm], [-44.725 mm, -3.313 mm], [-43.516 mm, -5.066 mm], [-42.104 mm, -6.671 mm], [-40.515 mm, -8.101 mm], [-38.778 mm, -9.327 mm], [-36.922 mm, -10.327 mm], [-34.981 mm, -11.082 mm], [-32.987 mm, -11.578 mm], [-30.967 mm, -11.805 mm], [-23.23 mm, -12.109 mm], [-15.487 mm, -12.326 mm], [-7.743 mm, -12.457 mm], [0, -12.5 mm], [7.743 mm, -12.457 mm], [15.487 mm, -12.326 mm], [23.23 mm, -12.109 mm], [30.967 mm, -11.805 mm], [32.987 mm, -11.578 mm], [34.981 mm, -11.082 mm], [36.922 mm, -10.327 mm], [38.778 mm, -9.327 mm], [40.515 mm, -8.101 mm], [42.104 mm, -6.671 mm], [43.516 mm, -5.066 mm], [44.725 mm, -3.313 mm], [45.708 mm, -1.445 mm], [46.447 mm, 0.506 mm], [46.928 mm, 2.507 mm], [47.143 mm, 4.529 mm], [47.48 mm, 14.206 mm], [47.734 mm, 23.888 mm], [47.903 mm, 33.57 mm], [47.989 mm, 43.253 mm], [47.99 mm, 52.935 mm], [47.907 mm, 62.617 mm], [47.741 mm, 72.3 mm]]) - polygon([[43.694 mm, 81.803 mm], [43.414 mm, 84.681 mm], [42.754 mm, 87.489 mm], [41.718 mm, 90.247 mm], [40.325 mm, 92.904 mm], [38.6 mm, 95.407 mm], [36.578 mm, 97.705 mm], [34.304 mm, 99.746 mm], [31.825 mm, 101.488 mm], [29.193 mm, 102.894 mm], [26.458 mm, 103.938 mm], [23.669 mm, 104.603 mm], [20.757 mm, 104.887 mm], [15.65 mm, 105.021 mm], [10.433 mm, 105.121 mm], [5.217 mm, 105.18 mm], [0, 105.2 mm], [-5.217 mm, 105.18 mm], [-10.433 mm, 105.121 mm], [-15.65 mm, 105.021 mm], [-20.757 mm, 104.887 mm], [-23.669 mm, 104.603 mm], [-26.458 mm, 103.938 mm], [-29.193 mm, 102.894 mm], [-31.825 mm, 101.488 mm], [-34.304 mm, 99.746 mm], [-36.578 mm, 97.705 mm], [-38.6 mm, 95.407 mm], [-40.325 mm, 92.904 mm], [-41.718 mm, 90.247 mm], [-42.754 mm, 87.489 mm], [-43.414 mm, 84.681 mm], [-43.694 mm, 81.803 mm], [-43.942 mm, 72.218 mm], [-44.108 mm, 62.568 mm], [-44.19 mm, 52.919 mm], [-44.189 mm, 43.27 mm], [-44.104 mm, 33.62 mm], [-43.935 mm, 23.971 mm], [-43.682 mm, 14.322 mm], [-43.347 mm, 4.709 mm], [-43.184 mm, 3.155 mm], [-42.816 mm, 1.628 mm], [-42.244 mm, 0.117 mm], [-41.474 mm, -1.345 mm], [-40.52 mm, -2.728 mm], [-39.402 mm, -3.999 mm], [-38.144 mm, -5.131 mm], [-36.776 mm, -6.097 mm], [-35.328 mm, -6.878 mm], [-33.83 mm, -7.461 mm], [-32.313 mm, -7.838 mm], [-30.759 mm, -8.011 mm], [-23.102 mm, -8.311 mm], [-15.401 mm, -8.527 mm], [-7.701 mm, -8.657 mm], [0, -8.7 mm], [7.701 mm, -8.657 mm], [15.401 mm, -8.527 mm], [23.102 mm, -8.311 mm], [30.759 mm, -8.011 mm], [32.313 mm, -7.838 mm], [33.83 mm, -7.461 mm], [35.328 mm, -6.878 mm], [36.776 mm, -6.097 mm], [38.144 mm, -5.131 mm], [39.402 mm, -3.999 mm], [40.52 mm, -2.728 mm], [41.474 mm, -1.345 mm], [42.244 mm, 0.117 mm], [42.816 mm, 1.628 mm], [43.184 mm, 3.155 mm], [43.347 mm, 4.709 mm], [43.682 mm, 14.322 mm], [43.935 mm, 23.971 mm], [44.104 mm, 33.62 mm], [44.189 mm, 43.27 mm], [44.19 mm, 52.919 mm], [44.108 mm, 62.568 mm], [43.942 mm, 72.218 mm]]) - rect(200 mm, 24 mm, center: [0, -4 mm], corner: 1 mm) - rect(85 mm, 85 mm, center: [0, 37.5 mm], corner: 3 mm) }
-  flange = extrude(fl_plan, 1.6 mm)
-  // Columns for the inner frame
-  sketch col_plan on xz(-13.5 mm) { c = (repeat(circle(d: 7.4 mm), at: [[-33 mm, 88 mm], [41.3 mm, 76 mm], [-21.5 mm, -5.5 mm], [39.6 mm, 2 mm]]) + repeat(circle(d: 9 mm), at: [[-37 mm, 92 mm], [45.3 mm, 80 mm], [-21.5 mm, -9 mm], [43 mm, -1 mm], [-39.4 mm, 94.2 mm]])) & polygon([[47.091 mm, 81.955 mm], [46.768 mm, 85.239 mm], [46.007 mm, 88.479 mm], [44.821 mm, 91.637 mm], [43.235 mm, 94.662 mm], [41.28 mm, 97.499 mm], [38.994 mm, 100.097 mm], [36.421 mm, 102.407 mm], [33.607 mm, 104.383 mm], [30.603 mm, 105.987 mm], [27.462 mm, 107.186 mm], [24.234 mm, 107.956 mm], [20.945 mm, 108.282 mm], [15.727 mm, 108.421 mm], [10.485 mm, 108.52 mm], [5.242 mm, 108.58 mm], [0, 108.6 mm], [-5.242 mm, 108.58 mm], [-10.485 mm, 108.52 mm], [-15.727 mm, 108.421 mm], [-20.945 mm, 108.282 mm], [-24.234 mm, 107.956 mm], [-27.462 mm, 107.186 mm], [-30.603 mm, 105.987 mm], [-33.607 mm, 104.383 mm], [-36.421 mm, 102.407 mm], [-38.994 mm, 100.097 mm], [-41.28 mm, 97.499 mm], [-43.235 mm, 94.662 mm], [-44.821 mm, 91.637 mm], [-46.007 mm, 88.479 mm], [-46.768 mm, 85.239 mm], [-47.091 mm, 81.955 mm], [-47.341 mm, 72.291 mm], [-47.507 mm, 62.612 mm], [-47.59 mm, 52.933 mm], [-47.589 mm, 43.254 mm], [-47.503 mm, 33.576 mm], [-47.334 mm, 23.897 mm], [-47.08 mm, 14.218 mm], [-46.743 mm, 4.548 mm], [-46.534 mm, 2.575 mm], [-46.065 mm, 0.624 mm], [-45.343 mm, -1.28 mm], [-44.382 mm, -3.106 mm], [-43.201 mm, -4.819 mm], [-41.82 mm, -6.39 mm], [-40.266 mm, -7.788 mm], [-38.567 mm, -8.987 mm], [-36.754 mm, -9.964 mm], [-34.86 mm, -10.701 mm], [-32.916 mm, -11.184 mm], [-30.945 mm, -11.405 mm], [-23.216 mm, -11.709 mm], [-15.478 mm, -11.926 mm], [-7.739 mm, -12.057 mm], [0, -12.1 mm], [7.739 mm, -12.057 mm], [15.478 mm, -11.926 mm], [23.216 mm, -11.709 mm], [30.945 mm, -11.405 mm], [32.916 mm, -11.184 mm], [34.86 mm, -10.701 mm], [36.754 mm, -9.964 mm], [38.567 mm, -8.987 mm], [40.266 mm, -7.788 mm], [41.82 mm, -6.39 mm], [43.201 mm, -4.819 mm], [44.382 mm, -3.106 mm], [45.343 mm, -1.28 mm], [46.065 mm, 0.624 mm], [46.534 mm, 2.575 mm], [46.743 mm, 4.548 mm], [47.08 mm, 14.218 mm], [47.334 mm, 23.897 mm], [47.503 mm, 33.576 mm], [47.589 mm, 43.254 mm], [47.59 mm, 52.933 mm], [47.507 mm, 62.612 mm], [47.341 mm, 72.291 mm]]) }
-  columns = extrude(col_plan, 16 mm)
-  sketch camb_plan on xz(14.4 mm) { b = repeat(circle(d: 5 mm), at: [[10.5 mm, 90 mm], [-10.5 mm, 90 mm], [10.5 mm, 102.5 mm], [-10.5 mm, 102.5 mm]]) }
+  // Joins the plate to the walls all round and holds the glass in place
+  sketch collar_plan on xz(rest - 1.8 mm) { o = outline(rise, 0.6 mm) - outline(rise, 4.4 mm) + rect(90 mm, 90 mm, center: glass) }
+  collar = extrude(collar_plan, 23.3 mm - rest)
+  sketch glass_plan on xz(rest) { g = rect(87 mm, 87 mm, center: glass, corner: 2 mm) }
+  glass_room = cut(glass_plan, depth: 5 mm)
+  sketch window_plan on xz(23.5 mm) { w = rect(window, window, center: picture, corner: 3 mm) }
+  opening = cut(window_plan, depth: 5 mm)
+  sketch bevel_in on xz(rest + 0.6 mm) { w = rect(window, window, center: picture, corner: 3 mm) }
+  sketch bevel_out on xz(23.51 mm) { w = rect(window + 2.4 mm, window + 2.4 mm, center: picture, corner: 4.2 mm) }
+  bevel = cut(loft: [bevel_in, bevel_out])
+  // Columns for the inner frame. The upper ones reach the side walls, because the roof is out of reach in front
+  sketch col_plan on xz(-13.5 mm) { c = (repeat(circle(d: 7.4 mm), at: [[-33 mm, 88 mm], [-21.5 mm, -5.5 mm], [39.6 mm, 2 mm]]) + repeat(circle(d: 9 mm), at: [[-21.5 mm, -9 mm], [43 mm, -1 mm]]) + slot(from: [-36 mm, 88 mm], to: [-44 mm, 88 mm], width: 10 mm)) & outline(0, 1 mm) }
+  // Short, so the screen can slide in under them
+  columns = extrude(col_plan, 10 mm)
+  // Shorter still, because the Pi's power plug passes in front of it
+  sketch plug_col_plan on xz(-13.5 mm) { c = (circle(d: 7.4 mm, center: [41.3 mm, 76 mm]) + circle(d: 9 mm, center: [45.3 mm, 80 mm])) & outline(0, 1 mm) }
+  plug_column = extrude(plug_col_plan, 7.5 mm)
+  sketch camb_plan on xz(14.4 mm) { b = repeat(circle(d: 5 mm), at: [[10.5 mm, camera], [-10.5 mm, camera], [10.5 mm, camera + 12.5 mm], [-10.5 mm, camera + 12.5 mm]]) }
   cam_posts = extrude(camb_plan, 7.3 mm)
-  sketch lens_plan on xz(17.5 mm) { h = circle(d: 11.4 mm, center: [0, 90 mm]) }
+  sketch lens_plan on xz(17.5 mm) { h = circle(d: 11.4 mm, center: [0, camera]) }
   lens_hole = cut(lens_plan, depth: 12 mm, both: true)
   // Widened so the wide lens sees past the edge
-  sketch cone_a on xz(23.51 mm) { h = circle(d: 17 mm, center: [0, 90 mm]) }
-  sketch cone_b on xz(22.75 mm) { h = circle(d: 11.4 mm, center: [0, 90 mm]) }
+  sketch cone_a on xz(23.51 mm) { h = circle(d: 17 mm, center: [0, camera]) }
+  sketch cone_b on xz(22.75 mm) { h = circle(d: 11.4 mm, center: [0, camera]) }
   cone = cut(loft: [cone_a, cone_b])
-  sketch cs_plan on xz(22.1 mm) { h = repeat(circle(d: 1.7 mm), at: [[10.5 mm, 90 mm], [-10.5 mm, 90 mm], [10.5 mm, 102.5 mm], [-10.5 mm, 102.5 mm]]) }
+  sketch cs_plan on xz(22.1 mm) { h = repeat(circle(d: 1.7 mm), at: [[10.5 mm, camera], [-10.5 mm, camera], [10.5 mm, camera + 12.5 mm], [-10.5 mm, camera + 12.5 mm]]) }
   cam_screws = cut(cs_plan, depth: 12 mm)
-  sketch ins_plan on xz(-3.7 mm) { h = repeat(circle(d: 4.2 mm), at: [[-33 mm, 88 mm], [41.3 mm, 76 mm], [-21.5 mm, -5.5 mm], [39.6 mm, 2 mm]]) }
-  inserts = cut(ins_plan, depth: 11 mm)
+  sketch ins_plan on xz(-3 mm) { h = repeat(circle(d: 4.2 mm), at: [[-33 mm, 88 mm], [41.3 mm, 76 mm], [-21.5 mm, -5.5 mm], [39.6 mm, 2 mm]]) }
+  inserts = cut(ins_plan, depth: 12 mm)
+  // A straight screwdriver reaches the upper two camera screws through these
+  sketch driver_plan on xz(9.5 mm) { h = repeat(circle(d: 5 mm), at: [[10.5 mm, camera + 12.5 mm], [-10.5 mm, camera + 12.5 mm]]) }
+  driver_way = cut(driver_plan, depth: 23 mm)
   // Air: in at both sides low down, out at the top, level with the cooler
-  sketch top_plan on xy(108 mm) { s = repeat(rect(2.2 mm, 17 mm, corner: 1 mm), at: row(from: [-30 mm, 0], to: [30 mm, 0], count: 13)) }
-  air_out = cut(top_plan, depth: 14 mm, both: true)
+  sketch top_plan on xy(102 mm + rise) { s = repeat(rect(2.2 mm, 17 mm, corner: 1 mm), at: row(from: [-30 mm, 0], to: [30 mm, 0], count: 13)) }
+  air_out = cut(top_plan, depth: 16 mm, both: true)
   sketch low_plan on yz(0) { s = repeat(rect(17 mm, 2.2 mm, corner: 1 mm), at: row(from: [0, 10 mm], to: [0, 22 mm], count: 4)) }
   air_in = cut(low_plan, depth: 200 mm, both: true)
   // Openings under the side caps: USB on the left, memory card on the right
@@ -49,6 +92,7 @@ part "Head front" {
   // Neck and cables come in from below
   sketch neck_plan on xy(-11.5 mm) { o = rect(34 mm, 60 mm, center: [-1 mm, 16 mm], corner: 4 mm) }
   neck = cut(neck_plan, depth: 14 mm, both: true)
+  check min_wall >= 0.59 mm
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(origin: [0, -23.5 mm, 40 mm], z: [0, -1, 0], x: [1, 0, 0])
 }

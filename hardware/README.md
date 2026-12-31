@@ -1,9 +1,10 @@
 # Build the robot
 
-Everything needed to build one Clank, as of 29 December 2026. **Nobody has finished this version yet.** The first one is
-being built now, so start with the small parts and measure the real ones.
+Everything needed to build one Clank, as of 30 December 2026. **Nobody has finished this version yet.** The first one is
+being built now. Tested on the robot: the head front closes around the screen, Pi and camera, and his face sits in the middle.
+Not tried yet: the motors, the neck and the USB ear.
 
-About 124 mm wide and 185 mm tall. Black, with thin white trim.
+About 124 mm wide and 215 mm tall. Black, with thin white trim.
 
 1. [Buy the parts](#main-parts)
 2. [Try the software on the table](#try-it-on-the-table-first)
@@ -71,11 +72,11 @@ the computer model.
 |---|---|---|
 | M3 x 12 screws, head up to 6.5 mm wide and 2.6 mm high | 16 | Crown 4, base 4, head front 4, head back 4 |
 | M2.5 x 5 screws | 4 | Speaker hood 2, speaker clamp 2 |
-| M2.5 x 6 screws | 15 | Deck 4, button plate 2, power socket plate 2, fuse tray 2, motor board tray 1, Pi feet to the frame 4. Feet with 4 or 5 grooves take x 5 instead |
+| M2.5 x 6 screws | 15 | Deck 4, button plate 2, power socket plate 2, fuse tray 2, motor board tray 1, Pi feet to the frame 4 |
 | M2.5 x 8 screws | 17 | Turning motor carrier 4, neck stop 1, nod pivot 1, nodding motor holder 2, cable spool 1, motor board bars 4, Pi and screen 4 |
 | M2 x 6 screws | 6 | Camera 4, reSpeaker 2 |
 | M2 x 12 screw | 1 | Cable spool, through the motor board tray |
-| M3 washers, about 0.5 mm thick | up to 4 | Only if your screen and Pi fall between two sizes of [Pi feet](#pi-feet), or a screen post has short thread |
+| M3 washers, about 0.5 mm thick | up to 4 | Only if a screen post has short thread |
 | The motors' own screws | | In their bags |
 | M3 heat-set inserts, up to 4 mm long | 16 | The model has 4.2 mm holes. Four each in body, crown, head frame and head front |
 | M2.5 heat-set inserts, M2.5 x 3.5 x 4: 3.5 mm wide, 4 mm long | 9 | The model has 3.2 mm holes, the size printed on the bag of this kind. Wider M2.5 inserts are also sold and don't fit. Four in the crown, four in the body, one in the neck. Two small holes in the crown stay empty. **Try one in a spare print first** |
@@ -85,7 +86,8 @@ the computer model.
 | Jumper wires, socket on one end and pin on the other | 4 | From the motor board to G, 9, 10 and 11 |
 | Small 2-pin and 3-pin wire connectors | 1 set | The motors and base wiring, so the base can come off again. The 3-pin ones must match your motors' plugs |
 | Thin **stranded** wire, 26 or 28 gauge, four colors | 1 set | Button and signal wires. Not for 6 V |
-| A little plastic glue | 1 | The white lines |
+| White craft glue | 1 | The white lines and rings. Super glue also works, but its fumes can leave a white haze on the lens and the glass |
+| Thin double-sided tape | a little | Holds the screen rings while you build |
 | USB data cables with a bent USB-A plug | 2, only for the closed left cap | Not needed with the [USB ear](#usb-ear). One to Micro USB for the motor board, one to USB-C for the sound board. Hold the plug with the USB symbol facing you and the tip up: the cable must leave to the left. There is only 13 mm of room under the side cap, so a separate adapter does not fit |
 | 22 gauge **stranded** wire, about 25 ft | 1 roll | 6 V and minus, also up the neck. Solid wire can break where the head moves |
 | Heat-shrink tubing, 1/8 and 3/16 inch | 1 pack each | Every joint. With one color of wire, mark minus with black |
@@ -98,8 +100,8 @@ about 1.5 mm high there.
 | What | For |
 |---|---|
 | 3D printer with a 256 x 256 mm bed | Made for a Bambu P1S |
-| Black PETG, one 1 kg roll | The robot needs about 345 g, the test pieces about 95 g more, two USB ears 10 g |
-| White PETG, a few grams | The thin lines |
+| Black PETG, one 1 kg roll | The robot needs about 350 g, the test pieces about 95 g more, two USB ears 10 g |
+| White PETG or PLA, a few grams | The thin lines and rings |
 | Soldering iron and solder | Motor board pins, power wires, and melting in the inserts. The solder must say rosin core or flux core, for electronics, about 0.8 mm (.031 inch). The coil that comes with an iron may have no flux inside |
 | Multimeter | **Not optional.** You check the motor power before you plug anything in |
 | Breadboard | Holds the motor board's pins straight while you solder |
@@ -139,62 +141,82 @@ Servo wire colors differ between makers. Check yours before connecting them.
 
 ## Print
 
-> **Don't print the head front, head frame, head back or Pi feet yet.** On the real screen the Pi sits about 10 mm lower than in the model, so it does not fit. A corrected head is on its way.
-
 For a Bambu P1S with a 0.4 mm nozzle, in PETG. PLA is fine for trying the fit, but it can soften near the warm Pi and
-motors, so don't build the robot from it. Any printer with a bed that large can use the same files.
+motors, so don't build the robot from it. The thin white parts can be PLA. Any printer with a bed that large can use the
+same files.
 
-1. **First:** the plate in `print/0-start-here/`, in black. About 1 h 40 and 32 g. These nine small parts belong in the
-   robot, so nothing is wasted if they fit. Printed before 29 December? Print the neck cover again: it now has a gap at the
-   back, so the cables slip in from the side. Motor board tray printed before 30 December? You can keep it: see step 19
-   of the build guide. Try the servos, the motor board, the sound board, the speaker, the button and the
-   power socket in them.
-2. **After you have measured the parts:** the five plates in `print/2-robot/`. About 13 and a half hours and 345 g together. Delete
-   the small parts you already have from plates 2, 3 and 4.
-3. **For ordinary straight USB plugs:** the [USB ear](#usb-ear) in `print/3-usb-ear/`, in black. Measure your plugs first.
+A new robot needs the six plates marked **Yes**, in this order:
 
-Rather not risk a big part? `print/1-fit-test/` has cheap test pieces of the screen window, the neck and the openings.
-Its second plate repeats the nine small parts from step 1, so delete those if you have them.
+| Plate, in `print/` | Print it? | Time | PETG | M2.5 insert holes |
+|---|---|---|---|---|
+| `0-start-here/plate-1`, nine small parts | **Yes, first** | 1 h 36 | 32 g | No |
+| `2-robot/plate-1`, body, head front, side caps | **Yes** | 4 h 29 | 126 g | Yes: the body |
+| `2-robot/plate-2`, foot, deck, crown | **Yes** | 4 h 10 | 105 g | Yes: the crown |
+| `2-robot/plate-3`, head back, head frame, Pi feet, neck | **Yes** | 3 h 38 | 97 g | Yes: the neck post |
+| `2-robot/plate-4`, screen rings and small parts | **Yes** | 1 h 06 | 23 g | No |
+| `2-robot/plate-5`, the white lines and rings | **Yes, in white** | 16 min | 5 g | No |
+| `3-usb-ear/plate-1`, two ears | Only for straight USB plugs | 33 min | 10 g | No |
+| `1-fit-test/plate-1`, screen window, openings, Pi feet | Only to try the fit first | 2 h 12 | 46 g | Yes: the power opening test |
+| `1-fit-test/plate-2`, neck, and the nine small parts again | Only to try the fit first | 2 h 26 | 54 g | Yes: the neck test |
+| `4-taller-head/plate-3`, shorter Pi feet | Only if your screen and Pi are [over 25.5 mm](#screen-rings-and-pi-feet) | 17 min | 2 g | No |
+| `4-taller-head/plate-1` and `plate-2` | **No.** Only to replace an old head front | 2 h 28 and 10 min | 63 g and 2 g | No |
 
-| Plate | Time | PETG | Has holes for M2.5 inserts |
-|---|---|---|---|
-| `0-start-here/plate-1` | 1 h 36 | 32 g | No |
-| `1-fit-test/plate-1` | 2 h 25 | 48 g | Yes: the power opening test |
-| `1-fit-test/plate-2` | 2 h 26 | 54 g | Yes: the neck test |
-| `2-robot/plate-1` | 4 h 24 | 122 g | Yes: the body |
-| `2-robot/plate-2` | 4 h 10 | 105 g | Yes: the crown |
-| `2-robot/plate-3` | 3 h 37 | 97 g | Yes: the neck post |
-| `2-robot/plate-4` | 51 min | 16 g | No |
-| `2-robot/plate-5`, white | 16 min | 5 g | No |
-| `3-usb-ear/plate-1`, two ears | 33 min | 10 g | No |
+- Try the servos, the motor board, the sound board, the speaker, the button and the power socket in the nine small parts.
+  Then [measure](#before-the-big-plates) before you start the robot plates.
+- The robot plates take about 13 hours 40 and 355 g together. Delete the small parts you already have from plates 2, 3 and 4.
+- Print the parts with M2.5 holes only after one of your M2.5 inserts has held in a 3.2 mm test hole.
+- White parts in PLA? Choose that filament and its slot before you slice, because the file opens as PETG.
 
-Print the parts with M2.5 holes only after one of your M2.5 inserts has held in a 3.2 mm test hole. Plates downloaded before
-30 December 2026 have 4 mm holes, which are too wide for these inserts.
+> **Downloaded or printed before 31 December 2026?** Download the plates again. An old head front is 123 mm tall and does not
+> fit the screen. Replace it with plates 1 and 2 in `print/4-taller-head/`: the new front is 133 mm tall and comes with its
+> Pi feet, screen rings and white line. It needs four M3 inserts. Throw the old Pi feet away. The other head parts stay.
+> A neck cover from before 29 December has no gap at the back for the cables, so print that again. An older motor board tray
+> can stay: see step 19 of the build guide.
 
-### Pi feet
+### Screen rings and Pi feet
 
-Four small feet join the Pi to the head frame. They come in five heights, because nobody has measured a real screen and Pi
-together yet. Press the Pi all the way onto the screen, cooler fitted. Then measure **from the front of the glass to the back
-of the Pi's board**, at the board's edge.
+The screen and the Pi press together, and that pair is not equally thick for everyone. The head front has room for the
+thickest, 25.5 mm. A thinner pair gets black rings between the front and the glass, so you never print the front again.
 
-| Glass to back of board | 24.5 mm | 25.5 mm | 26.5 mm | 27.5 mm | 28.5 mm |
-|---|---|---|---|---|---|
-| Grooves on the end of the foot | 1 | 2 | 3 | 4 | 5 |
+**With calipers or a steel ruler:** pull the clear film off the glass. Press the Pi all the way onto the screen, cooler
+fitted, until all four posts touch the board. Measure **from the front of the glass to the back of the Pi's board**, near
+all four corners. Use the largest number.
 
-- The model has 25.5 mm. Robot plate 3 has the four feet for that. All five sizes are on `1-fit-test/plate-1`.
-- In between, such as 26 mm? Take the next number up and put one M3 washer between each foot and the frame.
-- Feet that are too tall press the glass against the front. Never pull a gap closed with the screws.
-- Under 24.7 mm the USB plugs touch the left cap. Under 24.5 or over 28.5 mm, none of these feet fit.
-- With 4 or 5 grooves, use M2.5 x 5 screws from the frame into the feet. An x 6 comes too close to the Pi.
-- Under the head of an M2.5 x 8, feet with 5 grooves have no room for a washer.
-- First drive an M2.5 x 6 into a foot you don't need. If it splits, open the holes with a 2.2 mm drill.
+| Glass to back of board | Rings |
+|---|---|
+| 26.1 to 26.5 mm | none, and Pi feet with **three** grooves |
+| 25.6 to 26.0 mm | 0.6, and Pi feet with **three** grooves |
+| 25.1 to 25.5 mm | none |
+| 24.5 to 25.0 mm | 0.6 |
+| 23.9 to 24.4 mm | 1.2 |
+| 23.3 to 23.8 mm | 0.6 and 1.2 |
+| 22.7 to 23.2 mm | 2.4 |
+| 22.1 to 22.6 mm | 0.6 and 2.4 |
+| 21.5 to 22.0 mm | 1.2 and 2.4 |
+
+**Without calipers:** put the screen, Pi and feet in the head front with no ring. Lay the head frame on without screws. The gap
+between the feet and the frame is about the ring you need. Between two sizes, take the thinner one.
+
+**It is right when** the frame lies flat on all four columns and the screen doesn't move when you tilt the head. On the first
+robot that took the 2.4 mm ring.
+
+- The rings are the same on all four sides, so they fit any way round.
+- The frame stands off the front? Use a thinner ring. The screen moves? Use a thicker one.
+- The frame stands off with no ring at all? Then your pair is over 25.5 mm. Print the feet with three grooves, on
+  `4-taller-head/plate-3`. The head front stays.
+- Over 26.5 mm, don't print the front. [Tell us](https://github.com/jon-lange/clank-bot/issues).
+- **Never pull a gap closed with the screws.** That would press on the glass.
+- Four small feet join the Pi to the head frame. All four must have the same number of grooves on the end, normally two. A
+  round pocket makes room for the white pins of the cooler.
+- Before the feet go in, turn an M2.5 x 6 into each foot's outer hole once, on the table, and take it out again. It cuts its
+  own thread. If a foot splits, open its hole with a 2.2 mm drill.
 
 ### USB ear
 
-The closed left cap has room only for bent USB plugs. The USB ear takes its place and lets ordinary straight plugs out at his
-left side. It uses the same opening, so you can swap the caps later.
+The closed left cap has room only for bent USB plugs. The USB ear takes its place and lets ordinary straight plugs out there,
+on the left when you look at his face. It uses the same opening, so you can swap the caps later.
 
-![The USB ear, drawn in blue, with two straight plugs](pictures/usb_ear.png)
+![The USB ear, drawn in blue on the older, lower head, with two straight plugs](pictures/usb_ear.png)
 
 - It reaches two of the Pi's four USB sockets: the pair beside the network socket.
 - Two plugs of up to 16 x 8 mm should fit together. With an 18 x 9 mm plug, expect only one.
@@ -208,13 +230,13 @@ left side. It uses the same opening, so you can swap the caps later.
 2. Open the file as a project, on an empty plate. **Never choose "import geometry only"**: that removes the support, and
    parts of the head would be printed in the air.
 3. Choose the P1S with a 0.4 mm nozzle, the Textured PEI plate and your PETG. Then slice.
-4. Look at the preview. Both fit-test plates and robot plates 1, 2 and 4 must show support. If one doesn't, stop. The start
-   plate, robot plates 3 and 5 and the USB ear need none.
+4. Look at the preview. Both fit-test plates, robot plates 1, 2 and 4 and `4-taller-head/plate-1` must show support. If one
+   doesn't, stop. The other plates need none.
 5. Switch on bed leveling and watch the first three layers. Stop if a line curls or drags.
 6. Look again now and then. Loose threads or a part that moved: press Stop.
 7. Let the plate cool before you take the parts off.
 
-Don't lift or push Clank by his head. The joint inside it is his weakest place.
+Don't lift or push Clank by his head, and don't press on the air slots on top. The joint inside his head is his weakest place.
 
 ### Before the big plates
 
@@ -223,7 +245,7 @@ Measure these:
 | Measure | Because |
 |---|---|
 | Servo and its horn | The holders were drawn around an MG90S. An LFD-01 fits them. The arm that comes with it has not been checked in the neck |
-| Screen and Pi pressed together: front of the glass to the back of the Pi's board | It picks your [Pi feet](#pi-feet). The model has 25.5 mm. Under 24.7 mm, the USB plugs touch the left cap or the ear |
+| Screen and Pi pressed together: front of the glass to the back of the Pi's board | It picks your [screen rings](#screen-rings-and-pi-feet) |
 | The four posts behind the screen, all 40 pins fully in | All four must touch the Pi's board, in line with its corner holes. If you see daylight, don't screw it together: the screws would bend the Pi |
 | Thread in the posts behind the screen: turn an M2.5 x 8 in by hand and count the turns | It needs 6 turns, 2.7 mm. Stop there: how deep the thread goes is not known. If it stops sooner, put one M3 washer under the screw's head for each missing turn. Under 4 turns, stop and ask |
 | Screen weight | At 165 g, fast nods are too much for the servo. The software moves gently because of this |
@@ -237,6 +259,6 @@ Measure these:
 Follow the [build guide](build-guide/README.md). It has 22 steps, each with a short clip, the parts you need and what to
 watch out for. The order matters: some screws cannot be reached later.
 
-`design/` holds the 3D model and `pictures/` shows the result.
+`design/` holds the 3D model and `pictures/` shows the result. This picture still shows the older, lower head:
 
 ![The inside of the head, from the back](pictures/inside_back.png)

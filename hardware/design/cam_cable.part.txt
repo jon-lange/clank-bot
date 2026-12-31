@@ -1,0 +1,13 @@
+partdown 3
+part "Camera cable" {
+  bought
+  designation "Placeholder: the first bend of the flat camera cable, 16.5 wide"
+  color "#d8842a"
+  mass 1 g
+  // rough: the way it bends is a guess. It goes down from the camera behind the screen's own flat cable.
+  use head = part("head.part")
+  let top = head.camera - 9.6 mm
+  sketch side on yz(-8.25 mm) { s = stroke([-11.1 mm, top], line([-11.1 mm, top - 1.4 mm]), line([-8.2 mm, top - 6.4 mm]), line([-8.2 mm, 75 mm]), width: 0.6 mm) }
+  cable = extrude(side, 16.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

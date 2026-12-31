@@ -3,8 +3,9 @@ part "Camera ring" {
   material "PETG"
   color "#f3f2ee"
   made by print(walls: 3, infill: 100)
+  use head = part("head.part")
   // Glued on the front. Its inside opens outward so it stays out of the wide view.
-  sketch p on place(origin: [0, 0, 90 mm], z: [1, 0, 0], x: [0, 1, 0]) { r = polygon([[-23.5 mm, 8.6 mm], [-23.5 mm, 10.7 mm], [-24.5 mm, 10.6 mm], [-25.1 mm, 10.3 mm], [-25.3 mm, 9.9 mm], [-25.3 mm, 9.6 mm]]) }
+  sketch p on place(origin: [0, 0, head.camera], z: [1, 0, 0], x: [0, 1, 0]) { r = polygon([[-23.5 mm, 8.6 mm], [-23.5 mm, 10.7 mm], [-24.5 mm, 10.6 mm], [-25.1 mm, 10.3 mm], [-25.3 mm, 9.9 mm], [-25.3 mm, 9.6 mm]]) }
   r = revolve(p, axis: x)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

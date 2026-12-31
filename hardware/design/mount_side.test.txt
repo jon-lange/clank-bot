@@ -4,14 +4,15 @@
  "target": 2,
  "body": "tilt_mount",
  "inputs": [
-  "screen.mass"
+  "screen.mass",
+  "head.rise"
  ],
  "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=d1u6xudw2166136261;axis=z;parts=1y3aj,2,0 3fw3c,1,0 3iv3f,1,1 4h9r5,2,1 4w1e5,1,0 5jfcp,1,0 68b82,1,0 7n5jg,1,0 7w25x,1,0 7zqun,1,0 8cu45,1,0 8emjx,1,1 95ms9,1,0 9eam6,1,0 9hms5,1,0 bf5kq,1,1 cie9w,1,0 dpie6,1,0 ea5cc,1,0 fh292,1,1 fhvl6,1,0 h92gu,4,1 h9h11,1,0 ho8i0,1,0 j8fjx,1,0 jhkbs,1,0 kmz3l,1,0 lfana,1,0 lv3ba,1,0 mcldb,1,0 mza8f,1,0 n8fkq,1,0 npji3,1,0 pq8m1,1,0 qb1be,1,1 qjbko,1,0 rzihj,1,0 smck0,1,0 syq3g,1,1 taaaw,1,1 thgpi,1,0 tl2xe,1,0 tp2r7,1,0 wno8o,1,0 woi1s,1,0 xgxvq,1,0 yh4c1,1,0 z1fot,1,0 zgtm3,1,0;3iv3f:contact=7.3,43.8,7.3,43.8 -11.5,21.9,13.5,21.9 -9,20,-9,20;4h9r5:contact=7.3,43.8,7.3,31 -11.5,21.9,-10.8,21.8 -9,20,-6.1,6.1;8emjx:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-7,16.7 -9,20,-9,20;bf5kq:contact=7.3,43.8,7.3,33.5 -11.5,21.9,-2.8,21.9 -9,20,-9,20;fh292:contact=7.3,43.8,7.3,17.3 -11.5,21.9,-11.5,14.8 -9,20,-9,8.5;h92gu:contact=7.3,43.8,35.8,42.2 -11.5,21.9,4,12.4 -9,20,9.7,20;qb1be:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-11.5,13.5 -9,20,-9,20;syq3g:contact=7.3,43.8,7.3,42 -11.5,21.9,-11.5,2.5 -9,20,-4.5,20;taaaw:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-11.5,5.4 -9,20,9.5,20;3iv3f:material=PETG;screen.mass @ screen.mass:g1:132 @ screen.mass=132;fh292:layout=1530,0,0,0,-13.7,36.5,33.4,29;qb1be:layout=11900,0,0,-5,48.2,36.5,33.4,29;3iv3f:layout=11900,0,0,22,48.3,36.5,33.4,29;syq3g:layout=7060,0,0,-9.5,37.5,36.5,33.4,29;bf5kq:layout=10100,0,-11,12.2,45.5,36.5,33.4,29;4h9r5:layout=2030,25.8,7.7,0,-24,36.5,33.4,29;making=5pddvb;weighed=dgftld,qhhciq;#=iuobh9",
-  "touches": "0=1;0:3iv3f=1;0:bf5kq=0.63;1=1;1:fh292=0.5;1:qb1be=0.5;1:3iv3f=0.5;1:syq3g=0.5;1:bf5kq=0.5;1:4h9r5=1",
+  "loads": "source=d7f67i12166136261;axis=z;parts=0gqrv,2,0 1y3aj,2,0 3fw3c,1,0 3iv3f,1,1 4h9r5,2,1 4w1e5,1,0 54tv5,1,0 5jfcp,1,0 68b82,1,0 7n5jg,1,0 7w25x,1,0 7zqun,1,0 8cu45,1,0 8emjx,1,1 95ms9,1,0 9eam6,1,0 9hms5,1,0 bf5kq,1,1 cie9w,1,0 dpie6,1,0 ea5cc,1,0 fh292,1,1 fhvl6,1,0 h92gu,4,1 h9h11,1,0 ho8i0,1,0 j8fjx,1,0 jhkbs,1,0 kmz3l,1,0 lfana,1,0 lv3ba,1,0 mcldb,1,0 mza8f,1,0 n8fkq,1,0 npji3,1,0 pq8m1,1,0 qb1be,1,1 qjbko,1,0 rzihj,1,0 smck0,1,0 syq3g,1,1 taaaw,1,1 thgpi,1,0 tl2xe,1,0 tp2r7,1,0 wno8o,1,0 woi1s,1,0 xgxvq,1,0 yh4c1,1,0 z1fot,1,0 zgtm3,1,0;3iv3f:contact=7.3,43.8,7.3,43.8 -11.5,21.9,13.5,21.9 -9,20,-9,20;4h9r5:contact=7.3,43.8,7.3,31 -11.5,21.9,-10.8,21.8 -9,20,-6.1,6.1;8emjx:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-7,16.7 -9,20,-9,20;bf5kq:contact=7.3,43.8,7.3,33.5 -11.5,21.9,-2.8,21.9 -9,20,-9,20;fh292:contact=7.3,43.8,7.3,17.3 -11.5,21.9,-11.5,14.8 -9,20,-9,8.5;h92gu:contact=7.3,43.8,35.2,42.8 -11.5,21.9,4,12.4 -9,20,9.7,20;qb1be:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-11.5,13.5 -9,20,-9,20;syq3g:contact=7.3,43.8,7.3,43 -11.5,21.9,-11.5,2.5 -9,20,6.5,20;taaaw:contact=7.3,43.8,7.3,43.8 -11.5,21.9,-11.5,7.5 -9,20,9.5,20;3iv3f:material=PETG;screen.mass @ screen.mass:g1:132 @ screen.mass=132;head.rise @ head.rise:mm1:10 @ head.rise=10;fh292:layout=1530,0,0,0,-13.7,36.5,33.4,29;qb1be:layout=12900,0,0,-5,53.2,36.5,33.4,29;3iv3f:layout=11900,0,0,22,48.3,36.5,33.4,29;syq3g:layout=7100,0,1,-8.5,48.8,36.5,33.4,29;bf5kq:layout=10100,0,-11,12.2,45.5,36.5,33.4,29;4h9r5:layout=2030,25.8,7.7,0,-24,36.5,33.4,29;making=5pddvb;weighed=dgftld,qhhciq;#=8wfmae",
+  "touches": "0=1;0:3iv3f=1;0:bf5kq=0.63;1=1;1:fh292=0.5;1:qb1be=0.5;1:3iv3f=0.5;1:bf5kq=0.5;1:4h9r5=1",
   "strength": "formed=",
-  "answer": "source=d1u6xudw2166136261;axis=z;solid=1854065519;strength=3373551480;up=[0,0,1];asked=1028924575;seconds=3"
+  "answer": "source=d7f67i12166136261;axis=z;solid=1854065519;strength=3373551480;up=[0,0,1];asked=3342492704;seconds=3"
  },
  "partBox": [
   [7.3,-11.5,-9],
@@ -37,7 +38,7 @@
     "servo_opening hole [-1,0,0] from [7.3,-9.25,-0.85] to [10.5,-7.55,0.85] 0t7z-m3x4-314-69qw-@rav8",
     "servo_opening hole [-1,0,0] from [7.3,18.55,-0.85] to [10.5,20.25,0.85] 0t7z-o4ff-314-59uh-@8o1h"
    ],
-   "force": ["15 N",0,"-36 N"]
+   "force": ["15 N",0,"-39.8 N"]
   }
  ]
 }

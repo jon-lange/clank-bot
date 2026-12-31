@@ -4,7 +4,7 @@ part "Raspberry Pi 5" {
   designation "Raspberry Pi 5, 4 GB, with Active Cooler"
   color "#2c7a45"
   mass 66 g
-  // Board, holes and plugs from the maker's drawing. rough: cooler height and place, card
+  // Board, holes and plugs from the maker's drawing. rough: cooler height and place, its two pins, card
   // Origin: middle of the board's underside. USB ports toward -X, power edge toward +Y.
   sketch board_plan on xy { board = rect(85 mm, 56 mm, corner: 3 mm) - repeat(circle(d: 2.7 mm), at: [[39 mm, 24.5 mm], [-19 mm, 24.5 mm], [39 mm, -24.5 mm], [-19 mm, -24.5 mm]]) }
   board = extrude(board_plan, 1.5 mm)
@@ -14,13 +14,17 @@ part "Raspberry Pi 5" {
   cooler = extrude(cooler_plan, 13.7 mm)
   sketch power_plan on xy(1.4 mm) { p = rect(9 mm, 7.6 mm, center: [31.3 mm, 25.4 mm]) + rect(7 mm, 7.8 mm, center: [16.7 mm, 25.6 mm]) + rect(7 mm, 7.8 mm, center: [3.3 mm, 25.6 mm]) }
   power = extrude(power_plan, 3.2 mm)
-  sketch csi_plan on xy(1.4 mm) { c = rect(3 mm, 9.8 mm, center: [-6.2 mm, 22.6 mm]) + rect(3 mm, 9.8 mm, center: [-12.4 mm, 22.6 mm]) }
+  sketch csi_plan on xy(1.4 mm) { c = rect(3 mm, 17 mm, center: [-6.2 mm, 19.5 mm]) + rect(3 mm, 17 mm, center: [-12.4 mm, 19.5 mm]) }
   csi = extrude(csi_plan, 4.2 mm)
   color csi "#e8e4da"
   sketch pin_plan on xy(1.4 mm) { pins = rect(50.8 mm, 5 mm, center: [10 mm, -24.5 mm]) - circle(d: 7 mm, center: [39 mm, -24.5 mm]) - circle(d: 7 mm, center: [-19 mm, -24.5 mm]) }
   pins = extrude(pin_plan, 8.5 mm)
   sketch card_plan on xy(-1.4 mm) { card = rect(15 mm, 11 mm, center: [37.5 mm, 0]) }
   card = extrude(card_plan, 1.5 mm)
+  // The white pins that hold the cooler come out at the back
+  sketch cooler_pin_plan on xy(-3.5 mm) { p = repeat(circle(d: 3.4 mm), at: [[38.6 mm, 18.5 mm], [-18.9 mm, -18.5 mm]]) }
+  cooler_pins = extrude(cooler_pin_plan, 3.6 mm)
+  color cooler_pins "#e8e4da"
   color usb "#b9bec6"
   color cooler "#8f959c"
   color power "#b9bec6"

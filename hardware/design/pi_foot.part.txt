@@ -6,17 +6,19 @@ part "Pi foot" {
   // Four of these. One M2.5 x 8 holds each foot and the Pi to the screen, one M2.5 x 6 from the back holds the foot to the frame.
   // The raised end leaves room for an M3 washer under that first screw.
   // Origin: a hole in the Pi, on the back of its board. z points to the back of the head. Only the 6.4 mm round pad touches the board.
-  param stack = 25.5 mm "Front of the screen's glass to the back of the Pi's board, pressed together"
-  param marks: count = 2 "Grooves on the end: 1 for 24.5 mm, 2 for 25.5 mm, up to 5 for 28.5 mm"
+  param stack = 25.5 mm "The deepest screen and Pi that fit the head front, as in head.part"
+  param marks: count = 2 "Grooves on the end. Two for 25.5 mm, three for 26.5 mm"
   let pad = 2 mm
+  // Wide enough to keep solid sides beside the room for the pin
+  let width = 7.6 mm
   let floor = 3.8 mm
-  // From the lip in the head front to the frame there are 33.9 mm. The foot fills what screen and Pi leave
+  // From the head front to the frame there are 33.9 mm. The foot fills what the deepest screen and Pi leave, the screen rings do the rest
   let top = 33.9 mm - stack
   sketch pad_sk on xy { p = circle(d: 6.6 mm) & rect(10 mm, 6.4 mm) }
   pad_ = extrude(pad_sk, pad)
-  sketch arm_sk on xy(pad) { p = rect(13 mm, 6.4 mm, center: [3.3 mm, 0]) }
+  sketch arm_sk on xy(pad) { p = rect(13 mm, width, center: [3.3 mm, 0]) }
   arm = extrude(arm_sk, floor - pad)
-  sketch lobe_sk on xy(pad) { p = rect(6.1 mm, 6.4 mm, center: [6.75 mm, 0]) }
+  sketch lobe_sk on xy(pad) { p = rect(6.1 mm, width, center: [6.75 mm, 0]) }
   lobe = extrude(lobe_sk, top - pad)
   sketch pi_sk on xy(floor) { h = circle(d: 2.9 mm) }
   pi_hole = cut(pi_sk, depth: 10 mm)
@@ -24,6 +26,9 @@ part "Pi foot" {
   frame_hole = cut(fr_sk, depth: 20 mm)
   sketch mk_sk on xy(top) { g = repeat(rect(1.2 mm, 0.7 mm), at: row(from: [9.8 mm, -2.2 mm], to: [9.8 mm, 2.2 mm], count: 5)) & rect(10 mm, 1.1 mm * marks, center: [9.8 mm, -2.75 mm + 0.55 mm * marks]) }
   grooves = cut(mk_sk, depth: 20 mm)
+  // A white pin of the cooler sticks out beside the hole and goes in here
+  sketch pin_sk on xy { h = circle(d: 5 mm, center: [6.25 mm, 0.3 mm]) }
+  pin_room = cut(pin_sk, depth: 8.8 mm, both: true)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame print_bed = place(origin: [3.3 mm, -3.2 mm, 3 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [3.3 mm, -width / 2, 3 mm], z: [0, -1, 0], x: [1, 0, 0])
 }

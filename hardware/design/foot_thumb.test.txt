@@ -6,14 +6,14 @@
  "inputs": [],
  "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=d1u6xudw2166136261;axis=z;parts=1y3aj,2,0 3fw3c,1,0 3iv3f,1,0 4h9r5,2,0 4w1e5,1,0 5jfcp,1,0 5rfqv,1,1 68b82,1,0 7n5jg,1,0 7w25x,1,0 7zqun,1,0 8cu45,1,0 8emjx,1,1 95ms9,1,0 9eam6,1,0 9hms5,1,0 bf5kq,1,0 cie9w,1,0 dpie6,1,0 ea5cc,1,0 fh292,1,0 fhvl6,1,0 h92gu,3,0 h9h11,1,0 ho8i0,1,0 j8fjx,1,0 jhkbs,1,0 kmz3l,1,0 lfana,1,0 lv3ba,1,0 mcldb,1,0 mza8f,1,0 n8fkq,1,0 npji3,1,0 pq8m1,1,0 qb1be,1,1 qjbko,1,0 rzihj,1,0 smck0,1,0 syq3g,1,0 taaaw,1,1 thgpi,1,0 tl2xe,1,0 tp2r7,1,0 wno8o,1,0 woi1s,1,0 xgxvq,1,0 yh4c1,1,0 z1fot,1,0 zgtm3,1,0;5rfqv:contact=-3.3,9.8,-3.3,7 -3.2,3.2,-3.2,3.2 0,8.4,0,8.4;8emjx:contact=-3.3,9.8,-3.3,9.8 -3.2,3.2,-3.2,3.2 0,8.4,0,8.4;qb1be:contact=-3.3,9.8,-3.3,9.8 -3.2,3.2,-3.2,3.2 0,8.4,0,8.4;taaaw:contact=-3.3,9.8,-3.3,9.8 -3.2,3.2,-3.2,3.2 0,8.4,0,1.4;8emjx:material=PETG;qb1be:material=PETG;5rfqv:material=PETG;8emjx:layout=10700,0,35.3,-39,0.9,13.1,6.4,8.4;qb1be:layout=11900,0,35.2,-39,-9,13.1,6.4,8.4;5rfqv:layout=1220,0,-7.5,-13.5,1.2,13.1,6.4,8.4;taaaw:layout=5200,0,25.3,-39.3,-8,13.1,6.4,8.4;#=z5ggmv",
-  "touches": "0=1;0:8emjx=1;0:qb1be=1;0:5rfqv=0.71;1=1;1:8emjx=1;1:qb1be=1;1:5rfqv=1;1:taaaw=0.64",
+  "loads": "source=d7f67i12166136261;axis=z;parts=0gqrv,2,0 1y3aj,2,0 3fw3c,1,0 3iv3f,1,0 4h9r5,2,0 4w1e5,1,0 54tv5,1,0 5jfcp,1,0 5rfqv,1,1 68b82,1,0 7n5jg,1,0 7w25x,1,0 7zqun,1,0 8cu45,1,0 8emjx,1,1 95ms9,1,0 9eam6,1,0 9hms5,1,0 bf5kq,1,0 cie9w,1,0 dpie6,1,0 ea5cc,1,0 fh292,1,0 fhvl6,1,0 h92gu,3,0 h9h11,1,0 ho8i0,1,0 j8fjx,1,0 jhkbs,1,0 kmz3l,1,0 lfana,1,0 lv3ba,1,0 mcldb,1,0 mza8f,1,0 n8fkq,1,0 npji3,1,0 pq8m1,1,1 qb1be,1,1 qjbko,1,0 rzihj,1,0 smck0,1,0 syq3g,1,0 taaaw,1,1 thgpi,1,0 tl2xe,1,0 tp2r7,1,0 wno8o,1,0 woi1s,1,0 xgxvq,1,0 yh4c1,1,0 z1fot,1,0 zgtm3,1,0;5rfqv:contact=-3.3,9.8,-3.3,7 -3.8,3.8,-3.8,3.8 0,8.4,0,8.4;8emjx:contact=-3.3,9.8,-3.3,9.8 -3.8,3.8,-3.8,3.8 0,8.4,0,8.4;pq8m1:contact=-3.3,9.8,8.9,9.8 -3.8,3.8,3.8,3.8 0,8.4,0,8.4;qb1be:contact=-3.3,9.8,-3.3,9.8 -3.8,3.8,-3.8,3.8 0,8.4,0,8.4;taaaw:contact=-3.3,9.8,-3.3,9.8 -3.8,3.8,-3.8,3.8 0,8.4,0,3.5;8emjx:material=PETG;qb1be:material=PETG;5rfqv:material=PETG;8emjx:layout=10700,0,35.3,-39,0.9,13.1,7.6,8.4;qb1be:layout=12900,0,40.2,-39,-9,13.1,7.6,8.4;5rfqv:layout=1220,0,-7.5,-13.5,1.2,13.1,7.6,8.4;taaaw:layout=5200,0,25.3,-39.3,-6.9,13.1,7.6,8.4;#=hbzuhe",
+  "touches": "0=1;0:8emjx=1;0:qb1be=1;0:5rfqv=0.71;1=1;1:8emjx=1;1:qb1be=1;1:5rfqv=1;1:taaaw=1",
   "strength": "formed=",
-  "answer": "source=d1u6xudw2166136261;axis=z;solid=2234473405;strength=1470830439;up=[1,0,0];asked=3875080975;seconds=2"
+  "answer": "source=d7f67i12166136261;axis=z;solid=1044868014;strength=1470830439;up=[1,0,0];asked=2391217987;seconds=4"
  },
  "partBox": [
-  [-3.3,-3.2,0],
-  [9.8,3.2,8.4]
+  [-3.3,-3.8,0],
+  [9.8,3.8,8.4]
  ],
  "partUp": [1,0,0],
  "down": [-1,0,0],
@@ -22,7 +22,7 @@
   {
    "name": "Frame",
    "faces": [
-    "lobe flat [0,0,1] from [3.7,-3.2,8.4] to [9.8,3.2,8.4] 0t7z-lpm3-89-@ef1q"
+    "lobe flat [0,0,1] from [3.7,-3.8,8.4] to [9.8,3.8,8.4] 0t7z-lpm3-91-@ef1q"
    ]
   }
  ],

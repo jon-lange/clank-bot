@@ -1,0 +1,15 @@
+partdown 3
+part "Screen ring" {
+  material "PETG"
+  color "#2c2d30"
+  made by print(walls: 4, infill: 100)
+  // Lies between the head front and the glass, so any screen and Pi from 22 to 25.5 mm deep fit the same head front.
+  // Three of these, 0.6, 1.2 and 2.4 mm thick. Together they make every step of 0.6 mm up to 4.2 mm.
+  // The same on all four sides, so it cannot go in the wrong way round.
+  use head = part("head.part")
+  param thick = 1.2 mm in 0.6..2.4 mm "Thickness"
+  sketch plan on xz(head.rest) { r = rect(86 mm, 86 mm, center: head.glass, corner: 2 mm) - rect(head.window + 3 mm, head.window + 3 mm, center: head.glass, corner: 3 mm) }
+  ring = extrude(plan, thick, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [head.glass[0], 0 mm - head.rest, head.glass[1]], z: [0, -1, 0], x: [1, 0, 0])
+}

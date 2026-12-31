@@ -4,13 +4,25 @@ part "Screen" {
   designation "Pimoroni HyperPixel 4.0 Square Touch, PIM470"
   color "#0b0c0e"
   mass 132 g
-  // 84 x 84 and the 72 x 72 picture are published. rough: thickness without header, header place, post places, weight.
-  sketch p on xz(-7 mm) { b = rect(84 mm, 84 mm, corner: 2 mm) }
-  glass = extrude(p, 7 mm)
-  sketch h on xz(-15.3 mm) { b = rect(51 mm, 5 mm, center: [10 mm, -24.5 mm]) }
-  header = extrude(h, 8.4 mm)
-  sketch s on xz(-24 mm) { b = repeat(circle(d: 5 mm), at: [[39 mm, -24.5 mm], [39 mm, 24.5 mm], [-19 mm, -24.5 mm], [-19 mm, 24.5 mm]]) }
-  posts = extrude(s, 17.1 mm)
+  // Outline, holes and the flat cable are from the maker's drawing and photos. rough: total depth, height of the cable's fold, weight
+  // Origin: middle of the front of the glass. The four posts and the header belong to the Pi's holes, and the glass is not centred on them.
+  param stack = 23.5 mm in 22..25.5 mm "Front of the screen's glass to the back of the Pi's board, pressed together"
+  param off_x = 0 mm "How far the glass is from where the drawing has it, to the right"
+  param off_z = 0 mm "The same, upward"
+  let pi = [-1 mm - off_x, -11 mm - off_z]
+  let board = stack - 18.5 mm
+  sketch glass_plan on xz(0 mm - board) { g = rect(84 mm, 84 mm, corner: 2 mm) }
+  glass = extrude(glass_plan, board)
+  sketch header_plan on xz(0 mm - board - 8.3 mm) { h = rect(51 mm, 5 mm, center: [pi[0] + 10 mm, pi[1] - 24.5 mm]) }
+  header = extrude(header_plan, 8.4 mm)
+  sketch post_plan on xz(1.5 mm - stack) { p = repeat(circle(d: 6 mm), at: [[pi[0] + 39 mm, pi[1] - 24.5 mm], [pi[0] + 39 mm, pi[1] + 24.5 mm], [pi[0] - 19 mm, pi[1] - 24.5 mm], [pi[0] - 19 mm, pi[1] + 24.5 mm]]) }
+  posts = extrude(post_plan, 17.1 mm)
+  // The orange flat cable comes round the top edge to its connector
+  sketch fold_plan on xz(0 mm - board - 2.5 mm) { f = rect(44 mm, 25.3 mm, center: [-6 mm, 29.85 mm]) }
+  fold = extrude(fold_plan, 2.6 mm)
+  sketch plug_plan on xz(0 mm - board - 4 mm) { p = rect(22 mm, 5 mm, center: [0, 19.5 mm]) }
+  plug = extrude(plug_plan, 4.1 mm)
   color posts "#b9bec6"
+  color fold "#d8842a"
   frame seat = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
 }

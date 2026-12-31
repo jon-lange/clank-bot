@@ -5,7 +5,7 @@ part "Pi power plug" {
   color "#4a4038"
   mass 12 g
   // rough: 12 x 8 across is a guess
-  sketch p on xy(67.1 mm) { b = rect(12 mm, 8 mm, center: [31.3 mm, -0.5 mm], corner: 2 mm) }
+  sketch p on xy(67.1 mm) { b = rect(12 mm, 8 mm, center: [31.3 mm, 0.9 mm], corner: 2 mm) }
   plug = extrude(p, 24 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }
