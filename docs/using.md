@@ -75,7 +75,7 @@ him as a lock.
 
 To see what he sees, run `target/release/clank see`.
 
-To try the noticing on a Mac, start him with its camera:
+To try the noticing on a Mac or Linux PC, start him with its camera:
 
 ```bash
 CLANK_NOTICE=on cargo run --release
@@ -88,11 +88,11 @@ CLANK_NOTICE=on cargo run --release
 He looks at the nearest face. With `CLANK_FIND_TALKER=on` in `.env` he looks at the one who is talking: while he hears a
 voice, he compares how much each mouth moves. It takes him one to three seconds to choose, and until then he looks at the
 nearest face. Then he stays with that person until someone else clearly talks, someone comes or goes, or the talk ends. He
-compares only people within about a meter. On a Mac, set `CLANK_FOLLOW=on` too.
+compares only people within about a meter. On a Mac or Linux PC, set `CLANK_FOLLOW=on` too.
 
 When someone says his name, he turns at once to the one whose mouth just moved. If no mouth clearly moved more than the
 others in the last second or so, he starts with the nearest face. For this his camera must be on between talks. On the robot
-it is, unless you set `CLANK_NOTICE=off`. On a Mac, set `CLANK_NOTICE=on`.
+it is, unless you set `CLANK_NOTICE=off`. On a Mac or Linux PC, set `CLANK_NOTICE=on`.
 
 This is off because it was tried only on drawn faces, not on people. Try it with a friend first: run
 `target/release/clank see talker`, sit side by side about a meter away, and take turns talking. It uses only the camera, so
@@ -107,10 +107,10 @@ it judges the mouths even in silence.
 | Touch the screen | Put a card or a guilty look away. Otherwise the same as the button |
 | Hold a finger on the screen for two seconds | **Turn off** and **Cancel** appear. It works without microphone, internet or AI, and closes by itself after ten seconds. Only his own screen has it, not a phone that shows his face |
 
-| On a Mac | What it does |
+| On a Mac or Linux PC | What it does |
 |---|---|
 | Space, or click | Talk. Press again to finish early, to interrupt, or to drop your question while he thinks, as with a palm |
-| Hold the mouse button for two seconds | **Turn off** and **Cancel** appear. This closes Clank, and the Mac stays on |
+| Hold the mouse button for two seconds | **Turn off** and **Cancel** appear. This closes Clank, and your computer stays on |
 | M | Microphone and watching off or on |
 | Arrows | Move the head |
 | C | Clear the card or photo |

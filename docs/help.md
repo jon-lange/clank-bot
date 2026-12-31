@@ -1,8 +1,8 @@
 # If something is wrong
 
 On the robot, log in with `ssh clank@clank.local`, stop him with `sudo systemctl stop clank`, type `cd clank` and run
-`target/release/clank check`. On a Mac, quit him and run the same check in your `clank-bot` folder. It tests every part and
-says what to do. On the robot, `journalctl -u clank -n 50`
+`target/release/clank check`. On a Mac or Linux PC, quit him and run the same check in your `clank-bot` folder. It tests every
+part and says what to do. On the robot, `journalctl -u clank -n 50`
 shows what went wrong.
 
 When something in him breaks, he looks guilty for a few seconds and his screen names the step, such as "Thinking failed".
@@ -12,6 +12,8 @@ Look for the same words in the window or in `journalctl`: the reason is on that 
 |---|---|
 | "Hey Clank" does nothing | Is the microphone off? Press **M**, or hold the button. On a Mac, allow the microphone for your terminal |
 | He hears the wrong words | Come closer, or turn down the music. Press to talk instead of calling him |
+| He can't hear or speak on Linux | Is the right microphone and speaker chosen in your sound settings? Did you paste the [install line](../README.md#meet-him-on-your-mac-or-linux-pc) for your system? |
+| He can't use your webcam | Close other programs that use it. On Linux he takes the first camera, `/dev/video0` |
 | He talks with a computer voice | He can't reach the online voice. Check your key, its credit and the internet |
 | He uses another AI than you chose | Yours gave an error, so he took the next one. The window or `journalctl` says why |
 | He doesn't know you | Sit within about a meter, with light on your face, and ask him again to remember it. `clank see` shows what he sees |

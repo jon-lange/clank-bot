@@ -13,10 +13,10 @@ git clone https://github.com/jon-lange/clank-bot && cd clank-bot
 [ -f .env ] || cp .env.example .env
 ```
 
-Already have the folder from trying him on your Mac? Skip the first command and open a terminal in that folder. These
+Already have the folder from trying him on your computer? Skip the first command and open a terminal in that folder. These
 commands are for a Mac or Linux; on Windows, use WSL.
 
-Open `.env` (on a Mac: `open -e .env`) and put in the key of one AI. Then:
+Open `.env` in a text editor (on a Mac: `open -e .env`) and put in the key of one AI. Then:
 
 1. Install **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In its settings, name the computer and the user
    `clank`, choose a password, add your Wi-Fi and switch on SSH. Put the card in the Pi, plug in the USB microphone and

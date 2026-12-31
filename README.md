@@ -6,28 +6,33 @@
 
 **About $340 in electronics · a 3D printer and a soldering iron · 22 steps, each with a clip · free and open source**
 
-[Meet him on your Mac](#meet-him-on-your-mac) · [Build him](#build-your-own) · [Parts list](hardware/README.md#main-parts) · [Website](https://heyclank.dev) · [Get help](docs/help.md)
+[Meet him on your computer](#meet-him-on-your-mac-or-linux-pc) · [Build him](#build-your-own) · [Parts list](hardware/README.md#main-parts) · [Website](https://heyclank.dev) · [Get help](docs/help.md)
 
 Say "Hey Clank" and he wakes up, turns to you and answers. He has opinions, and he shares them. Mention another
 assistant and he takes it personally. The first time you meet, he introduces himself and shows you around.
 
 The clips show the real design with his real screens, animated. The first real one is being built now.
 
-## Meet him on your Mac
+## Meet him on your Mac or Linux PC
 
-You can talk to him today, before you buy a single part. His face opens in a window, and he hears you through your Mac's
-microphone.
+You can talk to him today, before you buy a single part. His face opens in a window, and he hears you through your
+computer's microphone.
 
-You need [Rust](https://rustup.rs).
+You need [Rust](https://rustup.rs). On Linux, first paste the line for your system:
+
+| System | Paste this |
+|---|---|
+| **Ubuntu, Debian** | `sudo apt install git curl build-essential nasm pkg-config libclang-dev libasound2-dev libudev-dev libdbus-1-dev libxcursor1 libasound2-plugins espeak-ng` |
+| **Fedora** | `sudo dnf install git gcc-c++ nasm pkgconf clang-devel alsa-lib-devel systemd-devel dbus-devel libXcursor pipewire-alsa espeak-ng` |
+| **Arch** | `sudo pacman -S --needed git base-devel nasm clang alsa-lib dbus libxcursor pipewire-alsa espeak-ng` |
 
 ```bash
 git clone https://github.com/jon-lange/clank-bot && cd clank-bot
 cp .env.example .env
-open -e .env
 ```
 
-Put in a key for Grok, ChatGPT or Claude and save. Without one he runs as a demo: he hears you, but can't really answer. Then
-start him:
+Open `.env` in a text editor (`open -e .env` on a Mac, `nano .env` on Linux). Put in a key for Grok, ChatGPT or Claude and
+save. Without one he runs as a demo: he hears you, but can't really answer. Then start him:
 
 ```bash
 cargo run --release
@@ -158,7 +163,7 @@ He is 124 mm wide and 215 mm tall. Printing him takes about 15 hours. The rest i
 
 <p align="center"><img src="hardware/pictures/demo-parts.gif" width="480" alt="Clank comes apart into his 3D-printed parts and electronics, turns around with the main parts named, and goes back together"></p>
 
-1. [Meet him on your Mac](#meet-him-on-your-mac).
+1. [Meet him on your computer](#meet-him-on-your-mac-or-linux-pc).
 2. [Buy the parts](hardware/README.md#main-parts), and [try them on the table](hardware/README.md#try-it-on-the-table-first).
 3. [Print](hardware/README.md#print) the small parts first, then the robot.
 4. [Put him together](hardware/build-guide/README.md).
@@ -222,7 +227,7 @@ He is one Rust program, plus a small one that keeps the motors within safe limit
 
 ## Questions
 
-**Can I use him without the body?** Yes. He runs on a Mac, or on a bare Raspberry Pi with a screen, a microphone and a speaker.
+**Can I use him without the body?** Yes. He runs on a Mac or a Linux PC, or on a bare Raspberry Pi with a screen, a microphone and a speaker.
 
 **Do I need Grok?** No. One key for Grok, ChatGPT or Claude is enough, or your own AI server, such as Ollama. The Grok Bots
 are extra.
