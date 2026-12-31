@@ -22,6 +22,7 @@ Look for the same words in the window or in `journalctl`: the reason is on that 
 | The head doesn't move | Check the 6 V adapter, the fuse and the motor board's USB cable |
 | The head moves the wrong way | Set `CLANK_PAN_BACKWARDS=on` or `CLANK_TILT_BACKWARDS=on` in `.env` |
 | He restarts, or the Pi reports low power | Use the 27 W power supply. The motors need their own 6 V adapter |
+| He doesn't start, or the robot's screen stays black after you changed `.env` | A line in `.env` has a mistake. `clank check` or `journalctl` names its number. Write each setting as `NAME=value`, as in `.env.example` |
 | The screen stays black | Its maker says it is [not fully compatible with recent Raspberry Pi OS versions](https://shop.pimoroni.com/products/hyperpixel-4-square) yet. Your old settings are in `/boot/firmware/config.txt.before-clank` |
 
 Still stuck? [Open an issue](https://github.com/jon-lange/clank-bot/issues), with a picture.

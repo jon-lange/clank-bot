@@ -26,7 +26,7 @@ fn played(mut sound: Vec<f32>, rate: u32) -> Microphone {
 }
 
 fn main() -> anyhow::Result<()> {
-    let config = Config::load(HOME.as_ref());
+    let config = Config::load(HOME.as_ref())?;
     let file = std::env::args().nth(1).ok_or_else(|| anyhow::anyhow!("give a WAV file with one channel"))?;
     let mut wav = hound::WavReader::open(file)?;
     let rate = wav.spec().sample_rate;

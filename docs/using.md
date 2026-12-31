@@ -163,4 +163,4 @@ curl http://127.0.0.1:8765/notify --json '{"title": "Laundry", "text": "Done.", 
 They are all in `.env`, each with an explanation. Two worth knowing:
 
 - `CLANK_QUIET=22:30-07:00` lets him sleep at night. He keeps your messages until morning.
-- The `CLANK_OWN` lines connect your own AI server, such as Ollama or LM Studio.
+- The `CLANK_OWN_` lines connect your own AI server, such as Ollama or LM Studio.

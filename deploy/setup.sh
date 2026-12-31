@@ -57,6 +57,7 @@ CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" cargo build --release
 
 [ -f .env ] || cp .env.example .env
 chmod 600 .env
+target/release/clank help >/dev/null
 sed -e "s|CLANK_USER|$USER|" -e "s|CLANK_FOLDER|$folder|" deploy/clank.service | sudo tee /etc/systemd/system/clank.service >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable clank.service

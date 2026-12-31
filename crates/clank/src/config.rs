@@ -1,4 +1,6 @@
 use crate::computer::is_the_robot;
+use crate::settings;
+use anyhow::Result;
 use clank_motion::Fit;
 use jiff::civil::Time;
 use std::path::{Path, PathBuf};
@@ -219,10 +221,10 @@ fn hours(words: &str) -> Option<(Time, Time)> {
 }
 
 impl Config {
-    pub fn load(home: &Path) -> Self {
-        let mut settings = Settings::parse(&std::fs::read_to_string(home.join(".env")).unwrap_or_default());
+    pub fn load(home: &Path) -> Result<Self> {
+        let mut settings = Settings::parse(&settings::read(&home.join(".env"))?);
         settings.0.extend(std::env::vars().filter(|(_, value)| !value.is_empty()));
-        Self::from_settings(home, &settings)
+        Ok(Self::from_settings(home, &settings))
     }
 
     pub fn from_settings(home: &Path, settings: &Settings) -> Self {

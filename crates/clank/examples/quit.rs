@@ -11,7 +11,7 @@ use clank::state::Mood;
 use std::sync::{Arc, mpsc::channel};
 
 fn main() -> anyhow::Result<()> {
-    let config = Config::load(HOME.as_ref());
+    let config = Config::load(HOME.as_ref())?;
     let folder = tempfile::tempdir()?;
     let (events, waiting) = channel();
     let bots = Arc::new(Bots::open(Box::new(Vec::new), Box::new(Web), folder.path().join("jobs.json"))?);

@@ -321,7 +321,7 @@ mod tests {
     #[test]
     #[ignore = "uses the owner's Grok and OpenAI keys"]
     fn every_real_voice_and_the_speaker_work() {
-        let config = Config::load(crate::config::HOME.as_ref());
+        let config = Config::load(crate::config::HOME.as_ref()).unwrap();
         let mut sound = Vec::new();
         for voice in Speaker::new(&config, "cosmo").online {
             let asked = Instant::now();

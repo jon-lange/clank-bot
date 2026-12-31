@@ -53,8 +53,8 @@ clank link                      open a public address so Bots can answer, until 
 clank coder                     run your coding agent for him, on the computer with your code";
 
 fn bots(config: &Config) -> Result<Arc<Bots>> {
-    let home = config.home.clone();
-    let links = Box::new(move || Config::load(&home).bots);
+    let (home, at_start) = (config.home.clone(), config.bots.clone());
+    let links = Box::new(move || Config::load(&home).map_or_else(|_| at_start.clone(), |now| now.bots));
     Ok(Arc::new(Bots::open(links, Box::new(Web), config.data("jobs.json"))?))
 }
 
@@ -303,7 +303,7 @@ fn main() -> Result<()> {
 
 fn run() -> Result<()> {
     let home = std::env::var_os("CLANK_HOME").map_or_else(|| PathBuf::from(HOME), PathBuf::from);
-    let config = Config::load(&home);
+    let config = Config::load(&home)?;
     sent::keep_in(config.data("sent.json"));
     let words: Vec<String> = std::env::args().skip(1).collect();
     match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {

@@ -20,6 +20,7 @@ pub mod neck;
 pub mod phone;
 pub mod robot;
 pub mod sent;
+mod settings;
 pub mod sight;
 pub mod skills;
 pub mod speech;
