@@ -36,6 +36,7 @@ const char* TAG = "clank";
 constexpr uint32_t kHoldMs = 1000;  // longer is not a touch, so it opens nothing
 constexpr uint32_t kTryAgainMs = 2000;
 constexpr uint32_t kHealthMs = 60000;
+constexpr uint32_t kSettleMs = 3000;  // the face and the sound have run for a while
 
 // esp_codec_dev volume: 0.5 dB per step, 100 = 0 dB. 70 was too quiet across a room.
 constexpr int kVolume = 90;
@@ -101,6 +102,13 @@ std::optional<net::Pairing> stored_pairing() {
     return net::read_pairing(block);
 }
 
+/// Until this, any restart makes the bootloader go back to the StackChan firmware. It writes flash, so only
+/// a task with its stack in internal memory may call it.
+void keep_this_software() {
+    const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+    ESP_LOGI(TAG, "this software works and stays: %s", esp_err_to_name(err));
+}
+
 /// Wi-Fi in the background, so the face is up at once. It never gives up:
 /// after a power cut the router can come back after the robot.
 void network(void*) {
@@ -108,15 +116,22 @@ void network(void*) {
     if (!pairing) {
         ESP_LOGW(TAG, "not paired: run flash.sh pair");
         screen.set_trouble(face::Trouble::NotPaired);
+        vTaskDelay(pdMS_TO_TICKS(kSettleMs));
+        keep_this_software();
         vTaskDelete(nullptr);
     }
     screen.set_mood("sleepy");
     while (!net::wifi_connect(net::saved_networks(), 60000)) {
         screen.set_trouble(face::Trouble::NoWifi);
+        keep_this_software();
         vTaskDelay(pdMS_TO_TICKS(30000));
     }
     screen.set_trouble(face::Trouble::None);
     computer.start(std::move(*pairing));
+    while (!computer.tried()) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    keep_this_software();
     vTaskDelete(nullptr);
 }
 
@@ -213,8 +228,6 @@ extern "C" void app_main(void) {
     }
     xTaskCreate(network, "network", 6144, nullptr, 4, nullptr);
     xTaskCreatePinnedToCoreWithCaps(health, "health", 3072, nullptr, 1, nullptr, 0, MALLOC_CAP_SPIRAM);
-    // Only now: after a crash before this, the bootloader goes back to the StackChan firmware.
-    esp_ota_mark_app_valid_cancel_rollback();
     ESP_LOGI(TAG, "face running; free internal %u, PSRAM %u",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));

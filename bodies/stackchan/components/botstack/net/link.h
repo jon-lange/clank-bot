@@ -41,6 +41,8 @@ public:
     void start(Pairing pairing);
     /// A touch on the screen or the head; any task. Silences the speaker at once.
     void touch();
+    /// The first try to reach the computer is over: it answered, or it could not be reached.
+    bool tried() const { return tried_.load(); }
 
 private:
     enum class Kind : uint8_t { Touch, Connected, Disconnected, Hello, State, SpeechStart, SpeechEnd, SpeechCancel, Muted };
@@ -82,6 +84,7 @@ private:
     QueueHandle_t voice_ = nullptr;
     std::atomic<bool> mic_on_{false};
     std::atomic<bool> online_{false};      // the computer said hello
+    std::atomic<bool> tried_{false};
     std::atomic<face::Trouble> trouble_{face::Trouble::Lost};  // why there is no link
     std::atomic<bool> voice_open_{false};  // between `speech start` and its end or a touch
     std::atomic<bool> decoding_{false};    // the voice task holds a packet

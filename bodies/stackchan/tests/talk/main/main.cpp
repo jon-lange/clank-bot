@@ -148,6 +148,15 @@ extern "C" void app_main() {
     static face::Screen screen;
     static net::Link computer(sound, screen, "[]");
     computer.start(*pairing);
+    xTaskCreate(
+        [](void*) {
+            while (!computer.tried()) {
+                vTaskDelay(pdMS_TO_TICKS(10));
+            }
+            tell("first try over");
+            vTaskDelete(nullptr);
+        },
+        "tried", 8192, nullptr, 1, nullptr);
     while (true) {
         take(1);
         computer.touch();

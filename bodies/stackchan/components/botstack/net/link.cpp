@@ -155,6 +155,7 @@ void Link::handle(const Event& event) {
                 screen_.set_trouble(face::Trouble::None);
                 obey_talk();
             }
+            tried_.store(true);
             break;
         case Kind::State:
             if (online_.load()) {
@@ -236,6 +237,7 @@ void Link::connect() {
         // Wi-Fi reconnects on its own; try again later.
         screen_.set_trouble(face::Trouble::NoWifi);
         reconnect_at_ = now_us() + (int64_t)backoff_ms_ * 1000;
+        tried_.store(true);
         return;
     }
     esp_websocket_client_config_t config = {};
@@ -253,6 +255,7 @@ void Link::connect() {
     esp_websocket_client_handle_t client = esp_websocket_client_init(&config);
     if (client == nullptr) {
         reconnect_at_ = now_us() + (int64_t)backoff_ms_ * 1000;
+        tried_.store(true);
         return;
     }
     esp_websocket_register_events(client, WEBSOCKET_EVENT_ANY, on_ws, this);
@@ -295,6 +298,7 @@ void Link::disconnect() {
     ESP_LOGI(TAG, "reconnecting in %d ms", backoff_ms_);
     reconnect_at_ = now_us() + (int64_t)backoff_ms_ * 1000;
     backoff_ms_ = std::min(backoff_ms_ * 2, kBackoffMaxMs);
+    tried_.store(true);
 }
 
 void Link::stop_voice() {

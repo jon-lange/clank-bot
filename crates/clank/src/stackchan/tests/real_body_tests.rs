@@ -211,6 +211,19 @@ fn real_body_never_talks_to_a_stranger_who_answers_in_his_place() {
     home.pairs.pair("desk", &port_for_docker(&stranger.address)).unwrap();
     let mut body = RealBody::with(&home.pairs.pairing("desk"));
     body.until("trouble Can't reach your computer");
+    body.within(AT_ONCE, "first try over");
     body.until("trouble Can't reach your computer");
     assert!(!body.seen.iter().any(|line| line == "trouble "), "{:?}", body.seen);
+}
+
+#[test]
+#[ignore = "needs Docker and the body's software: run bodies/stackchan/talk.sh"]
+fn real_body_knows_when_its_first_try_is_over_with_and_without_a_computer() {
+    let home = Home::new(&[], 0.1);
+    let nobody = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().to_string();
+    for (address, outcome) in [(&home.address, "trouble "), (&nobody, "trouble Can't reach your computer")] {
+        let mut body = RealBody::paired(&home.pairs, address);
+        body.until(outcome);
+        body.within(AT_ONCE, "first try over");
+    }
 }
