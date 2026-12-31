@@ -16,7 +16,7 @@ After that, say "Hey Clank" and carry on. He listens a few seconds more after ea
 | "Use the 12-hour clock." | He shows and says 1:45 PM instead of 13:45. "Use the 24-hour clock" changes it back. "American time" and "military time" work too |
 | "I live in Portland, Oregon." | From then on the weather is on his screen, next to the time |
 | "How many of these pills can I take?" | He gives no amounts of medicine. He points you to the package, a pharmacist or a doctor, and to emergency services or poison control if someone took too much |
-| "Forget that I like tea." | He deletes that note, and the recent talk that quotes it. If he isn't sure which note you mean, he reads it back and waits for your yes. If he has no such note, he says so |
+| "Forget that I like tea." | He deletes that note, and the recent talk that quotes it. If he isn't sure which note you mean, he reads it back and waits for a yes that you say: a nod doesn't count. If he finds none that fits, he says that he deleted nothing. "Forget everything" is about notes too, and they go a few at a time |
 | "Remember I live in Denver now." | He keeps the new note, and asks whether to forget the old one. The newer note counts either way. He keeps 100 notes. When they are full, the ones that haven't come up for the longest time go first |
 | "Remember my password." | He keeps no passwords, PINs or codes |
 | "Will it rain tomorrow?" | He knows today and tomorrow where you live, and today anywhere else |

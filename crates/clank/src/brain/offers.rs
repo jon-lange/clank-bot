@@ -4,8 +4,8 @@ use crate::brain::memory::is_same;
 use crate::brain::notes::{IT_IS_GONE, KEPT_THE_REST, words};
 use crate::brain::promises::NOTHING_FORGOTTEN;
 use crate::brain::topics::{
-    agrees, asks_for_a_job, asks_for_everyone, asks_to_forget, asks_to_remember, asks_to_turn_off, is_about_money,
-    is_question, is_yes, names,
+    agrees, asks_for_a_job, asks_for_everyone, asks_to_forget, asks_to_remember, asks_to_turn_off, goes_ahead,
+    is_about_money, is_question, is_yes, names,
 };
 use std::time::{Duration, Instant};
 
@@ -30,7 +30,8 @@ pub(super) struct Offer {
 
 impl Brain {
     pub fn needs_a_spoken_yes(&self) -> bool {
-        self.reads_a_task_back() || self.offer.as_ref().is_some_and(|offer| offer.everyone || offer.job.is_some())
+        self.reads_a_task_back()
+            || self.offer.as_ref().is_some_and(|offer| offer.everyone || offer.job.is_some() || !offer.drops.is_empty())
     }
 
     pub fn drop_offer(&mut self) {
@@ -57,10 +58,18 @@ impl Brain {
         })
     }
 
+    pub(super) fn may_agree_to_the_note(&self, said: &str) -> bool {
+        self.offer.as_ref().is_some_and(|offer| !offer.drops.is_empty()) && goes_ahead(said)
+    }
+
     pub(super) fn accepted(&mut self, said: &str) -> Option<Reply> {
-        let agreed = self.agrees_to_the_offer(said);
+        let (agreed, may_agree) = (self.agrees_to_the_offer(said), self.may_agree_to_the_note(said));
         let offer = self.offer.take()?;
-        if self.with_stranger || offer.made.elapsed() > AN_OFFER_LASTS || !agreed {
+        if self.with_stranger || offer.made.elapsed() > AN_OFFER_LASTS {
+            return None;
+        }
+        if !agreed {
+            self.offer = may_agree.then_some(offer);
             return None;
         }
         let mut reply = Reply { facts: offer.facts, drops: offer.drops, job: offer.job, ..Reply::default() };
@@ -81,10 +90,11 @@ impl Brain {
     }
 
     pub(super) fn gate(&mut self, said: &str, looked: bool, reply: &mut Reply) {
+        let agreed = self.offer.take().filter(|offer| self.drops_one_of(&offer.drops, reply));
         reply.keep_what_was_asked(said);
         self.keep_company_asked_for(said, reply);
         self.keep_only_orders(said, reply);
-        self.forget_only_notes_he_has(said, looked || asks_to_take_a_photo(said), reply);
+        self.forget_only_notes_he_has(said, agreed.is_some(), looked || asks_to_take_a_photo(said), reply);
         Self::take_back_what_nobody_asked(looked, reply);
         self.meet_only_who_gave_a_name(said, reply);
         if looked || asks_to_take_a_photo(said) {
@@ -93,8 +103,9 @@ impl Brain {
         self.refuse_strangers(said, reply);
         self.read_back_for_the_coder(said, reply);
         self.forget_only_who_was_meant(said, reply);
+        reply.say_which_face_goes();
         self.do_no_harm(said, reply);
-        self.offer_what_nobody_asked_for(said, reply);
+        self.offer_what_nobody_asked_for(said, agreed, reply);
         self.admit_nothing_switched(said, reply);
         reply.drop_undone_endings();
     }
@@ -119,13 +130,24 @@ impl Brain {
         reply.answers.take_if(|(job, _)| !is_answer && !self.bots.is_for_the_coder(job));
     }
 
-    fn offer_what_nobody_asked_for(&mut self, said: &str, reply: &mut Reply) {
+    fn offer_what_nobody_asked_for(&mut self, said: &str, agreed: Option<Offer>, reply: &mut Reply) {
         let newest = self.memory.facts().last();
         reply.facts.retain(|fact| asks_to_remember(said) || !newest.is_some_and(|newest| is_same(newest, fact)));
-        let unsure = self.keep_notes_nobody_named(said, reply);
+        let may_keep = asks_to_remember(said) || agreed.is_some();
+        let unsure = if let Some(offer) = agreed {
+            let (picked, others): (Vec<_>, _) = offer.drops.into_iter().partition(|note| reply.drops.contains(note));
+            reply.facts = offer.facts;
+            reply.forget_notes(picked);
+            if !others.is_empty() {
+                reply.say(KEPT_THE_REST);
+            }
+            Vec::new()
+        } else {
+            self.keep_notes_nobody_named(said, reply)
+        };
         let mut offer =
             Offer { everyone: false, facts: Vec::new(), drops: Vec::new(), job: None, made: Instant::now() };
-        if !reply.facts.is_empty() && !asks_to_remember(said) {
+        if !reply.facts.is_empty() && !may_keep {
             offer.facts = std::mem::take(&mut reply.facts);
         }
         let money = |(_, task): &(String, String)| is_about_money(said) || is_about_money(task);

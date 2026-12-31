@@ -319,3 +319,21 @@ fn a_light_theme_is_a_feature_and_not_a_lamp() {
     say(&mut clank, "I have a feature request.");
     assert_eq!(say(&mut clank, "Switch the light theme on by default."), "Which page?");
 }
+
+#[test]
+fn a_task_for_the_coder_and_a_deletion_never_share_a_question() {
+    for (said, ending) in [
+        ("Forget my address and tell the coder to add a dark mode.", "[drop: lives at 12 Main Street]"),
+        ("Forget all faces. Tell the coder to add a dark mode.", "[forget: all]"),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let raw: &'static str = Box::leak(format!("{DARK} {ending}").into_boxed_str());
+        let (mut clank, _) = for_sam(&folder, &[raw, "[happy] Yes what?"]);
+        clank.memory.keep([], ["lives at 12 Main Street".to_owned()]).unwrap();
+        let asked = say(&mut clank, said);
+        assert_eq!(asked, format!("I haven't deleted anything. To do that, say \"forget\" and what. {DARK_READ}"));
+        assert_eq!(say(&mut clank, "Yes."), "Sent.");
+        assert_eq!(say(&mut clank, "Yes."), "Yes what?");
+        assert_eq!(clank.memory.facts(), ["lives at 12 Main Street"]);
+    }
+}

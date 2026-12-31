@@ -166,7 +166,7 @@ fn speaking_of<'a>(said: &'a Words, notes: &'a [Words]) -> impl Iterator<Item = 
     (0..notes.len()).filter(move |at| notes[*at].intersection(said).any(sets_apart))
 }
 
-pub fn only<T>(mut items: impl Iterator<Item = T>) -> Option<T> {
+fn only<T>(mut items: impl Iterator<Item = T>) -> Option<T> {
     items.next().filter(|_| items.next().is_none())
 }
 
@@ -174,6 +174,12 @@ pub fn named_in<'a>(request: &str, notes: &'a [String]) -> Option<&'a String> {
     let asked = telling_words(request);
     let fits = only(notes.iter().filter(|note| asked.is_subset(&telling_words(note))));
     fits.filter(|note| !asked.is_empty() && asked.len() >= telling_words(note).len().min(2))
+}
+
+pub fn touched_by<'a>(request: &str, notes: &'a [String]) -> Option<&'a String> {
+    let mut asked = telling_words(request);
+    asked.remove("like");
+    only(notes.iter().filter(|note| !asked.is_disjoint(&telling_words(note))))
 }
 
 pub fn worded_like<'a>(wanted: &str, notes: &'a [String]) -> Option<&'a String> {

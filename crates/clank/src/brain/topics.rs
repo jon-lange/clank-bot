@@ -3,6 +3,8 @@ use crate::state::Trick;
 pub const POLITE: [&str; 14] =
     ["please", "hey", "ok", "okay", "clank", "can", "could", "would", "will", "you", "and", "then", "now", "just"];
 
+const TO_FORGET: [&str; 4] = ["forget", "delete", "erase", "remove"];
+
 pub fn simple(said: &str) -> String {
     said.chars().filter(|letter| letter.is_alphabetic() || *letter == ' ').collect::<String>().to_lowercase()
 }
@@ -132,6 +134,13 @@ pub fn agrees(said: &str) -> bool {
     words.iter().take(3).any(|word| yes.contains(word)) && !words.iter().any(|word| no.contains(word))
 }
 
+pub fn goes_ahead(said: &str) -> bool {
+    let kept = simple(said);
+    let refusals = ["no", "not", "dont", "never", "keep", "leave", "wait", "remember", "stop", "cancel"];
+    let agreed = agrees(said) || ["go ahead", "do it", "get rid of"].iter().any(|start| kept.starts_with(start));
+    agreed && !said.contains('?') && !kept.split_whitespace().any(|word| refusals.contains(&word))
+}
+
 pub fn skips(said: &str) -> bool {
     let kept = simple(said);
     let words: Vec<_> = kept.split_whitespace().collect();
@@ -201,9 +210,36 @@ pub fn asks_to_forget(said: &str) -> bool {
             let refuses = before.iter().any(|word| refusals.contains(word));
             refuses || matches!(before, [.., "i" | "we" | "they"] | [.., "did" | "do" | "does", "you"])
         };
-        let orders = ["forget", "delete", "erase", "remove"];
-        words.iter().enumerate().any(|(at, word)| orders.contains(word) && !only_tells(at))
+        words.iter().enumerate().any(|(at, word)| TO_FORGET.contains(word) && !only_tells(at))
     })
+}
+
+pub fn face_to_forget(said: &str) -> Option<String> {
+    let said = said.replace('’', "'");
+    said.split([',', '.', '!', '?', ';', ':']).find_map(|part| {
+        let [.., order, whose, "face"] = part.split_whitespace().collect::<Vec<_>>()[..] else { return None };
+        let whose = if whose == "my" { "all" } else { whose.strip_suffix("'s")? };
+        TO_FORGET.contains(&order.to_lowercase().as_str()).then(|| whose.to_owned())
+    })
+}
+
+pub fn asks_for_all_notes(said: &str) -> bool {
+    has_a_word(said, &["all", "everything"]) && !has_a_word(said, &["face", "faces", "everyone", "everybody"])
+}
+
+pub fn wants_a_note_gone(said: &str) -> bool {
+    let says_nothing = ["it", "that", "this", "about", "please", "now"];
+    let is_an_order = |part: String| {
+        let words: Vec<_> = part.split_whitespace().collect();
+        let Some(at) = words.iter().position(|word| TO_FORGET.contains(word)) else { return false };
+        let before = words[..at].rsplit(|word| ["and", "then"].contains(word)).next().unwrap_or_default();
+        let is_told = before.iter().all(|word| POLITE.contains(word)) || before.ends_with(&["you", "to"]);
+        let names_a_note = words[at] != "remove" || has_a_word(said, &["note", "notes"]);
+        is_told && names_a_note && words[at + 1..].iter().any(|word| !says_nothing.contains(word))
+    };
+    asks_to_forget(said)
+        && !has_a_word(said, &["face", "faces"])
+        && said.split([',', '.', '!', '?', ';', ':']).map(simple).any(is_an_order)
 }
 
 pub fn asks_to_sleep(said: &str) -> bool {
@@ -324,7 +360,7 @@ pub fn is_stuck(said: &str) -> bool {
     ways.iter().any(|words| kept.contains(words))
 }
 
-fn negations(said: &str) -> usize {
+pub fn negations(said: &str) -> usize {
     let no = ["no", "not", "never", "nobody", "nothing", "none", "neither", "nor", "without", "cannot"];
     let said = said.to_lowercase().replace('’', "'");
     let words = said.split(|letter: char| !letter.is_alphanumeric() && letter != '\'');

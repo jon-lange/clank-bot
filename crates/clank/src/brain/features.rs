@@ -2,6 +2,7 @@ use super::{Brain, Reply, excuse};
 use crate::bots::coding::{BUSY, READ_BACK_FIRST};
 use crate::brain::harm::is_about_medicine;
 use crate::brain::memory::Turn;
+use crate::brain::promises::NOTHING_FORGOTTEN;
 use crate::brain::topics::{POLITE, asks_to_forget, asks_to_remember, has_a_word, is_question, names, simple};
 use crate::config::CODER;
 use anyhow::Result;
@@ -122,6 +123,7 @@ impl Brain {
             || self.bots.coder_just_asked().is_some() || self.bots.coders_question().is_some() && !is_question(said);
         is_about_medicine(&self.with_what_they_take(said))
             || asks_to_forget(said)
+            || self.may_agree_to_the_note(said)
             || self.is_on_a_feature()
             || self.bots.coder_may_work().is_ok() && may_be_an_answer()
     }
@@ -203,7 +205,10 @@ impl Brain {
         match read_back {
             Ok(read_back) => {
                 let asks = if read_back.answers.is_some() { "tell the coder" } else { "send this to the coder" };
-                reply.say_instead(&format!("Shall I {asks}: {}?", read_back.words));
+                let forgets = reply.forgets.take().is_some() || !reply.drops.is_empty() && asks_to_forget(said);
+                reply.drops.clear();
+                reply.say_instead(if forgets { NOTHING_FORGOTTEN } else { "" });
+                reply.say(&format!("Shall I {asks}: {}?", read_back.words));
                 self.features = Features { talked: Some(Instant::now()), read_back: Some(read_back) };
                 if !asks_to_remember(said) {
                     reply.facts.clear();

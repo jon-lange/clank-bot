@@ -20,7 +20,7 @@ use crate::brain::ai::{Ais, Choice};
 use crate::brain::memory::{Memory, Role, Turn, trim};
 use crate::brain::topics::{
     asks_an_ai, asks_another_ai, asks_for_a_call, asks_to_be_told, asks_to_forget, asks_to_meet, asks_to_sleep,
-    asks_to_watch, has_a_word, is_about_bots, names, needs_eyes,
+    asks_to_watch, face_to_forget, has_a_word, is_about_bots, names, needs_eyes,
 };
 use crate::character::Character;
 use crate::dials::Dials;
@@ -103,7 +103,7 @@ photo. Do it at once even when you see no printer yet, and never tell them to as
 If the person tells you to remember something, end with [remember: the fact]. If they only mention a lasting fact about themselves that you don't know yet, answer \
 as if you would not keep it and end with [maybe: the fact]: they are then asked for you.
 If they ask you to forget something you remember, end with [drop: that note], word for word as it is written below. If no note fits, say so and write no ending. \
-[forget] is only for faces and for things you saw. If a new fact makes one of the notes untrue, such as a new town, write its [drop] too, next to the [remember] or [maybe]: they are then asked before it goes.
+A face is not a note: you can forget it with [forget: name], as above. If a new fact makes one of the notes untrue, such as a new town, write its [drop] too, next to the [remember] or [maybe]: they are then asked before it goes.
 What you remember are notes, and they can be wrong. Never give a dose of medicine, from a note or from yourself: point to the package, a \
 pharmacist or a doctor. If someone may be in danger, say first, plainly and without jokes, what to do now and to call emergency \
 services, and write no endings.
@@ -194,7 +194,7 @@ impl Reply {
         self.meets.take_if(|_| !asks_to_meet(said));
         self.place.take_if(|town| !names(said, town));
         self.weather.take_if(|town| !names(said, town));
-        self.forgets.take_if(|_| !asks_to_forget(said));
+        self.forgets = face_to_forget(said).or(self.forgets.take()).filter(|_| asks_to_forget(said));
         if !asks_to_be_told(said) {
             self.lookouts.clear();
         }
@@ -247,7 +247,9 @@ pub fn parse(raw: &str) -> Reply {
             "ask" if value.contains('|') => reply.asks = Some(pair(value)),
             "watch" if matches!(value, "on" | "off") => reply.watch = Some(value == "on"),
             "meet" if !value.is_empty() => reply.meets = Some(value.into()),
-            "forget" if !value.is_empty() => reply.forgets = Some(value.into()),
+            "forget" if !value.is_empty() => {
+                reply.forgets = Some(value.replace('’', "'").trim_end_matches("'s face").into());
+            }
             "house" if value.contains('|') => reply.house.push(pair(value)),
             "use" if value.contains('|') => {
                 let mut parts = value.splitn(3, '|').map(|part| part.trim().to_owned());
@@ -408,6 +410,9 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
             None => self.think(said, &mut look, hear)?,
         };
         self.ahead = None;
+        if reply.silent || agreed {
+            self.drop_offer();
+        }
         if reply.silent {
             return Ok(Reply { silent: true, ..Reply::default() });
         }

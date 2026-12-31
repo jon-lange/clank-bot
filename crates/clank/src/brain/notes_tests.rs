@@ -2,6 +2,9 @@ use super::tests::{Calls, brain, no_photo};
 use super::*;
 use crate::lock;
 
+const GONE: &str = "It's gone from my notes.";
+const NOT_SURE: &str = "I'm not sure which note you mean, so I deleted nothing.";
+
 fn with_notes(answers: &[&'static str], notes: &[&str]) -> (tempfile::TempDir, Brain, Calls) {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, calls) = brain(&folder, answers);
@@ -90,7 +93,7 @@ fn a_request_deletes_at_once_only_the_one_note_it_names() {
         }
     }
     let (_folder, mut clank, _) = with_notes(&["[neutral] Gone. [drop: Sam likes tea]"], &notes);
-    assert_eq!(clank.answer("Hey Clank, delete the note that I like tea", no_photo).unwrap().text, "Gone.");
+    assert_eq!(clank.answer("Hey Clank, delete the note that I like tea", no_photo).unwrap().text, GONE);
     assert_eq!(clank.memory.facts(), ["Sam is allergic to tea", "Sam has a dog"]);
 }
 
@@ -99,7 +102,7 @@ fn a_note_he_words_differently_is_still_found() {
     for ending in ["likes tea", "tea", "Sam like tea", "note: Sam likes tea", "Sam likes tea a lot"] {
         let raw: &'static str = Box::leak(format!("[neutral] Gone. [drop: {ending}]").into_boxed_str());
         let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea", "Sam has a dog"]);
-        assert_eq!(clank.answer("Forget that I like tea", no_photo).unwrap().text, "Gone.", "{ending}");
+        assert_eq!(clank.answer("Forget that I like tea", no_photo).unwrap().text, GONE, "{ending}");
         assert_eq!(clank.memory.facts(), ["Sam has a dog"], "{ending}");
     }
 }
@@ -122,17 +125,157 @@ fn a_forgotten_fact_leaves_with_the_talk_that_told_it_in_other_words() {
 }
 
 #[test]
-fn he_never_lets_a_promise_to_forget_stand_when_no_note_went() {
-    for told in ["Done.", "Okay, I'll forget that.", "Consider it out of my head.", "As you wish."] {
+fn a_request_that_names_a_note_works_without_the_ending() {
+    for told in ["Done.", "I have no such note.", "I've forgotten it. Anything else?", "Set. [timer: 5m | egg]"] {
         let raw: &'static str = Box::leak(format!("[neutral] {told}").into_boxed_str());
-        let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea"]);
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea", "Sam has a dog"]);
+        let reply = clank.answer("Forget that I like tea and set a timer", no_photo).unwrap();
+        assert!(reply.text.ends_with("Shall I forget this: \"Sam likes tea\"?"), "{}", reply.text);
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea", "Sam has a dog"]);
         let reply = clank.answer("Forget that I like tea", no_photo).unwrap();
-        assert_eq!(reply.text, format!("{told} I deleted no note."));
+        assert!(reply.text.ends_with(GONE), "{}", reply.text);
+        assert_eq!(clank.memory.facts(), ["Sam has a dog"]);
     }
-    let raw = "[neutral] Use cold water, and the stain is gone.";
-    let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea"]);
-    let reply = clank.answer("How can you remove a wine stain?", no_photo).unwrap();
-    assert_eq!(reply.text, "Use cold water, and the stain is gone.");
+}
+
+#[test]
+fn he_never_denies_a_note_that_is_there() {
+    let notes = ["Nora likes tea", "Nora's sister is called Ellen", "Nora lives in Chicago"];
+    for (said, told) in [
+        ("Forget the thing about my sister", "Shall I forget this: \"Nora's sister is called Ellen\"?"),
+        ("Please forget which city I live in", "Shall I forget this: \"Nora lives in Chicago\"?"),
+        ("Forget that I'm fond of a hot cup of Earl Grey", NOT_SURE),
+        ("I need you to forget my address", NOT_SURE),
+    ] {
+        let (_folder, mut clank, _) = with_notes(&["[neutral] There is no such note."], &notes);
+        assert_eq!(clank.answer(said, no_photo).unwrap().text, told, "{said}");
+        assert_eq!(clank.memory.facts(), notes);
+    }
+}
+
+#[test]
+fn talk_that_is_not_about_a_note_gets_no_word_about_notes() {
+    for said in [
+        "How can you remove a wine stain?",
+        "Help me remove a wine stain",
+        "Remove the bay leaf before serving",
+        "Forget it, never mind",
+        "Forget about it",
+        "People forget things",
+        "I might forget my keys",
+        "My wife will forget it",
+        "I want to delete my Facebook account",
+    ] {
+        let (_folder, mut clank, _) = with_notes(&["[neutral] Sure thing."], &["Sam likes tea"]);
+        assert_eq!(clank.answer(said, no_photo).unwrap().text, "Sure thing.", "{said}");
+    }
+}
+
+#[test]
+fn a_note_that_says_the_opposite_is_read_back() {
+    for (note, said) in [
+        ("Sam is not allergic to nuts", "Forget that I'm allergic to nuts"),
+        ("Sam likes tea", "Forget that I don't like tea"),
+    ] {
+        let raw: &'static str = Box::leak(format!("[neutral] Gone. [drop: {note}]").into_boxed_str());
+        let (_folder, mut clank, _) = with_notes(&[raw], &[note]);
+        let reply = clank.answer(said, no_photo).unwrap();
+        assert_eq!(reply.text, format!("Shall I forget this: \"{note}\"?"));
+        assert_eq!(clank.memory.facts(), [note]);
+    }
+}
+
+#[test]
+fn a_yes_in_his_own_words_counts_when_the_ai_names_the_same_note() {
+    let (note, raw) = ("Nora has a cat named Biscuit", "[neutral] Gone. [drop: Nora has a cat named Biscuit]");
+    for (answer, left) in [
+        ("Yep, go ahead and forget it.", 0),
+        ("Yes, forget about it.", 0),
+        ("Yes, that one.", 0),
+        ("Go ahead.", 0),
+        ("Yeah, get rid of it.", 0),
+        ("Yes, forget both", 0),
+        ("Do it.", 0),
+        ("OK, keep it.", 1),
+        ("Okay, leave it", 1),
+        ("Don't do it", 1),
+        ("Undo it", 1),
+        ("Yes, but which one?", 1),
+        ("Tell me a joke", 1),
+        ("Forget it.", 1),
+    ] {
+        let (_folder, mut clank, _) = with_notes(&[raw, raw], &[note]);
+        clank.answer("Forget the pet stuff.", no_photo).unwrap();
+        assert!(clank.needs_a_spoken_yes(), "a nod could delete a note");
+        let mut early = false;
+        let reply = clank.answer_aloud(answer, no_photo, &mut |_| early = true).unwrap();
+        assert_eq!((clank.memory.facts().len(), reply.text == GONE), (left, left == 0), "{answer}: {}", reply.text);
+        assert!(left == 1 || !early, "{answer}: he spoke before the check");
+    }
+    let (_folder, mut clank, _) = with_notes(&[raw, "[neutral] Gone. [drop: likes tea]"], &[note, "likes tea"]);
+    clank.answer("Forget the pet stuff.", no_photo).unwrap();
+    let reply = clank.answer("Go ahead.", no_photo).unwrap();
+    assert!(reply.text.contains("I haven't deleted anything") && clank.memory.facts().len() == 2, "{}", reply.text);
+}
+
+#[test]
+fn a_yes_in_his_own_words_keeps_the_new_fact_and_only_what_he_picked() {
+    let raw = "[happy] Fancy. [maybe: Sam lives in Denver] [drop: Sam lives in Chicago]";
+    let (_folder, mut clank, _) = with_notes(&[raw, raw], &["Sam lives in Chicago"]);
+    clank.answer("I moved to Denver", no_photo).unwrap();
+    clank.answer("Yes, do both", no_photo).unwrap();
+    assert_eq!(clank.memory.facts(), ["Sam lives in Denver"]);
+    let answers = ["[neutral] Gone. [drop: likes tea] [drop: has a dog]", "[neutral] Gone. [drop: likes tea]"];
+    let (_folder, mut clank, _) = with_notes(&answers, &["likes tea", "has a dog"]);
+    clank.answer("Forget my habits and pets", no_photo).unwrap();
+    let reply = clank.answer("Yes, but only the tea", no_photo).unwrap();
+    assert_eq!(reply.text, format!("{GONE} The other notes I kept."));
+    assert_eq!(clank.memory.facts(), ["has a dog"]);
+}
+
+#[test]
+fn forgetting_everything_is_about_notes_unless_it_names_faces() {
+    let notes = ["Nora likes tea", "Nora has a cat"];
+    let kept = "That is a lot to forget at once, so I kept it all. Tell me one thing at a time.";
+    for said in ["Forget everything you know about me", "Delete all your notes about me"] {
+        for raw in ["[sad] Gone. [forget: all]", "[sad] Gone. [forget: Nora]", "[sad] Already gone."] {
+            let (_folder, mut clank, _) = with_notes(&[raw], &notes);
+            let reply = clank.answer(said, no_photo).unwrap();
+            assert_eq!((reply.text.as_str(), reply.forgets), (kept, None), "{said} {raw}");
+            assert!(!clank.needs_a_spoken_yes() && clank.memory.facts() == notes);
+        }
+    }
+    for (said, raw) in [
+        ("Forget everything you saw on my desk", "[sad] Fine. [forget: desk]"),
+        ("Cancel and delete all my timers", "[sad] Fine. [cancel: all]"),
+    ] {
+        let (_folder, mut clank, _) = with_notes(&[raw], &notes);
+        let told = clank.answer(said, no_photo).unwrap().text;
+        assert!(told.starts_with("Fine.") && !told.contains("note") && !told.contains("kept"), "{told}");
+    }
+}
+
+#[test]
+fn a_face_goes_with_words_that_say_so() {
+    let answers = [
+        "[sad] I can't forget faces. [forget: Paul]",
+        "[sad] I won't. [forget: Paul's face]",
+        "[sad] I don't keep faces.",
+        "[sad] Only my desk. [forget: desk]",
+    ];
+    for raw in answers {
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Paul collects stamps"]);
+        let reply = clank.answer("Forget Paul's face.", no_photo).unwrap();
+        assert_eq!((reply.text.as_str(), reply.forgets.as_deref()), ("I'll forget Paul's face.", Some("Paul")));
+        let (_folder, mut clank, _) = with_notes(&[raw], &["Paul collects stamps"]);
+        clank.sees = "You see Paul in front of you.".into();
+        assert_eq!(clank.answer("Please forget my face", no_photo).unwrap().forgets.as_deref(), Some("Paul"));
+    }
+    for said in ["Forget that I need my face cream", "Don't forget my face", "Forget what I said about Paul's face"] {
+        let (_folder, mut clank, _) = with_notes(&["[sad] Fine."], &["Paul collects stamps"]);
+        clank.sees = "You see Paul in front of you.".into();
+        assert_eq!(clank.answer(said, no_photo).unwrap().forgets, None, "{said}");
+    }
 }
 
 #[test]
@@ -155,7 +298,7 @@ fn a_forgotten_note_is_gone_from_his_file_and_from_what_he_sends() {
             clank.answer(said, no_photo).unwrap();
         }
         let reply = clank.answer("Forget that I like tea, please", no_photo).unwrap();
-        assert!(reply.text == "The tea is gone." && reply.forgets.is_none(), "{}", reply.text);
+        assert!(reply.text == GONE && reply.forgets.is_none(), "{}", reply.text);
         assert_eq!(clank.memory.facts(), ["Sam has a dog"]);
         clank.answer("hello", no_photo).unwrap();
         let (system, turns, _) = lock(&calls).last().unwrap().clone();
@@ -171,10 +314,10 @@ fn a_forgotten_note_is_gone_from_his_file_and_from_what_he_sends() {
 #[test]
 fn he_admits_when_there_is_no_such_note() {
     for (raw, told) in [
-        ("[neutral] Gone. [drop: Sam likes gin]", "I found no note like that, so I deleted nothing."),
-        ("[neutral] Gone. [drop: Sam has blood type A]", "I found no note like that, so I deleted nothing."),
-        ("[neutral] Gone.", "Gone. I deleted no note."),
-        ("[curious] Which note?", "Which note?"),
+        ("[neutral] Gone. [drop: Sam likes gin]", NOT_SURE),
+        ("[neutral] Gone. [drop: Sam has blood type A]", NOT_SURE),
+        ("[neutral] Gone.", NOT_SURE),
+        ("[curious] Which note?", NOT_SURE),
     ] {
         let notes = ["Sam likes tea", "Sam has blood type A+", "Sam has blood type A-"];
         let (_folder, mut clank, _) = with_notes(&[raw], &notes);
@@ -202,7 +345,7 @@ fn he_reads_a_note_back_when_the_request_did_not_name_it() {
         assert_eq!(reply.text, "Shall I forget this: \"lives at 12 Main Street\"?");
         assert_eq!(clank.memory.facts().len(), 1, "he deleted it before the yes");
         let reply = clank.answer(answer, no_photo).unwrap();
-        assert_eq!((clank.memory.facts().len(), reply.text == "Good. It's gone."), (left, left == 0));
+        assert_eq!((clank.memory.facts().len(), reply.text == "Good. It's gone from my notes."), (left, left == 0));
         let written = std::fs::read_to_string(folder.path().join("memory.json")).unwrap();
         assert_eq!(written.contains("Main Street"), left == 1);
     }
@@ -270,7 +413,7 @@ fn forgetting_a_face_leaves_the_notes_about_that_person() {
     let raw = "[sad] As you wish. [forget: Sam]";
     let (_folder, mut clank, _) = with_notes(&[raw], &["Sam likes tea", "Sam"]);
     let reply = clank.answer("forget Sam", no_photo).unwrap();
-    assert_eq!((reply.forgets.as_deref(), reply.text.as_str()), (Some("Sam"), "As you wish."));
+    assert_eq!((reply.forgets.as_deref(), reply.text.as_str()), (Some("Sam"), "I'll forget Sam's face."));
     assert_eq!(clank.memory.facts(), ["Sam likes tea", "Sam"]);
 }
 
