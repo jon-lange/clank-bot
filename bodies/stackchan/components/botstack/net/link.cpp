@@ -80,15 +80,17 @@ void Link::start(Pairing pairing) {
     xTaskCreatePinnedToCoreWithCaps(voice_task, "voice", kVoiceStack, this, 7, nullptr, 0, MALLOC_CAP_SPIRAM);
 }
 
-void Link::touch() {
+void Link::touch(int64_t landed_us) {
     // The control task can lag by most of a second while the robot speaks
     // (core 0 is nearly full): silence the speaker here, in the caller's task.
     const bool speaking = online_.load() && (voice_open_.load() || sound_.playing());
     if (speaking) {
         stop_voice();
     }
-    post({Kind::Touch, Phase::Lost, speaking});
+    post({Kind::Touch, Phase::Lost, speaking, landed_us});
 }
+
+void Link::lifted() { post({Kind::Lifted, Phase::Lost, false, now_us()}); }
 
 void Link::post(const Event& event) {
     // A touch can come before Wi-Fi is up and the link has started.
@@ -137,7 +139,10 @@ void Link::control_task(void* arg) {
 void Link::handle(const Event& event) {
     switch (event.kind) {
         case Kind::Touch:
-            handle_touch(event.on);
+            handle_touch(event.on, event.at);
+            break;
+        case Kind::Lifted:
+            talk_.lifted(event.at);
             break;
         case Kind::Connected:
             ESP_LOGI(TAG, "connected; hello");
@@ -188,8 +193,8 @@ void Link::handle(const Event& event) {
     }
 }
 
-void Link::handle_touch(bool speaker_busy) {
-    const Touched touched = talk_.touch(speaker_busy, now_us());
+void Link::handle_touch(bool speaker_busy, int64_t landed_us) {
+    const Touched touched = talk_.touch(speaker_busy, landed_us);
     obey_talk();
     switch (touched) {
         case Touched::Nothing:

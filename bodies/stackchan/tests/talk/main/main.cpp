@@ -159,6 +159,7 @@ extern "C" void app_main() {
         "tried", 8192, nullptr, 1, nullptr);
     while (true) {
         take(1);
-        computer.touch();
+        computer.touch(esp_timer_get_time());
+        computer.lifted();
     }
 }

@@ -39,17 +39,22 @@ public:
     Link(audio::Audio& sound, face::Screen& screen, std::string features)
         : sound_(sound), screen_(screen), features_(std::move(features)) {}
     void start(Pairing pairing);
-    /// A touch on the screen or the head; any task. Silences the speaker at once.
-    void touch();
+    /// A finger landed on the screen or the head at that moment; any task. Silences the speaker at once.
+    void touch(int64_t landed_us);
+    /// It is gone again.
+    void lifted();
     /// The first try to reach the computer is over: it answered, or it could not be reached.
     bool tried() const { return tried_.load(); }
 
 private:
-    enum class Kind : uint8_t { Touch, Connected, Disconnected, Hello, State, SpeechStart, SpeechEnd, SpeechCancel, Muted };
+    enum class Kind : uint8_t {
+        Touch, Lifted, Connected, Disconnected, Hello, State, SpeechStart, SpeechEnd, SpeechCancel, Muted
+    };
     struct Event {
         Kind kind;
         Phase phase = Phase::Lost;
         bool on = false;  // State: the computer wants the microphone; Muted: he is; Touch: the speaker was playing
+        int64_t at = 0;   // Touch, Lifted: when
     };
 
     static void on_ws(void* self, esp_event_base_t base, int32_t id, void* data);
@@ -59,7 +64,7 @@ private:
 
     void post(const Event& event);
     void handle(const Event& event);
-    void handle_touch(bool speaker_busy);
+    void handle_touch(bool speaker_busy, int64_t landed_us);
     void on_text(const std::string& text);
     void send_text(const std::string& text);
     void obey_talk();

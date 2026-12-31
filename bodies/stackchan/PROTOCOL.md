@@ -82,8 +82,9 @@ switch the microphone and the motors off.
 3. The talk ends at `idle`, at a touch that stops it, or when the link is lost. The microphone closes. The next one needs
    a new touch. Clank doesn't answer what he heard before a touch stopped him.
 4. Without such a talk, `mic` true does nothing.
-5. Contacts within 0.4 seconds are one touch, so petting his head starts a talk and doesn't end it. A touch that
-   silences him always counts.
+5. A finger that comes back within 0.4 seconds after it lifted is still the same touch, so petting his head starts a talk
+   and doesn't end it. Whoever taps on without such a pause ends the talk after 3 seconds. A touch that silences him
+   always counts, at once.
 6. **Microphone on** is on the screen whenever the chip is on, or did not confirm that it is off.
 
 Clank keeps `mic` false while he speaks, so only a touch interrupts him.

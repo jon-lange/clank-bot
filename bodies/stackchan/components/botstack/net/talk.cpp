@@ -1,16 +1,22 @@
 #include "net/talk.h"
 
+#include <algorithm>
+
 namespace net {
 
-Touched Talk::touch(bool speaker_busy, int64_t now_us) {
+Touched Talk::touch(bool speaker_busy, int64_t landed_us) {
     if (phase_ == Phase::Lost) {
         return Touched::Nothing;
     }
     const bool interrupts = phase_ == Phase::Speaking || (speaker_busy && phase_ != Phase::Idle);
-    if (!interrupts && now_us - touched_at_ < kOneTouchUs) {
+    const bool same = landed_us - last_contact_ < kOneTouchUs && landed_us - stroke_began_ < kLongestStrokeUs;
+    last_contact_ = std::max(last_contact_, landed_us);
+    if (!same) {
+        stroke_began_ = landed_us;
+    } else if (!interrupts) {
         return Touched::Same;
     }
-    touched_at_ = now_us;
+    asked_at_ = landed_us;
     if (permission_ == Permission::Given && !interrupts) {
         permission_ = Permission::None;
         microphone_ = false;
@@ -18,7 +24,6 @@ Touched Talk::touch(bool speaker_busy, int64_t now_us) {
     }
     if (permission_ != Permission::Given) {
         permission_ = Permission::Asked;
-        asked_at_ = now_us;
     }
     return interrupts ? Touched::Interrupt : Touched::Start;
 }

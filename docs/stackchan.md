@@ -10,6 +10,7 @@ microphone and speaker.
 
 - You touch the body and talk. Touch it while he speaks and he stops. Touch it while he listens and he stops too, without
   an answer. If you had already paused, your first words may be on their way to the AI.
+- Petting his head or a double tap is one touch. To stop him from listening, lift your finger for half a second first.
 - The microphone is open only while he listens, in a talk that a touch on the body started. He doesn't listen for
   "Hey Clank" here, so only a touch interrupts him.
 - He never uses your computer's own microphone, speaker or camera in this mode. If the body is away, he waits for it.

@@ -82,7 +82,30 @@ static void petting_his_head_is_one_touch() {
     check(talk.touch(true, 300'000) == Touched::Interrupt, "he can always be silenced at once");
     talk.computer_says(Phase::Idle, false, 350'000);
     check(talk.touch(false, 400'000) == Touched::Same, "the same contact began a new talk");
-    check(talk.touch(false, 300'000 + Talk::kOneTouchUs) == Touched::Start, "a later touch starts one");
+    check(talk.touch(false, 400'000 + Talk::kOneTouchUs) == Touched::Start, "a later touch starts one");
+}
+
+static void a_slow_stroke_is_one_touch_until_the_hand_is_gone() {
+    Talk talk = ready();
+    check(talk.touch(false, 0) == Touched::Start, "the first contact starts a talk");
+    talk.lifted(600'000);
+    talk.computer_says(Phase::Listening, true, 650'000);
+    for (int64_t landed : {750'000, 1'500'000, 2'250'000}) {
+        check(talk.touch(false, landed) == Touched::Same && talk.microphone(), "a slow stroke ended its own talk");
+        talk.lifted(landed + 600'000);
+    }
+    check(talk.touch(false, 2'850'000 + Talk::kOneTouchUs) == Touched::Stop, "a touch after the stroke ends the talk");
+    check(!talk.microphone(), "the microphone stayed open");
+}
+
+static void tapping_without_a_pause_still_ends_the_talk() {
+    Talk talk = talking();
+    int64_t now = 0;
+    while (talk.microphone() && now < 10'000'000) {
+        talk.touch(false, now += 200'000);
+    }
+    check(now <= Talk::kLongestStrokeUs, "someone who taps and taps is not obeyed");
+    check(talk.touch(false, now + 200'000) == Touched::Same, "the next tap began another talk");
 }
 
 static void a_touch_interrupts_speech() {
@@ -255,6 +278,8 @@ int main(int, char** arguments) {
     a_touch_opens_it_for_one_talk();
     a_second_touch_ends_it();
     petting_his_head_is_one_touch();
+    a_slow_stroke_is_one_touch_until_the_hand_is_gone();
+    tapping_without_a_pause_still_ends_the_talk();
     a_touch_interrupts_speech();
     an_old_touch_is_no_permission();
     a_lost_link_closes_it();

@@ -8,6 +8,7 @@ use std::sync::mpsc::Receiver;
 const BODIES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../bodies/stackchan");
 const PATIENCE: Duration = Duration::from_secs(20);
 const AT_ONCE: Duration = Duration::from_millis(600);
+const ANOTHER_TOUCH: Duration = Duration::from_millis(450);
 
 struct RealBody {
     program: Child,
@@ -143,9 +144,24 @@ fn real_body_stops_him_with_a_touch_and_the_next_touch_starts_a_talk() {
     home.rests();
     body.touch();
     body.until("microphone on");
+    body.stay(ANOTHER_TOUCH);
     body.touch();
     body.within(AT_ONCE, "microphone off");
     assert!(!body.stay(AT_ONCE).iter().any(|line| line == "microphone on"));
+}
+
+#[test]
+#[ignore = "needs Docker and the body's software: run bodies/stackchan/talk.sh"]
+fn real_body_takes_a_stroke_for_one_touch() {
+    let home = Home::new(&["hello", "thanks"], 0.1);
+    let mut body = RealBody::paired(&home.pairs, &home.address);
+    body.until("face idle");
+    body.stay(AT_ONCE);
+    body.touch();
+    body.until("microphone on");
+    body.touch();
+    body.until("face thinking");
+    body.until("face speaking");
 }
 
 #[test]
@@ -177,6 +193,7 @@ fn real_body_closes_its_microphone_when_he_is_muted_or_the_link_is_lost_and_come
     home.robot.toggle_mute();
     body.within(AT_ONCE, "not muted");
     home.rests();
+    body.stay(ANOTHER_TOUCH);
     body.touch();
     body.until("microphone on");
     for stream in lock(&open).drain(..) {

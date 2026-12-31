@@ -48,7 +48,15 @@ audio::Audio sound(codec);
 head::Touch head_touch;
 net::Link computer(sound, screen, kFeatures);
 
-void on_touch(lv_event_t*) { computer.touch(); }
+int64_t landed_us = 0;  // LVGL's task only
+
+void on_press(lv_event_t*) { landed_us = esp_timer_get_time(); }
+
+/// LVGL tells of a short touch only once the finger is gone.
+void on_touch(lv_event_t*) {
+    computer.touch(landed_us);
+    computer.lifted();
+}
 
 /// The face mouths the speaker level, and shows whether the microphone is on.
 void follow_sound(void*) {
@@ -181,6 +189,7 @@ bool start_screen() {
     lv_obj_t* root = lv_screen_active();
     screen.build(root);
     lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(root, on_press, LV_EVENT_PRESSED, nullptr);
     lv_obj_add_event_cb(root, on_touch, LV_EVENT_SHORT_CLICKED, nullptr);
     if (lv_indev_t* touch = bsp_display_get_input_dev()) {
         lv_indev_set_long_press_time(touch, kHoldMs);
@@ -223,7 +232,7 @@ extern "C" void app_main(void) {
         return;
     }
     // Touching the top of the head does what touching the screen does.
-    if (!head_touch.start([] { computer.touch(); })) {
+    if (!head_touch.start([] { computer.touch(esp_timer_get_time()); }, [] { computer.lifted(); })) {
         ESP_LOGE(TAG, "head touch unavailable");
     }
     xTaskCreate(network, "network", 6144, nullptr, 4, nullptr);

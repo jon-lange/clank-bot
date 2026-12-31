@@ -26,8 +26,9 @@ constexpr uint8_t kOutput = 0x10;            // 2 bits per zone: 0 none .. 3 hig
 
 }  // namespace
 
-bool Touch::start(Callback on_touch) {
+bool Touch::start(Callback on_touch, Callback on_lift) {
     on_touch_ = on_touch;
+    on_lift_ = on_lift;
     if (bsp_i2c_init() != ESP_OK) {
         return false;
     }
@@ -72,6 +73,8 @@ void Touch::task(void* arg) {
         if (now && !touched) {
             ESP_LOGI(TAG, "touched (0x%02X)", output);
             self->on_touch_();
+        } else if (!now && touched) {
+            self->on_lift_();
         }
         touched = now;
     }
