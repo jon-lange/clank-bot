@@ -13,8 +13,12 @@ You need Windows 10 or 11 and a PC with an Intel or AMD processor.
    winget install Git.Git Rustlang.Rustup
    ```
 
-   If the Rust installer asks for Microsoft's C++ build tools, let it install them. If it didn't ask, install
-   [Visual Studio](https://rust-lang.github.io/rustup/installation/windows-msvc.html) with **Desktop development with C++**.
+   Rust also needs Microsoft's C++ build tools, which take a few gigabytes. Paste this too and say yes when Windows asks:
+
+   ```powershell
+   winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+
 2. Close PowerShell, open it again and paste this:
 
    ```powershell

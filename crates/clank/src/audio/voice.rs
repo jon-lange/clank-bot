@@ -125,7 +125,7 @@ $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; $voice.SetOutputT
 $voice.Speak($env:CLANK_WORDS); $voice.Dispose()";
     let mut powershell = Command::new("powershell");
     powershell.args(["-NoProfile", "-NonInteractive", "-Command", READ]);
-    powershell.env("CLANK_SPEECH", file).env("CLANK_WORDS", text);
+    powershell.env("CLANK_SPEECH", file).env("CLANK_WORDS", text).env_remove("PSModulePath");
     powershell
 }
 
@@ -336,6 +336,17 @@ mod tests {
         assert_eq!(level(best(None, backup).unwrap()), 0.2);
         let failing = Err(anyhow::anyhow!("no money left"));
         assert_eq!(level(best([failing, Ok(sound(0.3))], backup).unwrap()), 0.3);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_reads_with_its_own_modules_and_never_runs_the_words() {
+        let words = "'; Remove-Item *; $(calc)";
+        let reading = reading_aloud(Path::new("speech.wav"), words);
+        assert!(reading.get_args().all(|arg| !arg.to_string_lossy().contains("Remove-Item")));
+        let settings: Vec<_> = reading.get_envs().collect();
+        assert!(settings.contains(&("CLANK_WORDS".as_ref(), Some(words.as_ref()))));
+        assert!(settings.contains(&("PSModulePath".as_ref(), None)), "PowerShell 7 hands on modules it cannot load");
     }
 
     #[test]
