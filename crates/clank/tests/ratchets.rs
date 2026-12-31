@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MAX_FILE_LINES: usize = 500;
-const LAYERS: [&str; 88] = [
+const LAYERS: [&str; 90] = [
     "faults",
     "state",
     "speech",
@@ -83,6 +83,8 @@ const LAYERS: [&str; 88] = [
     "robot::speaking",
     "robot::tricks",
     "robot::welcome",
+    "robot::power",
+    "face::panel",
     "neck::motors",
     "bots::link",
     "bots::connect",
@@ -170,6 +172,16 @@ fn modules_only_use_earlier_layers() {
             assert!(!higher, "{name} cannot use {other}, which is above it; pass in what it needs instead");
         }
     }
+}
+
+#[test]
+fn only_the_screen_on_the_robot_can_press_turn_off() {
+    let presses = |(path, text): (String, String)| {
+        let real = text.split("#[cfg(test)]").next().unwrap_or_default().contains(".press_turn_off(");
+        (real && !path.contains("tests")).then_some(path)
+    };
+    let found: Vec<_> = tracked(&[".rs"]).into_iter().filter_map(presses).collect();
+    assert_eq!(found, ["crates/clank/src/face/panel.rs"], "a phone, a Bot or a program could turn him off");
 }
 
 fn headings(text: &str) -> Vec<String> {

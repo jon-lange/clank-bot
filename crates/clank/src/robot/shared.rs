@@ -10,7 +10,7 @@ use jiff::ZonedDateTime;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const MOST_WAITING: usize = 20;
 const JUST_GIVEN: u64 = 60;
@@ -35,12 +35,22 @@ pub enum Event {
     Quit,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Off {
+    #[default]
+    No,
+    Asked(Instant),
+    Going(Instant),
+}
+
 pub struct Shared {
     pub bots: Arc<Bots>,
     pub meter: Arc<Meter>,
     pub weather: OnceLock<Arc<Weather>>,
     pub clock: OnceLock<Clock>,
     pub faults: Faults,
+    pub own_pi: OnceLock<bool>,
+    off: Mutex<Off>,
     events: mpsc::Sender<Event>,
     pub(super) view: Mutex<View>,
     pub(super) stop: AtomicBool,
@@ -69,6 +79,8 @@ impl Shared {
             weather: OnceLock::new(),
             clock: OnceLock::new(),
             faults: Faults::default(),
+            own_pi: OnceLock::new(),
+            off: Mutex::default(),
             events,
             view: Mutex::default(),
             stop: AtomicBool::new(false),
@@ -182,6 +194,9 @@ impl Shared {
     }
 
     pub fn clear(&self) {
+        if self.goes_off() {
+            return;
+        }
         self.change(|view| {
             (view.card, view.photo, view.guilt) = (None, None, None);
             view.caption.clear();
@@ -189,6 +204,9 @@ impl Shared {
     }
 
     pub fn touch(&self) {
+        if self.goes_off() {
+            return;
+        }
         let covered = {
             let view = lock(&self.view);
             view.phase == Phase::Idle
@@ -222,6 +240,67 @@ impl Shared {
         self.leaving.store(true, Ordering::Relaxed);
         self.stop.store(true, Ordering::Relaxed);
         self.tell(Event::Quit);
+    }
+
+    pub fn on_own_pi(&self) -> bool {
+        self.own_pi.get().copied().unwrap_or_default()
+    }
+
+    pub fn press_turn_off(&self) {
+        {
+            let mut off = lock(&self.off);
+            if *off != Off::No {
+                return;
+            }
+            *off = Off::Asked(Instant::now());
+        }
+        self.show_goodbye();
+        self.quit();
+    }
+
+    pub fn goes_off(&self) -> bool {
+        *lock(&self.off) != Off::No
+    }
+
+    pub(super) fn asks_off(&self) -> bool {
+        matches!(*lock(&self.off), Off::Asked(_))
+    }
+
+    pub(super) fn begin_off(&self) -> bool {
+        let before = {
+            let mut off = lock(&self.off);
+            match *off {
+                Off::Going(_) => *off,
+                _ => std::mem::replace(&mut *off, Off::Going(Instant::now())),
+            }
+        };
+        if matches!(before, Off::Asked(_)) {
+            self.leaving.store(false, Ordering::Relaxed);
+            self.stop.store(false, Ordering::Relaxed);
+        }
+        !matches!(before, Off::Going(_))
+    }
+
+    pub fn off_is_overdue(&self, patience: Duration) -> bool {
+        let mut off = lock(&self.off);
+        let overdue = matches!(*off, Off::Asked(since) if since.elapsed() >= patience);
+        if overdue {
+            *off = Off::Going(Instant::now());
+        }
+        overdue
+    }
+
+    pub(super) fn off_since(&self) -> Duration {
+        match *lock(&self.off) {
+            Off::Going(since) => since.elapsed(),
+            _ => Duration::ZERO,
+        }
+    }
+
+    pub fn stay_on(&self) {
+        *lock(&self.off) = Off::No;
+        self.leaving.store(false, Ordering::Relaxed);
+        self.clear();
     }
 
     pub(super) fn leaving(&self) -> bool {

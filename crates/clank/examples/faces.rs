@@ -1,6 +1,8 @@
 use clank::character::Character;
 use clank::config::{Config, HOME, Settings};
+use clank::face::panel::Panel;
 use clank::face::{Canvas, Face, SCREEN};
+use clank::robot::power;
 use clank::state::{Card, Mood, Phase, Rest, Sender, View};
 use std::io::Cursor;
 
@@ -72,7 +74,22 @@ fn frames_until_it_shows(mood: Mood) -> u32 {
     }
 }
 
+fn draw_the_panel(target: &str) -> anyhow::Result<()> {
+    let mut screen = Canvas::new(SCREEN, 1.0)?;
+    let view = View { watching: true, ..View::default() };
+    Panel::default().draw(&mut screen, &view, true);
+    screen.save(target.as_ref())?;
+    let words = power::goodbye(true);
+    let card = Card { title: words.into(), text: String::new(), from: Sender::Clank };
+    let view = View { card: Some(card), phase: Phase::Speaking, ..View::default() };
+    Face::default().draw(&mut screen, &view, 9.0);
+    screen.save(std::path::Path::new(target).with_extension("goodbye.png").as_ref())
+}
+
 fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(2).as_deref() == Some("panel") {
+        return draw_the_panel(&std::env::args().nth(1).unwrap_or_default());
+    }
     let target = std::env::args().nth(1).unwrap_or_else(|| "faces.png".into());
     let views = views();
     let down = (views.len() as u32).div_ceil(ACROSS);

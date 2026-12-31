@@ -9,11 +9,12 @@ use clank::brain::ai::Ais;
 use clank::character::Character;
 use clank::config::{Config, HOME};
 use clank::face::{Face, remote, window};
+use clank::faults::Step;
 use clank::friends::Friends;
 use clank::gadgets::Gadgets;
 use clank::house::House;
 use clank::neck::motors;
-use clank::robot::{Eyes, Mind, Robot, Shared};
+use clank::robot::{Eyes, Mind, Robot, Shared, power};
 use clank::sight::camera::{Camera, Lens, to_jpeg};
 use clank::skills::Skills;
 use clank::weather::Weather;
@@ -24,6 +25,7 @@ use std::sync::{Arc, mpsc::RecvTimeoutError, mpsc::channel};
 use std::time::Duration;
 
 const FINISH_WITHIN: Duration = Duration::from_secs(3);
+const TURN_OFF_WITHIN: Duration = Duration::from_secs(45);
 const VISITORS_KEY: &str = "visitors-key.txt";
 const HELP: &str = "clank                           start Clank in a window
 clank --screen                  show only the face, as on the robot
@@ -79,6 +81,7 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
     );
     let shared = Arc::new(Shared::new(bots, events.clone()));
     brain.faults = shared.faults.clone();
+    let _ = shared.own_pi.set(is_his_own_pi(!whole_robot));
     let _ = shared.weather.set(brain.weather.clone());
     let _ = shared.clock.set(brain.dials.clock.clone());
     Weather::follow(brain.weather.clone(), shared.faults.clone());
@@ -123,7 +126,7 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
         robot.run(&waiting);
         finished.send(())
     });
-    let awake = || !working.is_finished();
+    let awake = || !working.is_finished() && !turned_off_while_stuck(&shared);
     let shown = if config.phone_screen {
         remote::show(&shared, config, &character, awake);
         Ok(())
@@ -156,13 +159,28 @@ fn pair_phone(config: &Config) -> Result<()> {
     Err(clank::Plain::error(format!("{name} can show your iPhone's notifications only on the robot itself.")))
 }
 
+fn is_his_own_pi(only_his_face: bool) -> bool {
+    let computer = std::fs::read_to_string("/proc/device-tree/model").unwrap_or_default();
+    power::is_his_own_pi(only_his_face, &computer)
+}
+
 fn turn_off(shared: &Shared) -> Result<()> {
-    if cfg!(target_os = "linux") {
+    power::turn_off(shared, || {
         let done = Command::new("sudo").args(["-n", "/usr/bin/systemctl", "poweroff"]).status()?;
         anyhow::ensure!(done.success(), "the Raspberry Pi refused to turn off");
+        Ok(())
+    })
+}
+
+fn turned_off_while_stuck(shared: &Shared) -> bool {
+    if !shared.off_is_overdue(TURN_OFF_WITHIN) {
+        return false;
     }
-    shared.quit();
-    Ok(())
+    let done = shared.faults.check(Step::TurningOff, turn_off(shared));
+    if done.is_err() {
+        shared.stay_on();
+    }
+    done.is_ok()
 }
 
 fn listed(bots: &Bots) -> String {

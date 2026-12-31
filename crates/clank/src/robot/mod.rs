@@ -3,6 +3,7 @@ mod company;
 mod eyes;
 mod mind;
 mod phrases;
+pub mod power;
 mod senses;
 pub mod shared;
 mod speaking;
@@ -37,7 +38,6 @@ const CHAT_PATIENCE: f32 = 4.0;
 const TRY_MICROPHONE_AGAIN: Duration = Duration::from_secs(10);
 const LOOK_AROUND: Duration = Duration::from_millis(300);
 const BACK_AGAIN: &str = "It's me again.";
-const TURNING_OFF: &str = "Good night. Wait until my screen is dark before you unplug me.";
 
 #[derive(Clone, Copy)]
 enum Start {
@@ -84,6 +84,10 @@ impl Robot {
         if self.is_new() {
             self.mind.welcome = Welcome::Due;
         }
+        while self.live(events) {}
+    }
+
+    fn live(&mut self, events: &Receiver<Event>) -> bool {
         while let Some(event) = self.next(events)
             && !self.shared.leaving()
         {
@@ -92,6 +96,7 @@ impl Robot {
             }
             self.handle(event);
         }
+        self.obeys_the_panel()
     }
 
     fn next(&mut self, events: &Receiver<Event>) -> Option<Event> {
@@ -374,9 +379,7 @@ impl Robot {
         });
         if std::mem::take(&mut self.mind.asked_to_turn_off) && is_yes(said) {
             self.shared.change(|view| view.mood = Mood::Neutral);
-            self.speak(TURNING_OFF, TURNING_OFF);
-            self.shared.faults.check(Step::TurningOff, (self.power_off)())?;
-            return Ok(None);
+            return self.turn_off().map(|()| None);
         }
         let waiting = self.route(said, matches!(start, Start::Called))?;
         Ok((!waiting && self.may_chat()).then_some(Start::Chat))
@@ -464,6 +467,8 @@ mod attack_tests;
 mod greeting_tests;
 #[cfg(test)]
 mod guilt_tests;
+#[cfg(test)]
+mod power_tests;
 #[cfg(test)]
 mod stranger_tests;
 #[cfg(test)]

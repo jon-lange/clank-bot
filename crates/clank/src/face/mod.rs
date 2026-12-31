@@ -4,6 +4,7 @@ pub mod desk;
 mod eyes;
 mod games;
 mod marks;
+pub mod panel;
 pub mod remote;
 mod stage;
 pub mod window;
@@ -199,6 +200,11 @@ fn status(canvas: &mut Canvas, view: &View) {
         _ => {}
     }
     camera(canvas, view);
+}
+
+fn signs(canvas: &mut Canvas, view: &View) {
+    let signs = View { phase: view.phase, muted: view.muted, watching: view.watching, ..View::default() };
+    status(canvas, &signs);
 }
 
 #[cfg(test)]

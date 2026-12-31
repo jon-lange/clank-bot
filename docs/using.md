@@ -92,10 +92,12 @@ it judges the mouths even in silence.
 | Press the button | Talk. Press again to finish early, or to interrupt |
 | Hold the button | Microphone and watching off or on |
 | Touch the screen | Put a card or a guilty look away. Otherwise the same as the button |
+| Hold a finger on the screen for two seconds | **Turn off** and **Cancel** appear. It works without microphone, internet or AI, and closes by itself after ten seconds. Only his own screen has it, not a phone that shows his face |
 
 | On a Mac | What it does |
 |---|---|
 | Space, or click | Talk. Press again to finish early, or to interrupt |
+| Hold the mouse button for two seconds | **Turn off** and **Cancel** appear. This closes Clank, and the Mac stays on |
 | M | Microphone and watching off or on |
 | Arrows | Move the head |
 | C | Clear the card or photo |

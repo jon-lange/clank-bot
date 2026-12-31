@@ -165,7 +165,7 @@ fn he_turns_himself_off_with_a_plain_face() {
     clank.mind.asked_to_turn_off = true;
     clank.exchange(Start::Pressed).unwrap();
     let view = clank.shared.view();
-    assert_eq!((view.caption.as_str(), view.mood), (TURNING_OFF, Mood::Neutral));
+    assert_eq!((view.card.unwrap().title.as_str(), view.mood), ("Good night.", Mood::Neutral));
 }
 
 #[test]

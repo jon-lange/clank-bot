@@ -56,6 +56,7 @@ have their own test, `target/release/clank motors try`, for when they are wired.
 
 ## Turn him off
 
-Say "turn yourself off", then "yes". Or log in and type `sudo poweroff`. Wait until the light on the Pi turns red. Is his
-head closed? Wait until his face is gone, then ten more seconds. Then unplug him: cutting the power while he runs can
-damage the memory card.
+Hold a finger on his screen for two seconds and touch **Turn off**, or say "turn yourself off", then "yes". Or log in and
+type `sudo poweroff`. Wait until the light on the Pi turns red. Is his head closed? Wait until the words on his screen are
+gone, then 30 more seconds. The screen itself may keep glowing. Then unplug him: cutting the power while he runs can
+damage the memory card. To start him again, plug him back in.

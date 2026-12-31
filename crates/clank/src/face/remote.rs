@@ -145,4 +145,27 @@ mod tests {
         ureq::post(url("secret/touch")).send_empty().unwrap();
         assert!(matches!(events.try_recv(), Ok(Event::Talk)));
     }
+    #[test]
+    fn a_phone_with_the_key_can_never_turn_him_off() {
+        let folder = tempfile::tempdir().unwrap();
+        let (clank, events, _, _) = robot(&folder, "");
+        let port = free_port();
+        let routes = routes(clank.shared.clone(), Face::default(), "secret").unwrap();
+        let _server = serve(vec![Door::private(port, routes)]).unwrap();
+        let post = |path: &str, body: &str| {
+            ureq::post(format!("http://127.0.0.1:{port}/secret/{path}")).send(body).map(|answer| answer.status())
+        };
+        for path in ["off", "turn_off", "poweroff", "hold", "panel", "quit", "touch/hold", "touch/off"] {
+            assert!(post(path, "").is_err(), "{path} is open to a phone");
+        }
+        let began = Instant::now();
+        for body in ["hold=2", "off", r#"{"x":360,"y":240,"held":true}"#] {
+            post("touch?hold=2000&x=360&y=240", body).unwrap();
+        }
+        assert!(began.elapsed() < Duration::from_secs(5) && !clank.shared.goes_off());
+        let asked: Vec<_> = events.try_iter().collect();
+        assert!(asked.len() == 3 && asked.iter().all(|event| matches!(event, Event::Talk)));
+        clank.shared.press_turn_off();
+        assert!(clank.shared.goes_off(), "his own screen cannot turn him off either");
+    }
 }
