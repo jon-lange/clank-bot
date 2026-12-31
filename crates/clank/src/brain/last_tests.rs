@@ -2,6 +2,7 @@ use super::keep_tests::kept;
 use super::tests::{brain, no_photo};
 use super::*;
 use crate::bots::tests::bots;
+use crate::brain::memory::MOST_FACTS;
 use crate::lock;
 
 const MAYBE: &str = "[happy] Salad. [maybe: is a vegan]";
@@ -62,18 +63,18 @@ fn an_order_after_a_remark_is_still_an_order() {
 }
 
 #[test]
-fn a_full_memory_stays_at_a_hundred_when_a_job_is_asked_about_too() {
+fn a_full_memory_stays_full_when_a_job_is_asked_about_too() {
     let folder = tempfile::tempdir().unwrap();
     let raw = "[happy] Salad. [maybe: is a vegan] [bot: finance | order the usual lunch]";
     let (mut clank, _) = brain(&folder, &[raw, HM]);
     let (staff, web) = bots(&folder, "https://example.test");
     clank.bots = Arc::new(staff);
-    clank.memory.keep([], (0..100).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.memory.keep([], (0..MOST_FACTS).map(|number| format!("Trivia number {number}"))).unwrap();
     let before = kept(&clank);
     let told = clank.answer("I'm a vegan", no_photo).unwrap().text;
     assert!(told.contains("My memory is full.") && !told.contains("Want me to"), "{told}");
     clank.answer("Yes.", no_photo).unwrap();
-    assert_eq!((clank.memory.notes().len(), lock(&web.1).len()), (100, 1));
+    assert_eq!((clank.memory.notes().len(), lock(&web.1).len()), (MOST_FACTS, 1));
     assert_eq!(kept(&clank), before);
 }
 

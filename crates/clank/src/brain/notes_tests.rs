@@ -1,5 +1,6 @@
 use super::tests::{Calls, brain, no_photo};
 use super::*;
+use crate::brain::memory::MOST_FACTS;
 use crate::lock;
 
 const GONE: &str = "It's gone from my notes.";
@@ -429,14 +430,14 @@ fn gives_up(clank: &mut Brain, note: &str) {
 }
 
 fn speak_of_all(clank: &mut Brain) {
-    let numbers = (0..98).map(|number| number.to_string()).collect::<Vec<_>>();
+    let numbers = (0..MOST_FACTS - 2).map(|number| number.to_string()).collect::<Vec<_>>();
     clank.answer(&numbers.join(", "), no_photo).unwrap();
 }
 
 #[test]
 fn a_note_in_use_stays_and_an_unused_one_goes_first() {
     let (_folder, mut clank, _) = with_notes(&["[neutral] Stamps.", GIN], &["Sam collects stamps", "has a kite"]);
-    clank.memory.keep([], trivia(0..98)).unwrap();
+    clank.memory.keep([], trivia(0..MOST_FACTS - 2)).unwrap();
     clank.answer("what do I collect?", no_photo).unwrap();
     assert_eq!(clank.memory.facts()[..2], ["Sam collects stamps", "has a kite"], "use changed the order");
     gives_up(&mut clank, "has a kite");
@@ -446,7 +447,7 @@ fn a_note_in_use_stays_and_an_unused_one_goes_first() {
 fn an_old_note_that_is_mentioned_never_outlives_its_correction() {
     let (old, new) = ("Sam plays the tuba", "Sam has sold the tuba");
     let (_folder, mut clank, _) = with_notes(&["[neutral] No longer.", "[neutral] Hm.", GIN], &[old, new]);
-    clank.memory.keep([], trivia(0..98)).unwrap();
+    clank.memory.keep([], trivia(0..MOST_FACTS - 2)).unwrap();
     clank.answer("do I still have a tuba?", no_photo).unwrap();
     speak_of_all(&mut clank);
     gives_up(&mut clank, old);
@@ -456,7 +457,7 @@ fn an_old_note_that_is_mentioned_never_outlives_its_correction() {
 fn the_last_of_several_corrections_stays_the_longest() {
     let notes = ["Sam lives in Chicago", "Sam lives in Denver", "has moved from Denver to Boston"];
     let (_folder, mut clank, _) = with_notes(&["[neutral] Windy.", "[neutral] Hm.", GIN], &notes);
-    clank.memory.keep([], trivia(0..97)).unwrap();
+    clank.memory.keep([], trivia(0..MOST_FACTS - 3)).unwrap();
     clank.answer("How is Chicago?", no_photo).unwrap();
     speak_of_all(&mut clank);
     gives_up(&mut clank, notes[0]);
@@ -466,7 +467,7 @@ fn the_last_of_several_corrections_stays_the_longest() {
 fn a_name_that_is_in_most_notes_says_nothing_about_use() {
     let (_folder, mut clank, _) = with_notes(&["[happy] Hello Sam, how are you?", GIN], &[]);
     clank.memory.keep([], (0..50).map(|number| format!("Sam owns book {number}"))).unwrap();
-    clank.memory.keep([], trivia(50..100)).unwrap();
+    clank.memory.keep([], trivia(50..MOST_FACTS)).unwrap();
     clank.answer("Hi, it's Sam", no_photo).unwrap();
     gives_up(&mut clank, "Sam owns book 0");
 }
@@ -479,6 +480,6 @@ fn an_older_memory_file_still_opens() {
     let (mut clank, _) = brain(&folder, &["[happy] Tea.", GIN]);
     assert_eq!((clank.memory.facts().len(), clank.memory.turns().len()), (2, 1));
     clank.answer("tea?", no_photo).unwrap();
-    clank.memory.keep([], trivia(0..98)).unwrap();
+    clank.memory.keep([], trivia(0..MOST_FACTS - 2)).unwrap();
     gives_up(&mut clank, "has a kite");
 }

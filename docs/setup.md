@@ -43,7 +43,8 @@ Added or changed the microphone or speaker later? Run the last command again, so
 
 With a screen, microphone and speaker, Clank starts by himself and introduces himself. Say "Hey Clank", or your
 character's name; with `CLANK_WAKE=off`, press the button. To update him later, repeat the first and last command of point
-3: the Pi keeps its own settings.
+3: the Pi keeps its own settings. Before you go back to an older version, copy `data/memory.json`: a version that keeps only
+100 notes deletes the rest without asking.
 
 On the first start he downloads two files for understanding speech, 34 MB together. A robot set up before he used TinyASR still has
 the old one, `data/models/ggml-base.en-q8_0.bin`. He doesn't use it anymore, so you can delete it.

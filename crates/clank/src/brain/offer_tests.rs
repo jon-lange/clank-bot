@@ -1,6 +1,7 @@
 use super::tests::{brain, no_photo};
 use super::*;
 use crate::bots::tests::bots;
+use crate::brain::memory::MOST_FACTS;
 use crate::lock;
 
 #[test]
@@ -55,15 +56,15 @@ fn a_correction_is_kept_and_counts_however_it_is_worded() {
 fn what_he_is_told_to_remember_again_outlives_older_notes() {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, calls) = brain(&folder, &[noted("sam is fond of nuts."), noted("Kim likes tea"), "[happy] Hi."]);
-    let others = (1..100).map(|number| format!("likes the number {number}"));
+    let others = (1..MOST_FACTS).map(|number| format!("likes the number {number}"));
     clank.memory.keep([], std::iter::once("Sam is fond of nuts".to_owned()).chain(others)).unwrap();
     clank.answer("remember that Sam is fond of nuts", no_photo).unwrap();
-    assert_eq!(clank.memory.facts().len(), 100, "a note was kept twice");
+    assert_eq!(clank.memory.facts().len(), MOST_FACTS, "a note was kept twice");
     let told = clank.answer("remember that Kim likes tea", no_photo).unwrap().text;
     assert!(told.contains("\"likes the number 1\"") && told.ends_with('?'), "a note went without a word: {told}");
     clank.answer("Yes.", no_photo).unwrap();
     let notes = clank.memory.facts();
-    assert_eq!(notes[98..], ["sam is fond of nuts.", "Kim likes tea"]);
+    assert_eq!(notes[MOST_FACTS - 2..], ["sam is fond of nuts.", "Kim likes tea"]);
     clank.answer("hello", no_photo).unwrap();
     let told = lock(&calls).last().unwrap().clone();
     let told = format!("{told:?}");

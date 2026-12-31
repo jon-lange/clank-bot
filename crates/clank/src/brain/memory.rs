@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 const MOST_TURNS: usize = 40;
-const MOST_FACTS: usize = 100;
+pub const MOST_FACTS: usize = 300;
 const MOST_ALIKE: usize = 10;
 const SAYS_LITTLE: [&str; 127] = [
     "a", "an", "the", "and", "or", "but", "nor", "so", "as", "if", "than", "then", "this", "that", "these", "those",

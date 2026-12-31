@@ -1,6 +1,7 @@
 use super::tests::{Heard, robot};
 use super::*;
 use crate::audio::sound::Meter;
+use crate::brain::memory::MOST_FACTS;
 use crate::sight::people::Met;
 use crate::sight::watch::{Sight, Witness};
 use std::collections::VecDeque;
@@ -178,9 +179,9 @@ fn a_name_he_could_not_keep_is_a_fault_of_his_memory() {
 fn a_full_memory_takes_no_name_on_top() {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, ..) = robot(&folder, "");
-    clank.brain.memory.keep([], (0..100).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.brain.memory.keep([], (0..MOST_FACTS).map(|number| format!("Trivia number {number}"))).unwrap();
     clank.mind.welcome = Welcome::Due;
     says(&mut clank, &["Sean.", "Yes."]);
     clank.handle(Event::Talk);
-    assert_eq!(clank.brain.memory.notes().len(), 100);
+    assert_eq!(clank.brain.memory.notes().len(), MOST_FACTS);
 }

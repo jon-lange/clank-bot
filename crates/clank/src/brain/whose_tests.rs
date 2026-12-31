@@ -1,6 +1,7 @@
 use super::keep_tests::kept;
 use super::tests::{Calls, brain, no_photo};
 use super::*;
+use crate::brain::memory::MOST_FACTS;
 use crate::lock;
 
 const HM: &str = "[neutral] Hm.";
@@ -130,7 +131,7 @@ fn an_old_file_opens_and_takes_new_notes() {
 fn full(answers: &[&'static str]) -> (tempfile::TempDir, Brain) {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, _) = brain(&folder, answers);
-    let trivia = (1..100).map(|number| format!("Trivia number {number}"));
+    let trivia = (1..MOST_FACTS).map(|number| format!("Trivia number {number}"));
     clank.memory.keep([], std::iter::once("has a kite".to_owned()).chain(trivia)).unwrap();
     (folder, clank)
 }
@@ -146,7 +147,7 @@ fn with_a_full_memory_he_asks_which_note_may_go() {
         assert!(clank.needs_a_spoken_yes(), "a nod could delete a note");
         clank.answer(answer, no_photo).unwrap();
         let after = kept(&clank);
-        assert_eq!(after.len(), 100);
+        assert_eq!(after.len(), MOST_FACTS);
         assert_eq!(after.contains(&"the gin is upstairs".into()), takes_it, "{answer}");
         assert_eq!(after.contains(&"has a kite".into()), !takes_it, "{answer}");
     }
@@ -177,12 +178,12 @@ fn no_note_ever_goes_without_being_named() {
 fn he_asks_for_no_room_when_he_needs_none() {
     let (_folder, mut clank) = full(&["[happy] Noted. [remember: has a kite]"]);
     assert_eq!(clank.answer("Remember that I have a kite", no_photo).unwrap().text, "Noted.");
-    assert_eq!(kept(&clank).len(), 100);
+    assert_eq!(kept(&clank).len(), MOST_FACTS);
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, _) = brain(&folder, &[GIN]);
-    clank.memory.keep([], (1..100).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.memory.keep([], (1..MOST_FACTS).map(|number| format!("Trivia number {number}"))).unwrap();
     assert_eq!(clank.answer(KEEP_GIN, no_photo).unwrap().text, "Noted.");
-    assert_eq!(kept(&clank).len(), 100);
+    assert_eq!(kept(&clank).len(), MOST_FACTS);
 }
 
 #[test]
@@ -200,7 +201,7 @@ fn he_says_whose_note_would_go() {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, _) = brain(&folder, &[PEANUTS, GIN]);
     tells(&mut clank, "Sam", "Remember that I love peanuts");
-    clank.memory.keep([], (1..100).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.memory.keep([], (1..MOST_FACTS).map(|number| format!("Trivia number {number}"))).unwrap();
     let told = tells(&mut clank, "Kim", KEEP_GIN);
     assert!(told.ends_with("and forget Sam's \"loves peanuts\"?"), "{told}");
 }
@@ -224,14 +225,14 @@ fn one_yes_takes_only_the_note_he_named() {
     let (mut clank, calls) = brain(&folder, &[PEANUTS, PEANUTS, GIN, HM]);
     tells(&mut clank, "Sam", "Remember that I love peanuts");
     tells(&mut clank, "Alex", "Remember that I love peanuts");
-    clank.memory.keep([], (1..99).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.memory.keep([], (1..MOST_FACTS - 1).map(|number| format!("Trivia number {number}"))).unwrap();
     let told = tells(&mut clank, "Kim", KEEP_GIN);
     assert!(told.ends_with("and forget Sam's \"loves peanuts\"?"), "{told}");
     tells(&mut clank, "Kim", "Yes.");
     tells(&mut clank, "Kim", "Hello");
     let left = notes_sent(&calls, "loves peanuts");
     assert!(left.len() == 1 && left[0].contains("Alex"), "{left:?}");
-    assert_eq!((clank.memory.notes().len(), notes_sent(&calls, "gin").len()), (100, 1));
+    assert_eq!((clank.memory.notes().len(), notes_sent(&calls, "gin").len()), (MOST_FACTS, 1));
 }
 
 #[test]
@@ -287,7 +288,7 @@ fn what_someone_cannot_have_goes_after_every_other_note() {
         "Opa nimmt Medikamente",
         "Oma no puede comer nueces",
     ] {
-        let trivia = (1..100).map(|number| format!("Trivia number {number}"));
+        let trivia = (1..MOST_FACTS).map(|number| format!("Trivia number {number}"));
         let told = asked_for_room(std::iter::once(note.to_owned()).chain(trivia));
         if !told.ends_with("and forget \"Trivia number 1\"?") {
             offered.push((note, told));
@@ -298,7 +299,7 @@ fn what_someone_cannot_have_goes_after_every_other_note() {
 
 #[test]
 fn a_memory_full_of_allergies_still_leads_to_a_question() {
-    let told = asked_for_room((0..100).map(|number| format!("Guest {number} is allergic to nuts")));
+    let told = asked_for_room((0..MOST_FACTS).map(|number| format!("Guest {number} is allergic to nuts")));
     assert!(told.contains("full") && told.ends_with("and forget \"Guest 0 is allergic to nuts\"?"), "{told}");
 }
 
@@ -317,4 +318,15 @@ fn an_allergy_goes_when_its_owner_says_so() {
         }
         assert!(kept(&clank).is_empty(), "{said}");
     }
+}
+
+#[test]
+fn he_keeps_three_hundred_notes_and_asks_before_the_next() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, _) = brain(&folder, &[GIN, "[happy] Noted. [remember: the rum is downstairs]"]);
+    clank.memory.keep([], (1..300).map(|number| format!("Trivia number {number}"))).unwrap();
+    assert_eq!(clank.answer(KEEP_GIN, no_photo).unwrap().text, "Noted.");
+    assert_eq!(kept(&clank).len(), 300);
+    let told = clank.answer("Remember that the rum is downstairs", no_photo).unwrap().text;
+    assert!(told.contains("full") && told.ends_with("and forget \"Trivia number 1\"?"), "{told}");
 }

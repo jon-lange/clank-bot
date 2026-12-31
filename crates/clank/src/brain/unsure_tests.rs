@@ -3,6 +3,7 @@ use super::tests::{Calls, brain, no_photo};
 use super::*;
 use crate::bots::Status;
 use crate::bots::tests::bots;
+use crate::brain::memory::MOST_FACTS;
 use crate::lock;
 
 const HM: &str = "[neutral] Hm.";
@@ -108,15 +109,15 @@ fn a_yes_with_other_words_stores_nothing_and_is_asked_again() {
 }
 
 #[test]
-fn a_hundred_and_first_note_never_gets_in() {
+fn one_note_too_many_never_gets_in() {
     let mut talk = talk(&[VEGAN, "[happy] Noted. [remember: the gin is upstairs]", HM, HM]);
     talk.sees(Some("Kim"));
-    talk.knows(trivia(99));
+    talk.knows(trivia(MOST_FACTS - 1));
     talk.hears("I'm a vegan");
     let told = talk.hears("Remember that the gin is upstairs");
     assert!(told.contains("full") && told.contains("and forget"), "{told}");
     talk.hears("Yes.");
-    assert_eq!(talk.clank.memory.notes().len(), 100);
+    assert_eq!(talk.clank.memory.notes().len(), MOST_FACTS);
     assert!(kept(&talk.clank).contains(&"is a vegan".into()));
 }
 
@@ -187,7 +188,7 @@ fn a_yes_to_keeping_deletes_nothing_and_a_deletion_is_said() {
 #[test]
 fn with_a_full_memory_a_yes_to_keeping_alone_changes_nothing() {
     let mut talk = talk(&[VEGAN, HM]);
-    talk.knows(trivia(100));
+    talk.knows(trivia(MOST_FACTS));
     let before = kept(&talk.clank);
     talk.hears("I'm a vegan");
     talk.hears("Save it.");
