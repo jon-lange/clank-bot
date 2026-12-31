@@ -100,7 +100,7 @@ about 1.5 mm high there.
 | What | For |
 |---|---|
 | 3D printer with a 256 x 256 mm bed | Made for a Bambu P1S |
-| Black PETG, one 1 kg roll | The robot needs about 350 g, the test pieces about 95 g more, two USB ears 10 g |
+| Black PETG, one 1 kg roll | The robot needs about 350 g, the two fit-test plates about 100 g more, two USB ears 10 g |
 | White PETG or PLA, a few grams | The thin lines and rings |
 | Soldering iron and solder | Motor board pins, power wires, and melting in the inserts. The solder must say rosin core or flux core, for electronics, about 0.8 mm (.031 inch). The coil that comes with an iron may have no flux inside |
 | Multimeter | **Not optional.** You check the motor power before you plug anything in |
@@ -162,8 +162,10 @@ A new robot needs the six plates marked **Yes**, in this order:
 | `4-taller-head/plate-1` and `plate-2` | **No.** Only to replace an old head front | 2 h 28 and 10 min | 63 g and 2 g | No |
 
 - Try the servos, the motor board, the sound board, the speaker, the button and the power socket in the nine small parts.
-  Then [measure](#before-the-big-plates) before you start the robot plates.
-- The robot plates take about 13 hours 40 and 355 g together. Delete the small parts you already have from plates 2, 3 and 4.
+  Then [measure](#before-the-big-plates) before you start the robot plates. Read [Before every plate](#before-every-plate) too.
+- The robot plates take about 13 hours 40 and 355 g together. The nine small parts are on them again, so delete
+  these before you slice. Plate 2: neck cover, speaker clamp. Plate 3: sound board holder, motor board tray, nodding motor
+  holder. Plate 4: turning motor carrier, motor board bars, socket plate, button plate.
 - Print the parts with M2.5 holes only after one of your M2.5 inserts has held in a 3.2 mm test hole.
 - White parts in PLA? Choose that filament and its slot before you slice, because the file opens as PETG.
 
@@ -195,7 +197,8 @@ all four corners. Use the largest number.
 | 21.5 to 22.0 mm | 1.2 and 2.4 |
 
 **Without calipers:** put the screen, Pi and feet in the head front with no ring. Lay the head frame on without screws. The gap
-between the feet and the frame is about the ring you need. Between two sizes, take the thinner one.
+between the feet and the frame is about the ring you need. Hold the rings beside the gap to compare. You can stack them: 0.6
+and 1.2 make 1.8. Between two sizes, take the thinner one.
 
 **It is right when** the frame lies flat on all four columns and the screen doesn't move when you tilt the head. On the first
 robot that took the 2.4 mm ring.
@@ -204,7 +207,7 @@ robot that took the 2.4 mm ring.
 - The frame stands off the front? Use a thinner ring. The screen moves? Use a thicker one.
 - The frame stands off with no ring at all? Then your pair is over 25.5 mm. Print the feet with three grooves, on
   `4-taller-head/plate-3`. The head front stays.
-- Over 26.5 mm, don't print the front. [Tell us](https://github.com/jon-lange/clank-bot/issues).
+- Over 26.5 mm or under 21.5 mm, stop and [tell us](https://github.com/jon-lange/clank-bot/issues).
 - **Never pull a gap closed with the screws.** That would press on the glass.
 - Four small feet join the Pi to the head frame. All four must have the same number of grooves on the end, normally two. A
   round pocket makes room for the white pins of the cooler.
@@ -225,7 +228,8 @@ on the left when you look at his face. It uses the same opening, so you can swap
   fit one above the other, but nobody has tried it.
 - The plate holds two ears. The second is a spare, and it gives the thin hooks time to cool.
 
-**Before every plate**
+### Before every plate
+
 1. Dry the filament as its maker says. Wash the textured plate with dish soap and touch only its edges.
 2. Open the file as a project, on an empty plate. **Never choose "import geometry only"**: that removes the support, and
    parts of the head would be printed in the air.

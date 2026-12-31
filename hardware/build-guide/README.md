@@ -112,8 +112,9 @@ Still need the parts? See [parts, tools and printing](../README.md).
 6. On the table, turn an M2.5 x 6 into the outer hole of each foot once, then take it out. It cuts its own thread. Without this, the screws in step 20 don't grab. An M2.5 x 8 must slide freely through the other hole.
 7. Set a foot on each corner hole of the Pi, small round pad down. The pocket goes over the white cooler pin. Use only feet with this pocket, and the same number of grooves on all four. Fix each one with an M2.5 x 8, down into the screen's post. Not tight yet.
 8. Turn the arms, seen from the back with his top up: top left points down, bottom left up, bottom right outward to the right, top right down and slightly left.
-9. Lay the bare frame on, without screws. It must lie flat on all four columns of the front, and each foot must meet its hole. A gap between the feet and the frame? That gap is about the ring you need. Between two sizes, take the thinner one.
-10. Lift the frame off and tighten the four feet, a little each.
+9. Lay the bare frame on, without screws. It must lie flat on all four columns of the front, and each foot must meet its hole. A gap between the feet and the frame? That gap is about the ring you need, or two rings together. Between two sizes, take the thinner one.
+10. Need another ring? Lift off the frame, take out the memory card, the camera screws and the feet, then lift the block out. Lay the ring in and start again at point 3.
+11. All good? Lift the frame off and tighten the four feet, a little each. Fit the camera screws if you left them out.
 
 > It is a close fit. If the block catches, lift it out and tilt it again. Don't force it. Hold it by the edges of the screen.
 >
@@ -367,7 +368,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 21. Plug in the head
 
-**You need:** Micro USB cable, the cables from the neck, the USB ear if your USB plugs are straight.
+**You need:** Micro USB cable, the cables from the neck. For straight USB plugs also the USB ear and one small white ring.
 
 ![Plug in the head](21-plug-in-the-head.gif)
 
