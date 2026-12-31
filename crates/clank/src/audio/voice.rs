@@ -121,11 +121,11 @@ fn voiceless(problem: std::io::Error) -> anyhow::Error {
 #[cfg(windows)]
 fn reading_aloud(file: &Path, text: &str) -> Command {
     const READ: &str = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; \
-$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; $voice.SetOutputToWaveFile($env:CLANK_SPEECH); \
-$voice.Speak($env:CLANK_WORDS); $voice.Dispose()";
+$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; $voice.SetOutputToWaveFile($env:SPEECH_FILE); \
+$voice.Speak($env:SPEECH_WORDS); $voice.Dispose()";
     let mut powershell = Command::new("powershell");
     powershell.args(["-NoProfile", "-NonInteractive", "-Command", READ]);
-    powershell.env("CLANK_SPEECH", file).env("CLANK_WORDS", text).env_remove("PSModulePath");
+    powershell.env("SPEECH_FILE", file).env("SPEECH_WORDS", text).env_remove("PSModulePath");
     powershell
 }
 
@@ -345,7 +345,7 @@ mod tests {
         let reading = reading_aloud(Path::new("speech.wav"), words);
         assert!(reading.get_args().all(|arg| !arg.to_string_lossy().contains("Remove-Item")));
         let settings: Vec<_> = reading.get_envs().collect();
-        assert!(settings.contains(&("CLANK_WORDS".as_ref(), Some(words.as_ref()))));
+        assert!(settings.contains(&("SPEECH_WORDS".as_ref(), Some(words.as_ref()))));
         assert!(settings.contains(&("PSModulePath".as_ref(), None)), "PowerShell 7 hands on modules it cannot load");
     }
 

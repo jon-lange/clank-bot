@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use clank::config::HOME;
+use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;
 
@@ -80,9 +81,10 @@ fn settings_that_worked_before_still_start_him() {
     let old = "\u{feff}# Clank's own notes\r\n  # export CLANK_AI=grok\n\nCLANK_WHISPER=base.en\nCLANK_RIVALS=off\n\
         CLANK_WAKE = \"off\"\nCLANK_GADGET_coffee bar_URL=http://x/CLANK_\nCLANK_FRIEND_PIP_2_KEY=k\n\
         GROK_BOT_CLANK_URL=u\nGROK_BOT_STACKCHAN_KEY=k\nPATH_OF_MINE=/clank_/x\nsome words\n";
-    let example = include_bytes!("../../../.env.example");
-    for text in [old.as_bytes(), example, &example[..example.len() - 1], b""] {
-        let (started, said) = start(text);
+    let example = include_str!("../../../.env.example");
+    let from_windows = format!("\u{feff}{}", example.replace('\n', "\r\n"));
+    for text in [old, example, &example[..example.len() - 1], &from_windows, ""] {
+        let (started, said) = start(text.as_bytes());
         assert!(started, "{said}");
     }
 }
@@ -101,12 +103,22 @@ fn a_later_line_never_switches_the_stackchan_off_in_silence() {
     }
 }
 
+#[cfg(unix)]
+fn unreadable_secret() -> OsString {
+    std::os::unix::ffi::OsStringExt::from_vec(b"secret\xe9".into())
+}
+
+#[cfg(windows)]
+fn unreadable_secret() -> OsString {
+    let letters: Vec<u16> = "secret".encode_utf16().chain([0xd800]).collect();
+    std::os::windows::ffi::OsStringExt::from_wide(&letters)
+}
+
 #[test]
 fn an_unreadable_letter_outside_the_file_neither_stops_him_nor_shows_a_key() {
-    use std::os::unix::ffi::OsStrExt;
     let folder = tempfile::tempdir().unwrap();
     let mut clank = Command::new(env!("CARGO_BIN_EXE_clank"));
-    clank.arg("help").env("CLANK_HOME", folder.path()).env("XAI_API_KEY", std::ffi::OsStr::from_bytes(b"secret\xe9"));
+    clank.arg("help").env("CLANK_HOME", folder.path()).env("XAI_API_KEY", unreadable_secret());
     let done = clank.output().unwrap();
     let said = String::from_utf8_lossy(&done.stderr);
     assert!(done.status.success() && !said.contains("secret"), "{said}");
