@@ -32,14 +32,14 @@ The second command writes a small file and shows where it is. It holds the addre
 certificate. [`flash.sh pair`](../bodies/stackchan/README.md#put-it-on-a-robot) copies it to the body over the USB cable.
 Give it to nobody else.
 
-Then add this to `.env` and start him as usual:
+Then write this in `.env`, in place of `CLANK_STACKCHAN=off` if that is there, and start him as usual:
 
 ```bash
 CLANK_STACKCHAN=on
 ```
 
-If `.env` can't be read, or a Clank setting in it is misspelled, he doesn't start. He names the line, and
-your computer's own microphone stays closed.
+If `.env` can't be read, a Clank setting in it is misspelled, or a later line switches the StackChan off again, he
+doesn't start and your computer's own microphone stays closed. He names the line, if it is one.
 
 A Mac that goes to sleep takes him along. To keep it awake, start him with `caffeinate -i target/release/clank`.
 

@@ -56,13 +56,30 @@ fn is_setting(name: &str) -> bool {
 }
 
 fn would_be_missed(line: &str) -> bool {
-    if line.contains('\0') {
+    if line.trim().contains(['\0', '\r']) {
         return true;
     }
     let (name, has_value) = line.split_once('=').map_or((line, false), |(name, _)| (name, true));
     let (name, loud) = (name.trim(), name.to_uppercase());
     let is_ours = !name.starts_with("GROK_BOT_") && (loud.contains("CLANK_") || loud.contains("STACKCHAN"));
     !name.starts_with('#') && is_ours && !(has_value && is_setting(name))
+}
+
+pub fn pair(line: &str) -> Option<(&str, &str)> {
+    let (name, value) = line.split_once('=')?;
+    (!name.trim_start().starts_with('#')).then(|| (name.trim(), value.trim().trim_matches(['"', '\''])))
+}
+
+pub fn wants_stackchan(value: &str) -> bool {
+    !value.is_empty() && !value.eq_ignore_ascii_case("off")
+}
+
+fn switched_off_again(text: &str) -> Option<usize> {
+    let mut was_on = false;
+    text.lines().position(|line| {
+        let Some(("CLANK_STACKCHAN", value)) = pair(line) else { return false };
+        std::mem::replace(&mut was_on, wants_stackchan(value)) && !was_on
+    })
 }
 
 pub fn read(file: &Path) -> Result<String> {
@@ -79,6 +96,12 @@ pub fn read(file: &Path) -> Result<String> {
         let line = before + 1;
         return Err(Plain::error(format!(
             "Line {line} of .env isn't a setting Clank knows, so he did not start; .env.example shows how to write them."
+        )));
+    }
+    if let Some(before) = switched_off_again(text) {
+        let line = before + 1;
+        return Err(Plain::error(format!(
+            "Line {line} of .env switches off what an earlier line switched on, so Clank did not start; keep one of the two."
         )));
     }
     Ok(text.into())

@@ -17,7 +17,7 @@ fn start_in(folder: &Path) -> (bool, String) {
 
 #[test]
 fn he_does_not_start_when_a_setting_would_be_missed_and_names_only_the_line() {
-    let lines: [&[u8]; 14] = [
+    let lines: [&[u8]; 16] = [
         b"export CLANK_STACKCHAN=on-secret",
         b"CLANK_STACKCHAN: on-secret",
         b"CLANK_STACKCHAN on-secret",
@@ -32,6 +32,8 @@ fn he_does_not_start_when_a_setting_would_be_missed_and_names_only_the_line() {
         b"CLANK_GADGET_LAMP_ADDRESS=secret",
         b"CLANK_HOUSE_KEY=secret-caf\xe9",
         b"# caf\xe9 secret",
+        b"# secret\rCLANK_STACKCHAN=on\r",
+        b"CLANK_AI=grok\rCLANK_STACKCHAN=on",
     ];
     for line in lines {
         let shown = String::from_utf8_lossy(line);
@@ -83,4 +85,29 @@ fn settings_that_worked_before_still_start_him() {
         let (started, said) = start(text);
         assert!(started, "{said}");
     }
+}
+
+#[test]
+fn a_later_line_never_switches_the_stackchan_off_in_silence() {
+    for later in ["CLANK_STACKCHAN=off", " CLANK_STACKCHAN = \"OFF\"", "CLANK_STACKCHAN="] {
+        let (started, said) = start(format!("CLANK_STACKCHAN=on\n# more\n{later}\n").as_bytes());
+        assert!(!started && said.contains("Line 3 of .env"), "{later}: {said}");
+    }
+    for fine in
+        ["CLANK_STACKCHAN=off\nCLANK_STACKCHAN=on\n", "CLANK_STACKCHAN=\n#CLANK_STACKCHAN=on\nCLANK_STACKCHAN=off\n"]
+    {
+        let (started, said) = start(fine.as_bytes());
+        assert!(started, "{fine}: {said}");
+    }
+}
+
+#[test]
+fn an_unreadable_letter_outside_the_file_neither_stops_him_nor_shows_a_key() {
+    use std::os::unix::ffi::OsStrExt;
+    let folder = tempfile::tempdir().unwrap();
+    let mut clank = Command::new(env!("CARGO_BIN_EXE_clank"));
+    clank.arg("help").env("CLANK_HOME", folder.path()).env("XAI_API_KEY", std::ffi::OsStr::from_bytes(b"secret\xe9"));
+    let done = clank.output().unwrap();
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert!(done.status.success() && !said.contains("secret"), "{said}");
 }

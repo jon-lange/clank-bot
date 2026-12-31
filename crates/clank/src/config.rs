@@ -3,6 +3,7 @@ use crate::settings;
 use anyhow::Result;
 use clank_motion::Fit;
 use jiff::civil::Time;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 pub const HOME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -101,13 +102,8 @@ pub struct Settings(Vec<(String, String)>);
 
 impl Settings {
     pub fn parse(text: &str) -> Self {
-        let pairs = text.lines().filter(|line| !line.trim_start().starts_with('#'));
-        Self(
-            pairs
-                .filter_map(|line| line.split_once('='))
-                .map(|(name, value)| (name.trim().into(), value.trim().trim_matches(['"', '\'']).into()))
-                .collect(),
-        )
+        let pairs = text.lines().filter_map(settings::pair);
+        Self(pairs.map(|(name, value)| (name.into(), value.into())).collect())
     }
 
     pub fn get(&self, name: &str) -> Option<&str> {
@@ -223,7 +219,9 @@ fn hours(words: &str) -> Option<(Time, Time)> {
 impl Config {
     pub fn load(home: &Path) -> Result<Self> {
         let mut settings = Settings::parse(&settings::read(&home.join(".env"))?);
-        settings.0.extend(std::env::vars().filter(|(_, value)| !value.is_empty()));
+        let given = std::env::vars_os().filter(|(_, value)| !value.is_empty());
+        let readable = |words: OsString| words.to_string_lossy().into_owned();
+        settings.0.extend(given.map(|(name, value)| (readable(name), readable(value))));
         Ok(Self::from_settings(home, &settings))
     }
 
@@ -235,7 +233,7 @@ impl Config {
         let on = |name: &str, usual: bool| settings.get(name).map_or(usual, |value| value.eq_ignore_ascii_case("on"));
         let degrees = |name: &str| settings.get(name).and_then(|value| value.parse().ok()).unwrap_or(0.0);
         let wanted = settings.get("CLANK_AI").unwrap_or("grok").to_lowercase();
-        let stackchan = settings.get("CLANK_STACKCHAN").is_some_and(|value| !value.eq_ignore_ascii_case("off"));
+        let stackchan = settings.get("CLANK_STACKCHAN").is_some_and(settings::wants_stackchan);
         let own = settings.get("CLANK_OWN_URL").zip(settings.get("CLANK_OWN_MODEL")).map(|(url, model)| OwnAi {
             name: settings.get("CLANK_OWN_NAME").unwrap_or("my own AI").into(),
             url: url.into(),
