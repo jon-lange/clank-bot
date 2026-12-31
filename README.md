@@ -66,7 +66,8 @@ tell him stays, and strangers learn nothing about you. He keeps numbers that des
 ## He shows what he sends
 
 His screen names each thing of yours as he sends it, such as **Words to Grok** or **Photo to Grok**. Ask "what have you sent
-today?" or run `clank sent` for the list, which never holds what was in it. [See it yourself](docs/privacy.md#see-it-yourself)
+today?" or run `target/release/clank sent` for the list, which never holds what was in it.
+[See it yourself](docs/privacy.md#see-it-yourself)
 
 <p align="center"><img src="hardware/pictures/demo-sent.gif" width="480" alt="Someone asks: Is cereal a soup? While Clank thinks, the bottom of his screen says Words to Grok. Only if you hate soup, he answers. Then someone asks what he has sent today. Over the internet today: words to Grok once, voice text to xAI once."></p>
 
