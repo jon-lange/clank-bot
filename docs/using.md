@@ -48,6 +48,9 @@ every few minutes he plays a short game with his own eyes. Come back quietly and
 name, a face, a touch, a message, a timer or a fault. He plays only while his camera is watching: without it, he can't know
 that you are gone. He also has a few secrets. A greeting never switches the microphone on, except the first time: he introduces himself, and listens to your answers.
 
+When something in him breaks, he feels guilty. He turns his eyes and his head away from you and a little down, and peeks
+back at you. It passes after a few seconds, or when you touch his screen.
+
 ## With your hands
 
 | Do this | What happens |
@@ -73,7 +76,7 @@ To try the noticing on a Mac, start him with its camera:
 CLANK_NOTICE=on cargo run --release
 ```
 
-`CLANK_LIVELY=off` keeps his head still between talks, and he plays no games on his own.
+`CLANK_LIVELY=off` keeps his head still between talks, also when he feels guilty, and he plays no games on his own.
 
 ## When several people talk to him
 

@@ -12,7 +12,7 @@ pub mod window;
 pub use crate::face::acts::{ACTS, Act, Kind};
 use crate::face::canvas::{Area, BLACK, Bent, CORAL, GREEN, GREY, RED, Rgb, SOFT, WHITE, Word};
 pub use crate::face::canvas::{Canvas, SCREEN};
-use crate::face::eyes::{Eyes, Place, is_guilty};
+use crate::face::eyes::{Eyes, Place};
 use crate::face::stage::Stage;
 use crate::state::{Card, Phase, Rest, Sender, View};
 
@@ -202,7 +202,7 @@ fn status(canvas: &mut Canvas, view: &View) {
     }
     match view.phase {
         _ if view.muted => muted(canvas, view),
-        _ if is_guilty(view) => guilty(canvas, view),
+        _ if view.is_guilty() => guilty(canvas, view),
         Phase::Listening => {
             canvas.circle(EDGE + 11.0, BOTTOM + 25.0, 11.0 + 5.0 * view.loudness, GREEN, None);
             canvas.text("Listening", EDGE + 40.0, BOTTOM, SMALL, GREEN);

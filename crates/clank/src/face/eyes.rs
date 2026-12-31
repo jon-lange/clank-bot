@@ -1,27 +1,23 @@
 use crate::face::canvas::{Bent, Canvas, Rgb, WHITE};
 use crate::face::marks::{ASLEEP, EASE, GUILTY, LISTENING, Look, Mark, Marks, PILL, both, brow, mood};
-use crate::state::{Company, Mood, Phase, View};
+use crate::state::{Company, GLANCE_SECONDS, Mood, Phase, View};
 use std::f32::consts::PI;
 
 const BARELY: f32 = 0.05;
 const PER_DEGREE: f32 = 2.4;
 const FARTHEST: (f32, f32) = (84.0, 32.0);
-const GLANCE_SECONDS: f32 = 2.7;
 const HOP_SECONDS: f32 = 0.42;
 const HOPS: f32 = 5.0;
 const LINES: f32 = 4.0;
 const FINGER: f32 = 24.0;
-
-pub(super) fn is_guilty(view: &View) -> bool {
-    view.phase == Phase::Idle && !view.muted && view.card.is_none() && view.guilt.is_some()
-}
+const AWAY: (f32, f32) = (-74.0, 36.0);
 
 fn is_busy(view: &View) -> bool {
     view.phase == Phase::Thinking || view.phase == Phase::Idle && view.busy
 }
 
 fn pose(view: &View) -> Marks {
-    if is_guilty(view) {
+    if view.is_guilty() {
         return both(GUILTY);
     }
     if is_busy(view) {
@@ -56,9 +52,8 @@ fn page(view: &View, place: &Place) -> f32 {
 }
 
 fn glance(view: &View, now: f32) -> (f32, f32) {
-    if is_guilty(view) {
-        let peeks = (now / GLANCE_SECONDS) as usize % 3 == 2;
-        return if peeks { (0.0, 8.0) } else { (-74.0, 36.0) };
+    if view.is_guilty() {
+        return if view.is_ashamed(now) { AWAY } else { (0.0, 8.0) };
     }
     let turn = (now / GLANCE_SECONDS).floor();
     match view.phase {
@@ -132,7 +127,7 @@ impl Eyes {
         self.marks = Some(marks);
         let toward = if let Some(look) = &look {
             look.gaze
-        } else if is_busy(view) {
+        } else if is_busy(view) && !view.is_guilty() {
             let (across, line) = reading(now);
             (across, line + page(view, place))
         } else {
@@ -147,8 +142,8 @@ impl Eyes {
             Phase::Listening => view.loudness.clamp(0.0, 1.0) / 3.0,
             _ => 0.0,
         };
-        self.guilt += (if is_guilty(view) { 1.0 } else { 0.0 } - self.guilt) * EASE;
-        let color = if view.mood == Mood::Love && !is_busy(view) && !is_guilty(view) { self.accent } else { WHITE };
+        self.guilt += (if view.is_guilty() { 1.0 } else { 0.0 } - self.guilt) * EASE;
+        let color = if view.mood == Mood::Love && !is_busy(view) && !view.is_guilty() { self.accent } else { WHITE };
         let moves = look.as_ref().map_or([1.0, 1.0], |look| look.loud);
         for (mark, moves) in marks.into_iter().zip(moves) {
             let loud = loud * moves;
@@ -183,6 +178,8 @@ mod tests {
     use super::*;
     use crate::face::acts::{ACTS, Act, Kind};
     use crate::face::canvas::SCREEN;
+    use crate::faults::Step;
+    use crate::neck::idle::Idle;
 
     fn lit(phase: Phase, loudness: f32) -> Vec<(usize, usize)> {
         let mut canvas = Canvas::new(SCREEN, 1.0).unwrap();
@@ -251,6 +248,30 @@ mod tests {
         for phase in [Phase::Idle, Phase::Thinking] {
             assert_eq!(gaze(phase, Some((25.0, 8.0))), gaze(phase, None));
         }
+    }
+
+    #[test]
+    fn guilty_his_head_and_his_eyes_go_the_same_way_at_the_same_moment() {
+        let guilty = View { guilt: Some(Step::Thinking), ..View::default() };
+        let (mut idle, mut head) = (Idle::new(7), (0.0, 0.0));
+        for frame in 0..300u16 {
+            let now = f32::from(frame) / 30.0;
+            head = idle.next(&guilty, head, now).unwrap_or(head);
+            let eyes = glance(&guilty, now);
+            assert_eq!((head.0 < -10.0, head.1 < -3.0), (eyes.0 < -10.0, eyes.1 > 20.0), "at {now}");
+        }
+        let talker = View { phase: Phase::Listening, toward: Some((25.0, 0.0)), ..View::default() };
+        assert!(at_the_talker(&talker).unwrap().0 > 0.0, "a turn to his own left is to the right on his screen");
+    }
+
+    #[test]
+    fn guilty_he_looks_away_even_while_a_bot_works() {
+        let mut canvas = Canvas::new(SCREEN, 1.0).unwrap();
+        let mut eyes = Eyes::new(WHITE);
+        let view = View { guilt: Some(Step::Thinking), busy: true, ..View::default() };
+        let place = Place { x: 360.0, y: 360.0, scale: 1.0, toward: None };
+        (0..60).for_each(|_| eyes.draw(&mut canvas, &view, 0.3, &place, None));
+        assert!((eyes.gaze.0 - AWAY.0).abs() < 1.0 && (eyes.gaze.1 - AWAY.1).abs() < 1.0, "{:?}", eyes.gaze);
     }
 
     #[test]

@@ -3,6 +3,8 @@ use crate::sent::Sending;
 use std::sync::Arc;
 use tiny_skia::Pixmap;
 
+pub const GLANCE_SECONDS: f32 = 2.7;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Phase {
     #[default]
@@ -133,4 +135,15 @@ pub struct View {
     pub rest: Rest,
     pub clock: String,
     pub weather: String,
+}
+
+impl View {
+    pub fn is_guilty(&self) -> bool {
+        self.phase == Phase::Idle && !self.muted && self.card.is_none() && self.guilt.is_some()
+    }
+
+    pub fn is_ashamed(&self, now: f32) -> bool {
+        let peeks = (now / GLANCE_SECONDS) as usize % 3 == 2;
+        self.is_guilty() && !peeks
+    }
 }

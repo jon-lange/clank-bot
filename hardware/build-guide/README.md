@@ -383,6 +383,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 > He is still open here on purpose. Try the screen, camera, sound, button and both motors before step 22.
 >
+> **Before you tune the motors in `.env`, check for play.** Pull the 6 V plug and rock his head very gently by hand, left and right, then up and down. Does it move a little before you feel the motor? Then the motor's arm sits loose in its printed slot. Go back to step 15 for left and right, or step 18 for up and down, and put a strip of tape around the arm so it fits snugly. Stop as soon as you feel the motor, because pushing further turns it.
+>
 > Is the sound board new since you installed his software? Log in and run `cd clank && deploy/setup.sh && sudo reboot` once more, so he uses it.
 >
 > Watch the cables while he turns. Nothing may pull tight.

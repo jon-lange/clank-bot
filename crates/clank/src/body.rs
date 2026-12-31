@@ -68,3 +68,30 @@ impl Body {
         (view, now)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bots::tests::bots;
+    use crate::config::Settings;
+    use crate::faults::Step;
+
+    #[test]
+    fn he_hangs_his_head_in_shame_only_when_he_may_be_lively() {
+        for lively in [true, false] {
+            let folder = tempfile::tempdir().unwrap();
+            let shared =
+                Arc::new(Shared::new(Arc::new(bots(&folder, "https://example.test").0), std::sync::mpsc::channel().0));
+            let config = Config {
+                lively,
+                motors_port: Some("no such port".into()),
+                ..Config::from_settings(folder.path(), &Settings::default())
+            };
+            let mut body = Body::new(&shared, &config);
+            shared.change(|view| view.guilt = Some(Step::Thinking));
+            body.step(&shared);
+            let (pan, tilt) = body.neck.target();
+            assert_eq!((pan < -10.0, tilt < -3.0), (lively, lively));
+        }
+    }
+}

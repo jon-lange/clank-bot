@@ -1,7 +1,9 @@
+use crate::faults::Step;
 use crate::state::{Company, Phase, Rest, View};
 
 const FAR: f32 = 26.0;
 const DROOP: f32 = -8.0;
+const SHAME: (f32, f32) = (-18.0, -7.0);
 const REMEMBERS: f32 = 60.0;
 const CALM: std::ops::Range<f32> = 7.0..19.0;
 const BORED: std::ops::Range<f32> = 40.0..90.0;
@@ -14,6 +16,7 @@ pub struct Idle {
     home: bool,
     busy: bool,
     asleep: bool,
+    ashamed: Option<bool>,
 }
 
 impl Idle {
@@ -26,6 +29,7 @@ impl Idle {
             home: false,
             busy: false,
             asleep: false,
+            ashamed: None,
         }
     }
 
@@ -54,9 +58,19 @@ impl Idle {
         self.busy = busy;
         if busy || woke {
             self.next = now + self.between(CALM.start, CALM.end);
+            self.ashamed = None;
             return (began || woke).then(|| self.person(now).unwrap_or_default());
         }
-        if view.still || view.trick.is_some() { None } else { self.glance(view.company, now) }
+        if view.still || view.trick.is_some() {
+            return None;
+        }
+        let ashamed = (view.is_guilty() && view.guilt != Some(Step::Motors)).then(|| view.is_ashamed(now));
+        if !view.muted && ashamed != std::mem::replace(&mut self.ashamed, ashamed) {
+            self.next = now + self.between(CALM.start, CALM.end);
+            let (pan, tilt) = self.person(now).unwrap_or_default();
+            return Some(if ashamed == Some(true) { (pan + SHAME.0, tilt + SHAME.1) } else { (pan, tilt) });
+        }
+        if ashamed.is_some() { None } else { self.glance(view.company, now) }
     }
 
     fn glance(&mut self, company: Company, now: f32) -> Option<(f32, f32)> {
@@ -84,7 +98,26 @@ impl Idle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::Trick;
+    use crate::faults::Step;
+    use crate::state::{Card, Sender, Trick};
+
+    const SAM: (f32, f32) = (20.0, 2.0);
+
+    fn guilty(step: Step) -> View {
+        View { guilt: Some(step), ..View::default() }
+    }
+
+    fn moves(idle: &mut Idle, view: &View, seconds: std::ops::Range<u16>) -> Vec<(f32, f32)> {
+        let frames = seconds.start * 30..seconds.end * 30;
+        frames.filter_map(|frame| idle.next(view, SAM, f32::from(frame) / 30.0)).collect()
+    }
+
+    fn with_sam() -> Idle {
+        let mut idle = Idle::new(7);
+        idle.saw(SAM, 0.0);
+        idle.next = 1000.0;
+        idle
+    }
 
     fn glances(idle: &mut Idle, company: Company, from: f32) -> Vec<(f32, f32)> {
         (0..18000).filter_map(|frame| idle.glance(company, from + frame as f32 / 30.0)).collect()
@@ -138,5 +171,49 @@ mod tests {
     fn left_alone_he_hangs_his_head_and_hardly_moves() {
         let seen = glances(&mut Idle::new(7), Company::Bored, 0.0);
         assert!(seen.len() < 18 && seen.iter().all(|(_, tilt)| *tilt == DROOP));
+    }
+
+    #[test]
+    fn guilty_he_turns_away_and_down_peeks_and_comes_back() {
+        let mut idle = with_sam();
+        let seen = moves(&mut idle, &guilty(Step::Thinking), 0..10);
+        assert_eq!(seen.len(), 3, "{seen:?}");
+        assert!(seen[0].0 < SAM.0 - 10.0 && seen[0].1 < SAM.1 - 3.0, "{seen:?}");
+        assert_eq!((seen[1], seen[2]), (SAM, seen[0]));
+        assert_eq!(moves(&mut idle, &View::default(), 10..15), [SAM], "he did not come back");
+    }
+
+    #[test]
+    fn someone_coming_in_does_not_end_his_shame() {
+        let mut idle = with_sam();
+        assert_eq!(moves(&mut idle, &guilty(Step::Thinking), 0..1).len(), 1);
+        let visited = View { company: Company::Here, ..guilty(Step::Thinking) };
+        assert!(moves(&mut idle, &visited, 1..5).is_empty());
+    }
+
+    #[test]
+    fn a_guilty_look_never_moves_him_when_he_should_hold_still() {
+        let away = with_sam().next(&guilty(Step::Thinking), SAM, 0.0);
+        assert!(away.is_some_and(|(pan, _)| pan < SAM.0));
+        let card = Card { title: "Tea".into(), text: String::new(), from: Sender::Clank };
+        for calm in [
+            View { still: true, ..guilty(Step::Thinking) },
+            View { muted: true, ..guilty(Step::Thinking) },
+            guilty(Step::Motors),
+        ] {
+            assert!(moves(&mut with_sam(), &calm, 0..10).is_empty());
+        }
+        let covered = View { card: Some(card), ..guilty(Step::Thinking) };
+        assert_eq!(moves(&mut with_sam(), &covered, 0..10), [SAM]);
+        let asleep = View { rest: Rest::Night, ..guilty(Step::Thinking) };
+        assert_eq!(moves(&mut with_sam(), &asleep, 0..10), [(SAM.0, DROOP)]);
+    }
+
+    #[test]
+    fn muted_while_he_is_ashamed_he_stays_put_until_he_listens_again() {
+        let mut idle = with_sam();
+        assert_eq!(moves(&mut idle, &guilty(Step::Thinking), 0..1).len(), 1);
+        assert!(moves(&mut idle, &View { muted: true, ..View::default() }, 1..5).is_empty());
+        assert_eq!(moves(&mut idle, &View::default(), 5..10), [SAM]);
     }
 }
