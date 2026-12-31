@@ -1,6 +1,6 @@
 use crate::audio::model::{Model, RATE};
 use crate::audio::name::{Spotter, without_name};
-use crate::audio::sound::{Meter, Microphone, loudness, shrink};
+use crate::audio::sound::{Meter, Microphone, Room, ThisRoom, loudness, shrink};
 use crate::config::Config;
 use crate::speech::bare;
 use anyhow::{Context, Result};
@@ -30,6 +30,11 @@ pub trait Ears: Send {
     fn rest(&mut self);
     fn record(&mut self, patience: f32, stop: &AtomicBool, meter: &Meter) -> Result<Vec<f32>>;
     fn transcribe(&mut self, sound: &[f32]) -> Result<String>;
+    fn may_listen(&self) -> bool {
+        true
+    }
+    fn talk_begins(&mut self) {}
+    fn talk_ends(&mut self) {}
 
     fn record_and_tell(
         &mut self,
@@ -152,13 +157,26 @@ pub struct Listener {
     model: Option<Model>,
     name: String,
     spotter: Option<Spotter>,
+    room: Box<dyn Room>,
     open: Option<(Microphone, Vec<f32>)>,
     said: Option<String>,
 }
 
 impl Listener {
     pub fn new(config: &Config, name: &str) -> Self {
-        Self { folder: config.data("models"), model: None, name: name.into(), spotter: None, open: None, said: None }
+        Self {
+            folder: config.data("models"),
+            model: None,
+            name: name.into(),
+            spotter: None,
+            room: Box::new(ThisRoom),
+            open: None,
+            said: None,
+        }
+    }
+
+    pub fn within(self, room: Box<dyn Room>) -> Self {
+        Self { room, ..self }
     }
 
     pub fn listen_to(&mut self, microphone: Microphone) {
@@ -167,6 +185,18 @@ impl Listener {
 }
 
 impl Ears for Listener {
+    fn may_listen(&self) -> bool {
+        self.room.may_listen()
+    }
+
+    fn talk_begins(&mut self) {
+        self.room.talk_begins();
+    }
+
+    fn talk_ends(&mut self) {
+        self.room.talk_ends();
+    }
+
     fn load(&mut self) -> Result<()> {
         if self.model.is_none() {
             self.model = Some(Model::load(&self.folder, &self.name)?);
@@ -179,7 +209,7 @@ impl Ears for Listener {
             self.spotter = Some(Spotter::new(&self.name)?);
         }
         if self.open.is_none() {
-            self.open = Some((Microphone::open()?, Vec::new()));
+            self.open = Some((self.room.open()?, Vec::new()));
         }
         let (Some(spotter), Some((microphone, before))) = (&mut self.spotter, &mut self.open) else { return Ok(false) };
         let block = match microphone.next() {
@@ -217,7 +247,7 @@ impl Ears for Listener {
         let (Some(model), name) = (&self.model, &self.name) else { return Ok(Vec::new()) };
         let (microphone, mut sound) = match self.open.take() {
             Some(open) => open,
-            None => (Microphone::open()?, Vec::new()),
+            None => (self.room.open()?, Vec::new()),
         };
         let rate = microphone.rate;
         let tick = (rate as f32 * TICK) as usize;

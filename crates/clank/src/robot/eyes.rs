@@ -41,6 +41,10 @@ impl Eyes {
         });
     }
 
+    pub(super) fn are_there(&self) -> bool {
+        self.camera.is_there()
+    }
+
     pub(super) fn can_recognize(&self) -> bool {
         self.watching.is_some() && self.knowledge.get().is_some()
     }

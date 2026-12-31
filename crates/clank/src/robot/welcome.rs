@@ -209,15 +209,16 @@ Then I know you, and strangers learn nothing about you."
 
     fn explain(&mut self) {
         let me = &self.brain.character.name;
-        let start =
-            if self.wake { format!("Say \"Hey {me}\", then just talk.") } else { "Press my button, then talk.".into() };
+        let start = if self.wake {
+            format!("Say \"Hey {me}\", then just talk. Say my name again to interrupt me, and")
+        } else {
+            "Touch me, then talk. Touch me again to interrupt me, and say".into()
+        };
         let bot = self.brain.bots.names().into_iter().find(|bot| bot != CODER);
         let bot =
             bot.map(|bot| format!(" Your {bot} works for me now: ask me to put you through.")).unwrap_or_default();
-        let words = format!(
-            "That's all. {start} Say my name again to interrupt me, and good night to send me to sleep.{bot} \
-Now try asking what's on your desk."
-        );
+        let next = if self.eyes.are_there() { "what's on your desk" } else { "what the weather will do" };
+        let words = format!("That's all. {start} good night to send me to sleep.{bot} Now try asking {next}.");
         self.shared.change(|view| view.mood = Mood::Happy);
         self.speak(&words, &words);
     }

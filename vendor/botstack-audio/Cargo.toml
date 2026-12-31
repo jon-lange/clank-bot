@@ -1,0 +1,11 @@
+[package]
+name = "botstack-audio"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/fredericalix/my-botstack"
+publish = false
+
+[dependencies]
+anyhow = "1"
+opus = "0.4"

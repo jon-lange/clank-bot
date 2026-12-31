@@ -8,6 +8,7 @@ use crate::faults::Step;
 use crate::gadgets::tests::thermostat;
 use crate::house::{House, tests::house};
 use crate::sight::camera::{Camera, Frames};
+use crate::state::Card;
 use crate::{Plain, bots::tests::Fake, robot::tests::Heard};
 use anyhow::anyhow;
 use std::sync::atomic::AtomicBool;

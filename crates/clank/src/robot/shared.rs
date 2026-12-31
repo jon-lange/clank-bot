@@ -227,7 +227,7 @@ impl Shared {
         }
     }
 
-    pub(super) fn hushed(&self) {
+    pub fn hushed(&self) {
         let mut view = lock(&self.view);
         if view.phase != Phase::Idle {
             self.hush(&mut view);
@@ -256,17 +256,24 @@ impl Shared {
         });
     }
 
-    pub fn touch(&self) {
+    pub fn touch(&self) -> bool {
         if self.goes_off() {
-            return;
+            return false;
         }
-        let covered = {
+        let (covered, free) = {
             let view = lock(&self.view);
-            view.phase == Phase::Idle
+            let free = view.phase == Phase::Idle;
+            let covered = free
                 && view.rest == Rest::Awake
-                && (view.card.is_some() || view.photo.is_some() || view.guilt.is_some())
+                && (view.card.is_some() || view.photo.is_some() || view.guilt.is_some());
+            (covered, free && !view.muted)
         };
-        if covered { self.clear() } else { self.press_talk() }
+        if covered {
+            self.clear()
+        } else {
+            self.press_talk()
+        }
+        free && !covered
     }
 
     pub fn press_talk(&self) {

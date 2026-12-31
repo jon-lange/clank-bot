@@ -22,9 +22,8 @@ pub use crate::robot::eyes::Eyes;
 pub use crate::robot::mind::Mind;
 use crate::robot::mind::Welcome;
 use crate::robot::phrases::{is_enough, is_for_him, is_goodbye, is_noise};
-use crate::robot::shared::title;
 pub use crate::robot::shared::{Event, Shared, Visit};
-use crate::state::{Card, Company, Mood, Phase, Rest, Sender, View};
+use crate::state::{Company, Mood, Phase, Rest, Sender, View};
 use anyhow::Result;
 use jiff::ZonedDateTime;
 use jiff::civil::Time;
@@ -250,6 +249,7 @@ impl Robot {
             let done = self.converse(Start::Called);
             self.excuse(done);
         }
+        self.ears.talk_ends();
         self.shared.rest();
         self.brain.take_on(Errand::default());
         self.mind.rested = Some(Instant::now());
@@ -279,7 +279,10 @@ impl Robot {
             Event::Quit => Ok(()),
             Event::Welcome => self.welcome(),
             Event::Back(_) | Event::Morning(_) if self.mind.just_met() => Ok(()),
-            Event::Talk => self.converse(Start::Pressed),
+            Event::Talk => {
+                self.ears.talk_begins();
+                self.converse(Start::Pressed)
+            }
             Event::Called => self.converse(Start::Called),
             Event::Ring(words) => {
                 self.ring(&words);
@@ -306,7 +309,8 @@ impl Robot {
         let mut next = Ok(Some(start));
         while let Ok(Some(start)) = next {
             let first = self.mind.welcome != Welcome::Done;
-            if first && matches!(start, Start::Pressed | Start::OnlyName) && !lock(&self.shared.view).muted {
+            let may_ask = self.ears.may_listen() && !lock(&self.shared.view).muted;
+            if first && matches!(start, Start::Pressed | Start::OnlyName) && may_ask {
                 return self.welcome();
             }
             if let Some(words) = self.due() {
@@ -325,7 +329,7 @@ impl Robot {
             Start::Chat if self.mind.may_go_on() => {}
             Start::Chat => return Ok(None),
         }
-        if lock(&self.shared.view).muted {
+        if lock(&self.shared.view).muted || !self.ears.may_listen() {
             return Ok(None);
         }
         self.shared.change(|view| match start {
@@ -427,6 +431,7 @@ impl Robot {
 
     fn may_chat(&self) -> bool {
         (self.chat || self.mind.asked_to_turn_off)
+            && self.ears.may_listen()
             && lock(&self.shared.view).rest == Rest::Awake
             && !self.shared.stop.load(Ordering::Relaxed)
             && !lock(&self.shared.view).muted
@@ -445,30 +450,6 @@ impl Robot {
             self.eyes.close();
             self.shared.meet(None);
         }
-    }
-
-    fn show_card(&mut self, card: Card, aloud: bool, job: Option<&str>) -> Result<()> {
-        let line = lock(&self.shared.view).line.clone();
-        let expected = self.mind.was_expecting(job) && line.is_some();
-        let mut words = if expected && line.is_some_and(|bot| title(&bot) == card.title) {
-            card.text.clone()
-        } else {
-            format!("{}. {}", card.title, card.text)
-        };
-        self.shared.change(|view| {
-            (view.card, view.photo, view.mood) = (Some(card), None, Mood::Curious);
-            view.caption.clear();
-        });
-        if let Some(job) = job {
-            words += &self.brain.how_to_answer(job);
-            self.brain.bots.told(job)?;
-        }
-        self.mind.shown = (!aloud).then(Instant::now);
-        if aloud && !self.mind.hushed {
-            self.speak("", &crate::speech::plain(&words));
-            self.mind.hushed = self.shared.stop.load(Ordering::Relaxed);
-        }
-        if aloud && expected && self.may_chat() { self.converse(Start::Chat) } else { Ok(()) }
     }
 }
 

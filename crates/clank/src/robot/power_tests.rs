@@ -63,7 +63,7 @@ fn the_goodbye_shows_at_once_even_while_he_is_busy_or_asleep() {
         clank.shared.stop.store(false, Ordering::Relaxed);
         clank.shared.change(|view| (view.phase, view.muted) = (phase, false));
         if touch {
-            clank.shared.touch()
+            clank.shared.touch();
         } else {
             clank.shared.clear()
         }

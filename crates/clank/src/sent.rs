@@ -26,6 +26,7 @@ pub enum Kind {
     Words,
     Photo,
     Speech,
+    Voice,
     Job,
     Town,
     Order,
@@ -56,6 +57,7 @@ pub enum To {
     CodingAgent,
     Clank,
     Screen,
+    Body,
     OwnAddress,
     HuggingFace,
 }
@@ -102,6 +104,7 @@ impl Kind {
             Self::Words => "Words",
             Self::Photo => "Photo",
             Self::Speech => "Voice text",
+            Self::Voice => "Voice",
             Self::Job => "Job",
             Self::Town => "Town",
             Self::Order => "Order",
@@ -135,6 +138,7 @@ impl To {
             Self::CodingAgent => "coding agent",
             Self::Clank => "Clank",
             Self::Screen => "a screen",
+            Self::Body => "his StackChan",
             Self::OwnAddress => "his own address",
             Self::HuggingFace => "Hugging Face",
         }

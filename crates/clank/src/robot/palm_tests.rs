@@ -27,7 +27,9 @@ fn button(clank: &Robot) -> Box<dyn Fn() + Send + Sync> {
 
 fn touch(clank: &Robot) -> Box<dyn Fn() + Send + Sync> {
     let shared = clank.shared.clone();
-    Box::new(move || shared.touch())
+    Box::new(move || {
+        shared.touch();
+    })
 }
 
 fn nothing(_: &Robot) -> Box<dyn Fn() + Send + Sync> {

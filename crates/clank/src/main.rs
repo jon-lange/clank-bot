@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
-use clank::audio::ears::Listener;
-use clank::audio::voice::Speaker;
+use clank::audio::ears::{Ears, Listener};
+use clank::audio::voice::{Speaker, Voice};
 use clank::bots::connect;
 use clank::bots::link::{self, Door, Note};
 use clank::bots::{Bots, Web};
@@ -17,7 +17,7 @@ use clank::house::House;
 use clank::neck::motors;
 use clank::robot::{Eyes, Mind, Robot, Shared, power};
 use clank::sent::{self, Kind, To};
-use clank::sight::camera::{Camera, Lens, to_jpeg};
+use clank::sight::camera::{self, to_jpeg};
 use clank::skills::Skills;
 use clank::weather::Weather;
 use clank::{checkup, coder, store, visitors, web};
@@ -26,6 +26,7 @@ use std::process::Command;
 use std::sync::{Arc, mpsc::RecvTimeoutError, mpsc::channel};
 use std::time::Duration;
 
+const GLANCE: Duration = Duration::from_millis(100);
 const FINISH_WITHIN: Duration = Duration::from_secs(3);
 const TURN_OFF_WITHIN: Duration = Duration::from_secs(45);
 const VISITORS_KEY: &str = "visitors-key.txt";
@@ -47,6 +48,7 @@ clank friends                   show how another robot can chat with this one
 clank phone                     show your iPhone's notifications, on the robot
 clank screen                    show the address for a phone as his screen
 clank sent                      list what he sent to others: the kind, to whom and when
+clank stackchan pair NAME       let a StackChan be his body, or cancel one with: clank stackchan cancel NAME
 clank link                      open a public address so Bots can answer, until you press Control-C
 clank coder                     run your coding agent for him, on the computer with your code";
 
@@ -66,8 +68,43 @@ fn brain(config: &Config, bots: Arc<Bots>) -> Result<Brain> {
     Ok(brain)
 }
 
-fn lens(config: &Config) -> Lens {
-    Lens { flipped: config.camera_flipped }
+type Head = (Box<dyn Ears>, Box<dyn Voice>);
+
+fn head(config: &Config, character: &Character, shared: &Arc<Shared>) -> Result<Head> {
+    let (ears, voice) = (Listener::new(config, &character.name), Speaker::new(config, &character.voice));
+    if !config.stackchan {
+        return Ok((Box::new(ears), Box::new(voice)));
+    }
+    let (room, out) = body::parts(config, shared.clone(), &character.name)?;
+    Ok((Box::new(ears.within(room)), Box::new(voice.through(out))))
+}
+
+#[cfg(feature = "stackchan")]
+use clank::stackchan as body;
+
+#[cfg(not(feature = "stackchan"))]
+mod body {
+    use super::{Arc, Config, Result, Shared};
+    use clank::Plain;
+    use clank::audio::sound::{Loudspeaker, Room};
+
+    const LEFT_OUT: &str = "This Clank was built without StackChan. docs/stackchan.md shows how to build it in.";
+
+    pub fn parts(_: &Config, _: Arc<Shared>, _: &str) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
+        Err(Plain::error(LEFT_OUT))
+    }
+
+    pub fn run(_: &Config, _: &[&str]) -> Result<()> {
+        Err(Plain::error(LEFT_OUT))
+    }
+}
+
+fn stay(name: &str, awake: impl Fn() -> bool) {
+    println!("{name} is in his StackChan. Press Control-C to close him.");
+    let (_open, never) = channel::<()>();
+    while awake() {
+        let _ = never.recv_timeout(GLANCE);
+    }
 }
 
 fn start(config: &Config, whole_robot: bool) -> Result<()> {
@@ -106,18 +143,19 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
     if is_the_robot() {
         show_phone(&doors, &shared, &character.name);
     }
-    let eyes = Eyes::new(Box::new(lens(config)), shared.clone(), &config.data(""), config.finds_talker)?;
+    let eyes = Eyes::new(camera::of(config), shared.clone(), &config.data(""), config.finds_talker)?;
     if config.notice {
         eyes.learn(config.data("models/vision"));
     }
     let leaving = shared.clone();
+    let (ears, voice) = head(config, &character, &shared)?;
     let robot = Robot {
         brain,
-        ears: Box::new(Listener::new(config, &character.name)),
-        voice: Box::new(Speaker::new(config, &character.voice)),
+        ears,
+        voice,
         eyes,
         shared: shared.clone(),
-        chimes: true,
+        chimes: !config.stackchan,
         wake: config.wake,
         chat: config.chat,
         follow: config.follow,
@@ -132,7 +170,10 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
         finished.send(())
     });
     let awake = || !working.is_finished() && !turned_off_while_stuck(&shared);
-    let shown = if config.phone_screen {
+    let shown = if config.stackchan {
+        stay(&character.name, awake);
+        Ok(())
+    } else if config.phone_screen {
         remote::show(&shared, config, &character, awake);
         Ok(())
     } else {
@@ -193,7 +234,7 @@ fn listed(bots: &Bots) -> String {
 fn ask(config: &Config, words: &str) -> Result<()> {
     let mut brain = brain(config, bots(config)?)?;
     brain.gadgets.look(&brain.faults);
-    let reply = brain.answer(words, || to_jpeg(&lens(config).photo()?))?;
+    let reply = brain.answer(words, || to_jpeg(&camera::of(config).photo()?))?;
     println!("[{}] {}", reply.mood.word(), reply.text);
     Ok(())
 }
@@ -290,6 +331,7 @@ fn run() -> Result<()> {
         ["sent"] => show_sent(),
         ["friends"] => show_friends(&config),
         ["phone"] => pair_phone(&config),
+        ["stackchan", words @ ..] => body::run(&config, words),
         ["screen"] => show_on_phone(&config),
         ["link"] => open_link(&config),
         ["coder"] => coder::start(&config),

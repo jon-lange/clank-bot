@@ -5,6 +5,7 @@ use crate::audio::sound::Meter;
 use crate::bots::Status;
 use crate::brain::ai::{Ai, Ais, Choice};
 use crate::brain::memory::{Role, Turn};
+use crate::state::Card;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Sender as Wire, channel};

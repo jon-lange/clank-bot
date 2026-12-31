@@ -1,14 +1,14 @@
 use crate::Plain;
 use crate::audio::ears::{Ears, Listener};
 use crate::audio::name::Spotter;
-use crate::audio::sound::{Microphone, chime, loudness};
+use crate::audio::sound::{Room, ThisRoom, chime, loudness};
 use crate::audio::voice::{Speaker, Voice};
 use crate::brain::ai::Ais;
 use crate::character::Character;
 use crate::computer::is_the_robot;
 use crate::config::{Config, Provider};
 use crate::faults::Faults;
-use crate::sight::camera::{Camera, Lens};
+use crate::sight::camera;
 use crate::sight::faces::{Faces, Frame};
 use crate::sight::people::People;
 use crate::sight::watch::{Knowledge, Sight, Watcher, Witness};
@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 fn microphone() -> Result<String> {
-    let microphone = Microphone::open()?;
+    let microphone = ThisRoom.open()?;
     let mut sound = Vec::new();
     while sound.len() < microphone.rate as usize {
         sound.extend(microphone.next()?);
@@ -51,7 +51,7 @@ fn hearing(config: &Config) -> Result<String> {
 }
 
 fn camera(config: &Config) -> Result<String> {
-    let photo = Lens { flipped: config.camera_flipped }.photo()?;
+    let photo = camera::of(config).photo()?;
     Ok(format!("took a {} by {} photo and threw it away", photo.width(), photo.height()))
 }
 
@@ -121,7 +121,7 @@ pub fn see(config: &Config, talker: bool) -> Result<()> {
     let knowledge = Arc::new(OnceLock::from(Knowledge::load(&config.data("models/vision"))?));
     let people = Arc::new(Mutex::new(People::open(config.data("people.json"))?));
     let mut watcher = Watcher::new(knowledge, people, Arc::new(Aloud { talker }), talker)?;
-    for picture in (Lens { flipped: config.camera_flipped }).watch()? {
+    for picture in camera::of(config).watch()? {
         watcher.look(&picture, Instant::now())?;
     }
     Err(Plain::error("The camera stopped."))
@@ -190,8 +190,12 @@ pub fn run(config: &Config) {
     if is_the_robot() {
         println!("{}", line("Raspberry Pi", computer()));
     }
-    println!("{}", line("Microphone", microphone()));
-    println!("{}", line("Speaker", talking(config)));
+    if config.stackchan {
+        println!("He hears and speaks through his StackChan. This computer's own microphone and camera stay closed.");
+    } else {
+        println!("{}", line("Microphone", microphone()));
+        println!("{}", line("Speaker", talking(config)));
+    }
     println!("{}", line("Hearing", hearing(config)));
     println!("{}", line("Camera", camera(config)));
     println!("{}", line("Vision", vision(config)));

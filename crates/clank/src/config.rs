@@ -194,6 +194,8 @@ pub struct Config {
     pub visitors_port: u16,
     pub phone_screen: bool,
     pub phone_port: u16,
+    pub stackchan: bool,
+    pub stackchan_port: u16,
     pub character: String,
     pub voice: Option<String>,
     pub port: u16,
@@ -231,6 +233,7 @@ impl Config {
         let on = |name: &str, usual: bool| settings.get(name).map_or(usual, |value| value.eq_ignore_ascii_case("on"));
         let degrees = |name: &str| settings.get(name).and_then(|value| value.parse().ok()).unwrap_or(0.0);
         let wanted = settings.get("CLANK_AI").unwrap_or("grok").to_lowercase();
+        let stackchan = on("CLANK_STACKCHAN", false);
         let own = settings.get("CLANK_OWN_URL").zip(settings.get("CLANK_OWN_MODEL")).map(|(url, model)| OwnAi {
             name: settings.get("CLANK_OWN_NAME").unwrap_or("my own AI").into(),
             url: url.into(),
@@ -264,15 +267,17 @@ impl Config {
             visitors_port: port("CLANK_VISITORS_PORT", 8768),
             phone_screen: on("CLANK_PHONE_SCREEN", false),
             phone_port: port("CLANK_PHONE_PORT", 8767),
+            stackchan,
+            stackchan_port: port("CLANK_STACKCHAN_PORT", 8769),
             character: owned("CLANK_CHARACTER").unwrap_or_else(|| "clank".into()),
             voice: owned("CLANK_VOICE"),
             port: port("CLANK_PORT", 8765),
             link_port: port("CLANK_LINK_PORT", 8766),
-            wake: on("CLANK_WAKE", true),
+            wake: !stackchan && on("CLANK_WAKE", true),
             chat: on("CLANK_CHAT", true),
-            follow: on("CLANK_FOLLOW", is_the_robot()),
+            follow: !stackchan && on("CLANK_FOLLOW", is_the_robot()),
             finds_talker: on("CLANK_FIND_TALKER", false),
-            notice: on("CLANK_NOTICE", is_the_robot()),
+            notice: !stackchan && on("CLANK_NOTICE", is_the_robot()),
             lively: on("CLANK_LIVELY", true),
             quiet: settings.get("CLANK_QUIET").and_then(hours),
             screen_flipped: on("CLANK_SCREEN_FLIPPED", is_the_robot()),
@@ -352,6 +357,13 @@ mod tests {
             let set = config(text);
             assert_eq!([set.follow, set.notice, set.screen_flipped], [is_the_robot(); 3]);
         }
+    }
+
+    #[test]
+    fn with_a_stackchan_he_never_listens_for_his_name_or_watches() {
+        let set = config("CLANK_WAKE=on\nCLANK_FOLLOW=on\nCLANK_NOTICE=on\nCLANK_STACKCHAN=on\n");
+        assert_eq!([set.stackchan, set.wake, set.follow, set.notice, set.chat], [true, false, false, false, true]);
+        assert!(!config("").stackchan && config("").wake);
     }
 
     #[test]

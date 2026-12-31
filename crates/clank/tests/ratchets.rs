@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MAX_FILE_LINES: usize = 500;
-const LAYERS: [&str; 97] = [
+const LAYERS: [&str; 102] = [
     "computer",
     "faults",
     "store",
@@ -104,6 +104,11 @@ const LAYERS: [&str; 97] = [
     "body",
     "face::remote",
     "visitors",
+    "stackchan::pair",
+    "stackchan::line",
+    "stackchan::speaker",
+    "stackchan::door",
+    "stackchan",
 ];
 const TOP: &str = "face::window";
 const ONLY_SHELVES: [&str; 3] = ["lib", "audio", "sight"];
@@ -190,6 +195,21 @@ fn only_the_screen_on_the_robot_can_press_turn_off() {
     assert_eq!(found, ["crates/clank/src/face/panel.rs"], "a phone, a Bot or a program could turn him off");
 }
 
+#[test]
+fn only_a_computer_without_a_stackchan_opens_its_own_microphone_or_camera() {
+    let opens = |sign: &str| {
+        let real = |text: &str| text.split("#[cfg(test)]").next().unwrap_or_default().contains(sign);
+        let sources = tracked(&[".rs"]).into_iter().filter(|(path, _)| path.starts_with("crates/clank/src/"));
+        sources
+            .filter(|(_, text)| real(text))
+            .map(|(path, _)| path.replace("crates/clank/src/", ""))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(opens("default_input_device"), ["audio/sound.rs"]);
+    assert_eq!(opens("ThisRoom"), ["audio/ears.rs", "audio/sound.rs", "checkup.rs"], "ask the body for its microphone");
+    assert_eq!(opens("Lens {"), ["sight/camera.rs"], "ask camera::of(config), which knows a body without a camera");
+}
+
 fn headings(text: &str) -> Vec<String> {
     let titles = text.lines().filter(|line| line.starts_with('#')).map(|line| line.trim_start_matches('#').trim());
     let kept =
@@ -264,6 +284,7 @@ fn nothing_goes_out_except_where_it_is_noted_in_the_list_of_what_he_sent() {
         "fetch.rs",
         "mcp.rs",
         "phone/bluetooth.rs",
+        "stackchan/door.rs",
         "visitors.rs",
         "web.rs",
     ];

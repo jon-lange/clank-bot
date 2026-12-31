@@ -6,6 +6,7 @@ use crate::brain::ai::{Ai, Ais, Choice};
 use crate::brain::memory::Turn;
 use crate::character::Character;
 use crate::sight::camera::Camera;
+use crate::state::Card;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::channel;

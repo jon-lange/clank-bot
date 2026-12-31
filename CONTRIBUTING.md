@@ -26,7 +26,7 @@ You don't need to have built one. Useful right now:
 
 | Test | What it proves |
 |---|---|
-| `scripts/check.sh` | Every part by itself, and a whole talk with a pretend Bot. Run it before each commit |
+| `scripts/check.sh` | Every part by itself, and whole talks with a pretend Bot and a pretend StackChan. Needs CMake. Run it before each commit |
 | `scripts/try-on-linux.sh` | The finished program on a Linux PC, with a pretend screen, microphone and speaker. Linux only |
 | `scripts/firmware-try.sh` | The motor board's program, in an emulated chip |
 | `scripts/rehearse.sh` | The finished robot on a pretend Raspberry Pi: setup, start, screen, Bot, motors and button. Needs Docker or OrbStack |

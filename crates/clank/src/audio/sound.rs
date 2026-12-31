@@ -105,13 +105,31 @@ fn once_each<T: std::fmt::Display>(mut tell: impl FnMut(&str)) -> impl FnMut(T) 
 }
 
 pub struct Microphone {
-    _stream: Option<Stream>,
+    _open: Option<Box<dyn Send>>,
     blocks: Receiver<Vec<f32>>,
     pub rate: u32,
+    gone: Option<&'static str>,
+}
+
+pub trait Room: Send {
+    fn open(&self) -> Result<Microphone>;
+    fn may_listen(&self) -> bool {
+        true
+    }
+    fn talk_begins(&self) {}
+    fn talk_ends(&self) {}
+}
+
+pub struct ThisRoom;
+
+impl Room for ThisRoom {
+    fn open(&self) -> Result<Microphone> {
+        Microphone::open()
+    }
 }
 
 impl Microphone {
-    pub fn open() -> Result<Self> {
+    fn open() -> Result<Self> {
         Self::start().map_err(|problem| blame(Step::Hearing, &problem, NO_MICROPHONE))
     }
 
@@ -128,15 +146,20 @@ impl Microphone {
             _ => Err(Plain::error(NO_MICROPHONE)),
         }?;
         stream.play()?;
-        Ok(Self { _stream: Some(stream), blocks, rate: usual.sample_rate() })
+        Ok(Self { _open: Some(Box::new(stream)), blocks, rate: usual.sample_rate(), gone: None })
     }
 
     pub fn pretend(blocks: Receiver<Vec<f32>>, rate: u32) -> Self {
-        Self { _stream: None, blocks, rate }
+        Self { _open: None, blocks, rate, gone: None }
+    }
+
+    pub fn far(blocks: Receiver<Vec<f32>>, rate: u32, open: Box<dyn Send>, gone: &'static str) -> Self {
+        Self { _open: Some(open), blocks, rate, gone: Some(gone) }
     }
 
     pub fn next(&self) -> Result<Vec<f32>> {
-        self.blocks.recv_timeout(Duration::from_secs(3)).map_err(|_| Plain::error(NO_MICROPHONE))
+        let heard = self.blocks.recv_timeout(Duration::from_secs(3));
+        heard.map_err(|_| self.gone.map_or_else(|| Plain::error(NO_MICROPHONE), Plain::refusal))
     }
 }
 
@@ -157,6 +180,23 @@ where
         drop(to.try_send(data.chunks_exact(channels).map(mono).collect()));
     };
     Ok(device.build_input_stream(config, hear, once_each(|problem| eprintln!("{}: {problem}", Step::Hearing)), None)?)
+}
+
+pub trait Playing {
+    fn feed(&mut self, sound: &[f32], stop: &AtomicBool) -> Result<()>;
+    fn finish(self: Box<Self>, stop: &AtomicBool) -> Result<()>;
+}
+
+pub trait Loudspeaker: Send {
+    fn open(&self, rate: u32, volume: f32, meter: Arc<Meter>) -> Result<Box<dyn Playing>>;
+}
+
+pub struct ThisSpeaker;
+
+impl Loudspeaker for ThisSpeaker {
+    fn open(&self, rate: u32, volume: f32, meter: Arc<Meter>) -> Result<Box<dyn Playing>> {
+        Ok(Box::new(Playback::open(rate, volume, meter)?))
+    }
 }
 
 pub struct Playback {
@@ -245,16 +285,6 @@ impl Playback {
         Ok(Self { stream, blocks: Some(blocks), finished, stretch, block, pending: Vec::new() })
     }
 
-    pub fn feed(&mut self, sound: &[f32], stop: &AtomicBool) -> Result<()> {
-        self.pending.extend(self.stretch.feed(sound));
-        while self.pending.len() >= self.block {
-            let rest = self.pending.split_off(self.block);
-            let block = std::mem::replace(&mut self.pending, rest);
-            self.push(block, stop)?;
-        }
-        Ok(())
-    }
-
     fn push(&self, mut block: Vec<f32>, stop: &AtomicBool) -> Result<()> {
         let Some(blocks) = &self.blocks else { return Ok(()) };
         for _ in 0..150 {
@@ -270,8 +300,20 @@ impl Playback {
         }
         Err(Plain::error(NO_SPEAKER))
     }
+}
 
-    pub fn finish(mut self, stop: &AtomicBool) -> Result<()> {
+impl Playing for Playback {
+    fn feed(&mut self, sound: &[f32], stop: &AtomicBool) -> Result<()> {
+        self.pending.extend(self.stretch.feed(sound));
+        while self.pending.len() >= self.block {
+            let rest = self.pending.split_off(self.block);
+            let block = std::mem::replace(&mut self.pending, rest);
+            self.push(block, stop)?;
+        }
+        Ok(())
+    }
+
+    fn finish(mut self: Box<Self>, stop: &AtomicBool) -> Result<()> {
         let rest = std::mem::take(&mut self.pending);
         self.push(rest, stop)?;
         self.blocks = None;
@@ -297,7 +339,7 @@ pub fn chime(rising: bool, volume: f32) -> Result<()> {
     };
     let sound: Vec<f32> = notes.into_iter().flat_map(tone).collect();
     let stop = AtomicBool::new(false);
-    let mut playback = Playback::open(RATE, volume, Arc::default())?;
+    let mut playback = ThisSpeaker.open(RATE, volume, Arc::default())?;
     playback.feed(&sound, &stop)?;
     playback.finish(&stop)
 }

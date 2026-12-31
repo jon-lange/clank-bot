@@ -23,6 +23,8 @@ pub mod sent;
 pub mod sight;
 pub mod skills;
 pub mod speech;
+#[cfg(feature = "stackchan")]
+pub mod stackchan;
 pub mod state;
 pub mod store;
 pub mod timers;

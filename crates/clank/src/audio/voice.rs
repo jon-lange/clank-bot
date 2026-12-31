@@ -1,6 +1,6 @@
 use crate::Plain;
 use crate::audio::live::{Live, Opening};
-use crate::audio::sound::{Meter, Playback};
+use crate::audio::sound::{Loudspeaker, Meter, ThisSpeaker};
 use crate::config::{Config, Key};
 use crate::faults::Step;
 use crate::sent::{Kind, To};
@@ -139,16 +139,21 @@ impl Computer {
 pub struct Speaker {
     online: Vec<Online>,
     opening: Option<Opening>,
+    out: Box<dyn Loudspeaker>,
 }
 
 impl Speaker {
     pub fn new(config: &Config, voice: &str) -> Self {
         if voice == "local" {
-            return Self { online: Vec::new(), opening: None };
+            return Self { online: Vec::new(), opening: None, out: Box::new(ThisSpeaker) };
         }
         let grok = config.grok_key.clone().map(|key| Online::Grok { key, name: voice.into() });
         let openai = config.openai_key.clone().map(|key| Online::OpenAi { key });
-        Self { online: grok.into_iter().chain(openai).collect(), opening: None }
+        Self { online: grok.into_iter().chain(openai).collect(), opening: None, out: Box::new(ThisSpeaker) }
+    }
+
+    pub fn through(self, out: Box<dyn Loudspeaker>) -> Self {
+        Self { out, ..self }
     }
 }
 
@@ -233,17 +238,17 @@ impl Voice for Speaker {
     }
 
     fn say_parts(&mut self, parts: Parts, volume: f32, stop: &AtomicBool, meter: &Arc<Meter>) -> Result<()> {
-        let (online, opening) = (&self.online, self.opening.take());
+        let (online, opening, out) = (&self.online, self.opening.take(), &self.out);
         let said = std::thread::scope(|scope| {
             let (ready, sounds) = sync_channel(PARTS_AHEAD);
             scope.spawn(move || fetch(online, opening, parts, stop, &ready));
             let mut open_rate = RATE;
-            let mut playback = Playback::open(open_rate, volume, meter.clone())?;
+            let mut playback = out.open(open_rate, volume, meter.clone())?;
             for sound in sounds {
                 let (pieces, rate) = sound?;
                 if rate != open_rate {
                     playback.finish(stop)?;
-                    (playback, open_rate) = (Playback::open(rate, volume, meter.clone())?, rate);
+                    (playback, open_rate) = (out.open(rate, volume, meter.clone())?, rate);
                 }
                 for piece in pieces {
                     playback.feed(&piece?, stop)?;
@@ -328,7 +333,7 @@ mod tests {
         }
         let seconds = sound.len() as f32 / RATE as f32;
         let (stop, playing) = (AtomicBool::new(false), Instant::now());
-        let mut playback = Playback::open(RATE, 0.0, Arc::default()).unwrap();
+        let mut playback = ThisSpeaker.open(RATE, 0.0, Arc::default()).unwrap();
         playback.feed(&vec![0.0; sound.len()], &stop).unwrap();
         playback.finish(&stop).unwrap();
         let took = playing.elapsed().as_secs_f32();

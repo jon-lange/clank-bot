@@ -1,7 +1,8 @@
 use crate::audio::sound::chime;
 use crate::faults::Step;
-use crate::robot::Robot;
 use crate::robot::answering::Mouth;
+use crate::robot::shared::title;
+use crate::robot::{Robot, Start};
 use crate::state::{Card, Mood, Phase, Rest, Sender};
 use crate::{Plain, lock};
 use anyhow::Result;
@@ -104,5 +105,29 @@ impl Robot {
         let Err(problem) = self.shared.faults.check(Step::Speaking, said) else { return };
         let why = problem.downcast_ref::<Plain>().map_or("I can't speak right now.".into(), Plain::to_string);
         self.shared.change(|view| view.caption = format!("{why} {}", crate::speech::plain(words)));
+    }
+
+    pub(super) fn show_card(&mut self, card: Card, aloud: bool, job: Option<&str>) -> Result<()> {
+        let line = lock(&self.shared.view).line.clone();
+        let expected = self.mind.was_expecting(job) && line.is_some();
+        let mut words = if expected && line.is_some_and(|bot| title(&bot) == card.title) {
+            card.text.clone()
+        } else {
+            format!("{}. {}", card.title, card.text)
+        };
+        self.shared.change(|view| {
+            (view.card, view.photo, view.mood) = (Some(card), None, Mood::Curious);
+            view.caption.clear();
+        });
+        if let Some(job) = job {
+            words += &self.brain.how_to_answer(job);
+            self.brain.bots.told(job)?;
+        }
+        self.mind.shown = (!aloud).then(Instant::now);
+        if aloud && !self.mind.hushed {
+            self.speak("", &crate::speech::plain(&words));
+            self.mind.hushed = self.shared.stop.load(Ordering::Relaxed);
+        }
+        if aloud && expected && self.may_chat() { self.converse(Start::Chat) } else { Ok(()) }
     }
 }

@@ -1,5 +1,6 @@
 use crate::Plain;
 use crate::computer::is_the_robot;
+use crate::config::Config;
 use crate::faults::Step;
 use anyhow::Result;
 use image::codecs::jpeg::JpegEncoder;
@@ -7,12 +8,36 @@ use image::{Rgb, RgbImage};
 use std::io::Read;
 
 const LONGEST_SIDE: u32 = 1024;
+const NO_CAMERA: &str = "I have no camera in this body, so I can't look at anything.";
 
 pub type Frames = Box<dyn Iterator<Item = RgbImage> + Send>;
 
 pub trait Camera: Send {
     fn photo(&mut self) -> Result<RgbImage>;
     fn watch(&mut self) -> Result<Frames>;
+    fn is_there(&self) -> bool {
+        true
+    }
+}
+
+pub struct NoCamera;
+
+impl Camera for NoCamera {
+    fn photo(&mut self) -> Result<RgbImage> {
+        Err(Plain::refusal(NO_CAMERA))
+    }
+
+    fn watch(&mut self) -> Result<Frames> {
+        Err(Plain::refusal(NO_CAMERA))
+    }
+
+    fn is_there(&self) -> bool {
+        false
+    }
+}
+
+pub fn of(config: &Config) -> Box<dyn Camera> {
+    if config.stackchan { Box::new(NoCamera) } else { Box::new(Lens { flipped: config.camera_flipped }) }
 }
 
 pub fn to_jpeg(photo: &RgbImage) -> Result<Vec<u8>> {
@@ -136,6 +161,16 @@ impl Drop for Stream {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn with_a_stackchan_no_camera_is_ever_opened() {
+        use crate::config::Settings;
+        let config = |text: &str| Config::from_settings(".".as_ref(), &Settings::parse(text));
+        assert!(of(&config("")).is_there());
+        let mut camera = of(&config("CLANK_STACKCHAN=on\nCLANK_NOTICE=on\nCLANK_FOLLOW=on\n"));
+        assert!(!camera.is_there());
+        assert!(Plain::is_refusal(&camera.photo().unwrap_err()) && camera.watch().is_err());
+    }
 
     #[test]
     fn photos_are_made_small_enough_to_send() {
