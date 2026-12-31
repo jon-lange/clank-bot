@@ -112,3 +112,15 @@ fn a_yes_to_something_he_said_since_is_no_yes_to_the_note() {
     }
     assert!(kept.is_empty(), "an okay to {kept:?} stored the note");
 }
+
+#[test]
+fn poking_his_face_does_not_lose_an_offer_that_waits_for_a_yes() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, _) = hears(&folder, &["I'm a vegan"]);
+    clank.chat = false;
+    clank.handle(Event::Talk);
+    clank.note_what_he_asks();
+    clank.shared.clear();
+    (0..9).for_each(|_| clank.shared.tap());
+    assert_eq!((clank.shared.view().poked, clank.brain.awaits_an_answer()), (None, true));
+}

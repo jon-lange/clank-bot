@@ -82,6 +82,7 @@ const LAYERS: [&str; 104] = [
     "face",
     "face::desk",
     "robot::phrases",
+    "robot::pokes",
     "robot::shared",
     "robot::senses",
     "robot::eyes",

@@ -54,6 +54,11 @@ that you are gone. He also has a few secrets. A greeting never switches the micr
 When something in him breaks, he feels guilty. He turns his eyes and his head away from you and a little down, and peeks
 back at you. It passes after a few seconds, or when you touch his screen.
 
+Keep poking his face and he gets annoyed. One or two taps work as always. From the third quick one he gives you a look, then
+he complains, then he is properly mad for a few seconds, and then he forgives you. A tap stops his complaint, and none of
+these taps opens the microphone. After four complaints in ten minutes he only pulls the face, and in quiet hours too. He
+puts up with it while he is muted, asleep, in a call or waiting for an answer.
+
 ## With your hands
 
 | Do this | What happens |
@@ -104,7 +109,7 @@ it judges the mouths even in silence.
 |---|---|
 | Press the button | Talk. Press again to finish early, to interrupt, or to drop your question while he thinks, as with a palm |
 | Hold the button | Microphone and watching off or on |
-| Touch the screen | Put a card or a guilty look away. Otherwise the same as the button |
+| Touch the screen | Put a card or a guilty look away. Otherwise the same as the button. From the third quick tap on, he gets annoyed instead |
 | Hold a finger on the screen for two seconds | **Turn off** and **Cancel** appear. It works without microphone, internet or AI, and closes by itself after ten seconds. Only his own screen has it, not a phone that shows his face |
 
 | On a Mac or Linux PC | What it does |

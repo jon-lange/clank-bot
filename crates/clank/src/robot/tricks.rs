@@ -1,11 +1,66 @@
-use crate::robot::Robot;
-use crate::state::{Mood, Trick};
+use crate::bots::Status;
+use crate::lock;
+use crate::robot::mind::Welcome;
+use crate::robot::shared::{Event, minds_a_poke};
+use crate::robot::{Robot, Shared, is_night};
+use crate::state::{Mood, Phase, Poke, Trick};
 use crate::store::random;
 use anyhow::Result;
+use jiff::ZonedDateTime;
+use std::sync::atomic::Ordering;
+use std::time::Instant;
 
 const UP_IT_GOES: &str = "Up it goes.";
 
+impl Shared {
+    pub fn tap(&self) {
+        if self.is_poked_again() {
+            self.stop_talk();
+            self.change(|view| view.caption.clear());
+            self.tell(Event::Poked);
+        } else {
+            self.touch();
+        }
+    }
+
+    fn is_poked_again(&self) -> bool {
+        let (minds, phase) = {
+            let view = lock(&self.view);
+            (minds_a_poke(&view) && !view.caption.ends_with('?'), view.phase)
+        };
+        let a_bot_asks = self.bots.open_jobs().iter().any(|job| matches!(job.status, Status::Asking(_)));
+        let mut pokes = lock(&self.pokes);
+        if !minds || a_bot_asks || self.goes_off() || self.asks_something.load(Ordering::Relaxed) {
+            pokes.forget();
+            return false;
+        }
+        let words = matches!(phase, Phase::Listening | Phase::Thinking) && self.meter.has_heard_a_voice();
+        pokes.tap(Instant::now(), words)
+    }
+}
+
 impl Robot {
+    pub(super) fn note_what_he_asks(&self) {
+        let meets = self.mind.welcome != Welcome::Done || self.mind.touring;
+        let asks = meets || self.mind.asked_to_turn_off || self.brain.awaits_an_answer();
+        self.shared.asks_something.store(asks, Ordering::Relaxed);
+    }
+
+    pub(super) fn is_fed_up(&self) -> Option<Poke> {
+        let quiet = is_night(self.quiet, ZonedDateTime::now().time());
+        if quiet { None } else { lock(&self.shared.pokes).complains(Instant::now()) }
+    }
+
+    pub(super) fn complain(&mut self, poke: Poke) {
+        let mad = poke == Poke::Mad;
+        let lines = if mad { &self.brain.character.mad } else { &self.brain.character.poked };
+        let turn = &mut self.mind.complaints[usize::from(mad)];
+        let words = lines.get(*turn % lines.len().max(1)).cloned().unwrap_or_default();
+        *turn += 1;
+        self.speak(&words, &words);
+        lock(&self.shared.pokes).complained(Instant::now());
+    }
+
     pub(super) fn perform(&mut self, trick: Trick, said: &str) -> Result<()> {
         self.brain.drop_offer();
         self.shared.settle(|view| view.mood = Mood::Neutral)?;

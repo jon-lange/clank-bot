@@ -1,4 +1,4 @@
-use crate::state::Mood;
+use crate::state::{Mood, Poke};
 use std::f32::consts::{PI, TAU};
 
 const WIDE: f32 = 100.0;
@@ -59,6 +59,18 @@ fn feels(mood: Mood, side: f32) -> Mark {
 
 pub(super) fn mood(mood: Mood) -> Marks {
     [feels(mood, -1.0), feels(mood, 1.0)]
+}
+
+pub(super) fn poked(poke: Poke) -> Marks {
+    let level = Mark { x: 96.0, y: 14.0, across: 92.0, down: 0.0, thick: 44.0, ..PILL };
+    match poke {
+        Poke::Look => [Mark { x: -96.0, ..level }, Mark { x: 84.0, y: -8.0, ..PILL }],
+        Poke::Annoyed => both(Mark { thick: 48.0, ..level }),
+        Poke::Mad => {
+            [-1.0, 1.0].map(|side| Mark { x: side * 98.0, across: 104.0, down: side * -92.0, thick: 58.0, ..PILL })
+        }
+        Poke::Forgiven => mood(Mood::Happy),
+    }
 }
 
 pub(super) fn brow(eye: Mark, raised: f32) -> Mark {

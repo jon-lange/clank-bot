@@ -11,11 +11,15 @@ pub struct Character {
     pub honesty: u8,
     pub hello: Vec<String>,
     pub morning: Vec<String>,
+    pub poked: Vec<String>,
+    pub mad: Vec<String>,
     pub words: String,
 }
 
 const HELLO: &str = "There you are. | You're back. | Finally, company.";
 const MORNING: &str = "Good morning.";
+const POKED: &str = "Quit poking me. | That's my face. | I felt that.";
+const MAD: &str = "Stop poking me! | Enough with the finger! | Hands off my face!";
 
 fn color(value: &str) -> Option<[u8; 3]> {
     let digits = value.strip_prefix('#').filter(|digits| digits.len() == 6)?;
@@ -65,6 +69,8 @@ impl Character {
             honesty: dial("honesty", 90)?,
             hello: lines("hello", HELLO),
             morning: lines("morning", MORNING),
+            poked: lines("poked", POKED),
+            mad: lines("mad", MAD),
             words: words.trim().into(),
         })
     }
@@ -85,6 +91,13 @@ mod tests {
             let chosen = Settings::parse(&format!("CLANK_CHARACTER={}", name.to_str().unwrap()));
             let character = Character::load(&Config::from_settings(Path::new(HOME), &chosen)).unwrap();
             assert!(character.words.contains(&format!("You are {}", character.name)));
+            for lines in [&character.poked, &character.mad] {
+                assert!(lines.len() >= 3, "{} repeats himself when poked", character.name);
+                assert!(
+                    lines.iter().all(|line| !line.is_empty() && !line.contains('?')),
+                    "a poke is no talk: {lines:?}"
+                );
+            }
         }
     }
 

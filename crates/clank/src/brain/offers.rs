@@ -47,6 +47,10 @@ impl Brain {
             || self.offer.as_ref().is_some_and(|offer| offer.everyone || offer.job.is_some() || !offer.drops.is_empty())
     }
 
+    pub fn awaits_an_answer(&self) -> bool {
+        self.reads_a_task_back() || self.offer.as_ref().is_some_and(|offer| offer.made.elapsed() <= AN_OFFER_LASTS)
+    }
+
     pub fn drop_offer(&mut self) {
         self.offer = None;
     }

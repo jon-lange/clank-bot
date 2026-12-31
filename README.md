@@ -152,6 +152,11 @@ back at you, and gets over it after a few seconds. [What he does on his own](doc
 
 <p align="center"><img src="hardware/pictures/demo-guilty.gif" width="480" alt="Someone asks: Are you even listening? Something went wrong, says Clank. Please try again. His screen says Hearing failed. He turns his guilty eyes and his head away, peeks back once, and then turns back."></p>
 
+## He hates being poked
+
+Tap his face once and he listens. Keep poking and you get a look, then "Quit poking me", then a properly angry face. He
+forgives you after a few seconds. [What else he does on his own](docs/using.md#when-nobody-is-talking)
+
 ## He plays when you're away
 
 Leave him alone and he looks around, nods off or plays Pong with his own eyes. Come back quietly and you may catch him. Or

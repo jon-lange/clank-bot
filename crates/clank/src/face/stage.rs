@@ -56,7 +56,7 @@ fn is_open(view: &View) -> bool {
 }
 
 fn is_free(view: &View) -> bool {
-    let quiet = view.caption.is_empty() && view.staff.is_empty() && !view.busy;
+    let quiet = view.caption.is_empty() && view.poked.is_none() && view.staff.is_empty() && !view.busy;
     is_open(view) && view.phase == Phase::Idle && quiet
 }
 

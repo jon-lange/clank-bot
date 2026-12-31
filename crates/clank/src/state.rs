@@ -100,6 +100,14 @@ pub enum Trick {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Poke {
+    Look,
+    Annoyed,
+    Mad,
+    Forgiven,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sender {
     Bot,
     App,
@@ -119,6 +127,7 @@ pub struct View {
     pub mood: Mood,
     pub guilt: Option<Step>,
     pub trick: Option<Trick>,
+    pub poked: Option<Poke>,
     pub caption: String,
     pub loudness: f32,
     pub photo: Option<Arc<Pixmap>>,

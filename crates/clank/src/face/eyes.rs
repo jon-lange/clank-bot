@@ -1,7 +1,7 @@
 use crate::face::canvas::{Bent, Canvas, Rgb, WHITE};
-use crate::face::marks::{ASLEEP, EASE, GUILTY, LISTENING, Look, Mark, Marks, PILL, both, brow, mood};
-use crate::state::{Company, GLANCE_SECONDS, Mood, Phase, View};
-use std::f32::consts::PI;
+use crate::face::marks::{ASLEEP, EASE, GUILTY, LISTENING, Look, Mark, Marks, PILL, both, brow, mood, poked};
+use crate::state::{Company, GLANCE_SECONDS, Mood, Phase, Poke, View};
+use std::f32::consts::{PI, TAU};
 
 const BARELY: f32 = 0.05;
 const PER_DEGREE: f32 = 2.4;
@@ -10,6 +10,7 @@ const HOP_SECONDS: f32 = 0.42;
 const HOPS: f32 = 5.0;
 const LINES: f32 = 4.0;
 const FINGER: f32 = 24.0;
+const TREMBLE: f32 = 40.0;
 const AWAY: (f32, f32) = (-74.0, 36.0);
 
 fn is_busy(view: &View) -> bool {
@@ -17,6 +18,9 @@ fn is_busy(view: &View) -> bool {
 }
 
 fn pose(view: &View) -> Marks {
+    if let Some(poke) = view.poked {
+        return poked(poke);
+    }
     if view.is_guilty() {
         return both(GUILTY);
     }
@@ -52,6 +56,9 @@ fn page(view: &View, place: &Place) -> f32 {
 }
 
 fn glance(view: &View, now: f32) -> (f32, f32) {
+    if let Some(poke) = view.poked {
+        return if poke == Poke::Mad { (TREMBLE * (now * 3.0 * TAU).sin(), 0.0) } else { (0.0, 0.0) };
+    }
     if view.is_guilty() {
         return if view.is_ashamed(now) { AWAY } else { (0.0, 8.0) };
     }
@@ -127,7 +134,7 @@ impl Eyes {
         self.marks = Some(marks);
         let toward = if let Some(look) = &look {
             look.gaze
-        } else if is_busy(view) && !view.is_guilty() {
+        } else if is_busy(view) && !view.is_guilty() && view.poked.is_none() {
             let (across, line) = reading(now);
             (across, line + page(view, place))
         } else {

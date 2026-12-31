@@ -80,7 +80,7 @@ async fn face(State(screen): State<Screen>) -> Result<Response, StatusCode> {
 }
 
 async fn touch(State(screen): State<Screen>, _: Path<String>) -> StatusCode {
-    screen.robot.touch();
+    screen.robot.tap();
     StatusCode::NO_CONTENT
 }
 

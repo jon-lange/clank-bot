@@ -81,7 +81,7 @@ impl Panel {
             }
             (Hand::Up, true) => Hand::Touching(now, at),
             (Hand::Touching(_, from), true) if strayed(from, at) => {
-                robot.touch();
+                robot.tap();
                 Hand::Spent
             }
             (Hand::Touching(since, _), true) if now.duration_since(since) >= HOLD => {
@@ -93,7 +93,7 @@ impl Panel {
             }
             (hand, true) => hand,
             (Hand::Touching(..), false) => {
-                robot.touch();
+                robot.tap();
                 Hand::Up
             }
             (Hand::Choosing(Some(choice)), false) => {

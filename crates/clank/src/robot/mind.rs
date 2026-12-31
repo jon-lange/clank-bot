@@ -35,6 +35,7 @@ pub struct Mind {
     pub(super) acted: Option<Instant>,
     pub(super) rested: Option<Instant>,
     pub(super) greeted: usize,
+    pub(super) complaints: [usize; 2],
     pub(super) felt: Option<Instant>,
     pub(super) guilty: Option<Instant>,
     pub(super) hearing: Option<Instant>,
@@ -52,7 +53,11 @@ fn within(moment: Option<Instant>, limit: Duration) -> bool {
 
 impl Mind {
     pub(super) fn queue(&mut self, event: Event) {
-        self.waiting.push_back(event);
+        if matches!(event, Event::Poked) {
+            self.waiting.retain(|waits| !matches!(waits, Event::Talk));
+        } else {
+            self.waiting.push_back(event);
+        }
     }
 
     pub(super) fn next(&mut self, showing: bool) -> Option<Event> {

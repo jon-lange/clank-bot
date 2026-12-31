@@ -4,8 +4,9 @@ use crate::dials::Clock;
 use crate::errand::Errand;
 use crate::faults::Faults;
 use crate::lock;
+use crate::robot::pokes::Pokes;
 use crate::sent;
-use crate::state::{Card, Mood, Phase, Rest, Sender, View};
+use crate::state::{Card, Mood, Phase, Poke, Rest, Sender, View};
 use crate::weather::Weather;
 use anyhow::Result;
 use jiff::ZonedDateTime;
@@ -26,6 +27,8 @@ pub struct Visit {
 
 pub enum Event {
     Talk,
+    Poked,
+    Complain(Poke),
     Called,
     Back(Option<String>),
     Morning(Option<String>),
@@ -63,6 +66,8 @@ pub struct Shared {
     person: Mutex<Option<(f32, f32)>>,
     facing: Mutex<f32>,
     nod: AtomicBool,
+    pub(super) pokes: Mutex<Pokes>,
+    pub(super) asks_something: AtomicBool,
     announced: Mutex<Vec<Job>>,
 }
 
@@ -95,6 +100,8 @@ impl Shared {
             person: Mutex::default(),
             facing: Mutex::default(),
             nod: AtomicBool::new(false),
+            pokes: Mutex::default(),
+            asks_something: AtomicBool::new(true),
             announced: Mutex::default(),
         };
         shared.announce_untold();
@@ -103,6 +110,11 @@ impl Shared {
 
     fn announce_untold(&self) {
         self.bots.untold().iter().for_each(|job| self.announce(job));
+    }
+
+    #[cfg(test)]
+    pub fn expects_nothing(&self) {
+        self.asks_something.store(false, Ordering::Relaxed);
     }
 
     pub(super) fn meet(&self, name: Option<&str>) {
@@ -136,6 +148,7 @@ impl Shared {
             view.card.take_if(|card| card.from != Sender::Clank);
             view.photo = None;
         }
+        view.poked = lock(&self.pokes).shown(Instant::now()).filter(|_| shows_a_poke(&view));
         view.loudness = self.meter.get();
         view.sending = sent::sign();
         view.clock = ZonedDateTime::now().strftime(self.clock.get_or_init(Clock::default).style()).to_string();
@@ -177,7 +190,7 @@ impl Shared {
     }
 
     pub(super) fn waved(&self) {
-        if self.phase() == Phase::Idle {
+        if self.phase() == Phase::Idle && !lock(&self.pokes).is_poked(Instant::now()) {
             self.press_talk();
         }
     }
@@ -286,12 +299,17 @@ impl Shared {
         if covered {
             self.clear()
         } else {
-            self.press_talk()
+            self.talk_or_hush()
         }
         free && !covered
     }
 
     pub fn press_talk(&self) {
+        lock(&self.pokes).forget();
+        self.talk_or_hush();
+    }
+
+    fn talk_or_hush(&self) {
         let mut view = lock(&self.view);
         match view.phase {
             Phase::Idle if view.muted => {}
@@ -436,6 +454,15 @@ impl Shared {
         self.announce(&job);
         Ok(true)
     }
+}
+
+pub(super) fn minds_a_poke(view: &View) -> bool {
+    let covered = view.card.is_some() || view.photo.is_some() || view.guilt.is_some() || view.line.is_some();
+    view.rest == Rest::Awake && !view.muted && !covered
+}
+
+fn shows_a_poke(view: &View) -> bool {
+    minds_a_poke(view) && matches!(view.phase, Phase::Idle | Phase::Speaking)
 }
 
 fn was_just_given(job: &Job) -> bool {

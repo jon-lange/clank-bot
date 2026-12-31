@@ -3,6 +3,7 @@ mod company;
 mod eyes;
 mod mind;
 mod phrases;
+mod pokes;
 pub mod power;
 mod senses;
 pub mod shared;
@@ -118,6 +119,10 @@ impl Robot {
                 return Some(event);
             }
             self.own_up();
+            self.note_what_he_asks();
+            if let Some(poke) = self.is_fed_up() {
+                return Some(Event::Complain(poke));
+            }
             let listening = self.wake && !lock(&self.shared.view).muted;
             if !listening {
                 self.ears.rest();
@@ -211,6 +216,9 @@ impl Robot {
         self.shared.stop.store(self.shared.leaving(), Ordering::Relaxed);
         self.shared.called.store(matches!(event, Event::Called), Ordering::Relaxed);
         self.shared.change(|view| (view.guilt, view.trick) = (None, None));
+        if !matches!(event, Event::Talk | Event::Complain(_)) {
+            lock(&self.shared.pokes).forget();
+        }
         let stranger = self.put_private_things_away();
         let rest = lock(&self.shared.view).rest;
         let resting = rest != Rest::Awake;
@@ -236,7 +244,7 @@ impl Robot {
                 self.shared.change(|view| view.rest = rest);
                 Ok(())
             }
-            Event::Back(_) | Event::Morning(_) | Event::Visit(_) if resting => Ok(()),
+            Event::Back(_) | Event::Morning(_) | Event::Visit(_) | Event::Complain(_) if resting => Ok(()),
             event => {
                 self.wake_up();
                 self.act(event)
@@ -276,7 +284,11 @@ impl Robot {
 
     fn act(&mut self, event: Event) -> Result<()> {
         match event {
-            Event::Quit => Ok(()),
+            Event::Quit | Event::Poked => Ok(()),
+            Event::Complain(poke) => {
+                self.complain(poke);
+                Ok(())
+            }
             Event::Welcome => self.welcome(),
             Event::Back(_) | Event::Morning(_) if self.mind.just_met() => Ok(()),
             Event::Talk => {
@@ -347,6 +359,9 @@ impl Robot {
             }
         });
         self.begin(Phase::Listening);
+        if matches!(start, Start::Pressed) && lock(&self.shared.pokes).is_poked(Instant::now()) {
+            return Ok(None);
+        }
         if matches!(start, Start::Pressed | Start::OnlyName) {
             self.chime(true);
         }
@@ -389,6 +404,7 @@ impl Robot {
             return Ok(None);
         }
         self.mind.talked = Some(Instant::now());
+        lock(&self.shared.pokes).forget();
         self.shared.present(|view| {
             view.caption = format!("You: {said}");
             (view.card, view.photo) = (None, None);
@@ -429,6 +445,7 @@ impl Robot {
     }
 
     fn begin(&mut self, phase: Phase) {
+        self.note_what_he_asks();
         self.brain.take_on(self.shared.begin(phase));
     }
 
@@ -468,6 +485,8 @@ mod guilt_tests;
 mod keep_tests;
 #[cfg(test)]
 mod palm_tests;
+#[cfg(test)]
+mod poke_tests;
 #[cfg(test)]
 mod power_tests;
 #[cfg(test)]

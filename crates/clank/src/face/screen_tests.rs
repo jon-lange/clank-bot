@@ -1,7 +1,7 @@
 use super::*;
 use crate::faults::Step;
 use crate::sent::Sending;
-use crate::state::{Company, Mood};
+use crate::state::{Company, Mood, Poke};
 use std::sync::Arc;
 use tiny_skia::Pixmap;
 
@@ -245,6 +245,20 @@ fn he_looks_guilty_only_while_nothing_else_is_going_on() {
     states.push(("muted".into(), View { muted: true, ..View::default() }));
     let changed: Vec<_> = states.iter().filter(|(_, view)| changes(view)).map(|(name, _)| name).collect();
     assert!(states.len() > 40 && changed.is_empty(), "guilt shows over: {changed:?}");
+}
+
+#[test]
+fn every_step_of_his_anger_has_its_own_face_that_no_words_touch() {
+    let steps = [Poke::Look, Poke::Annoyed, Poke::Mad, Poke::Forgiven];
+    let mut seen = vec![eyes_only(&View::default())];
+    for poke in steps {
+        let view = View { poked: Some(poke), ..View::default() };
+        let face = eyes_only(&view);
+        assert!(!seen.contains(&face), "{poke:?} looks like another step");
+        seen.push(face);
+        let speaks = View { phase: Phase::Speaking, loudness: 1.0, caption: "endless words ".repeat(30), ..view };
+        assert!(!touches_his_eyes(&speaks), "{poke:?} touches the words");
+    }
 }
 
 #[test]
