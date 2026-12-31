@@ -60,6 +60,10 @@ fn quiet_needed(said: Option<&str>) -> f32 {
     }
 }
 
+fn goes_on_after_the_name(called: bool, said: Option<&str>, name: &str) -> bool {
+    called && said.is_some_and(|said| without_name(said, name).is_empty())
+}
+
 struct Endpoint {
     patience: f32,
     time: f32,
@@ -245,6 +249,7 @@ impl Ears for Listener {
         self.said = None;
         self.load()?;
         let (Some(model), name) = (&self.model, &self.name) else { return Ok(Vec::new()) };
+        let called = self.open.is_some();
         let (microphone, mut sound) = match self.open.take() {
             Some(open) => open,
             None => (self.room.open()?, Vec::new()),
@@ -252,7 +257,7 @@ impl Ears for Listener {
         let rate = microphone.rate;
         let tick = (rate as f32 * TICK) as usize;
         let (mut judged, mut end, mut detector) = (0, Endpoint::new(patience), model.detector());
-        self.said = std::thread::scope(|scope| -> Result<Option<String>> {
+        let said = std::thread::scope(|scope| -> Result<Option<String>> {
             let mut guess = Guess::default();
             while !stop.load(Ordering::Relaxed) {
                 sound.extend(microphone.next()?);
@@ -282,9 +287,13 @@ impl Ears for Listener {
                 }
             }
             meter.heard_all();
-            drop(microphone);
             Ok(guess.last())
         })?;
+        if goes_on_after_the_name(called && !stop.load(Ordering::Relaxed), said.as_deref(), name) {
+            let last = sound.len().saturating_sub((rate as f32 * MAY_TALK_AGAIN) as usize);
+            self.open = Some((microphone, sound[last..].to_vec()));
+        }
+        self.said = said;
         println!("quiet for {:.1}s, loudest voice {:.4}", end.quiet, end.loudest);
         Ok(if end.heard() { shrink(&sound, rate, RATE) } else { Vec::new() })
     }
@@ -338,6 +347,14 @@ mod tests {
     fn an_early_guess_without_words_is_not_the_answer() {
         let last = |said: &str| Guess { said: Some(said.into()), ..Guess::default() }.last();
         assert_eq!([last("Stop."), last("")], [Some("Stop.".into()), None]);
+    }
+
+    #[test]
+    fn after_only_his_name_the_microphone_stays_open_for_the_order() {
+        let goes_on = |called, said| goes_on_after_the_name(called, said, "Clank");
+        assert!(goes_on(true, Some("Hey Clank.")) && goes_on(true, Some("Hey Clank!")));
+        assert!(!goes_on(false, Some("Hey Clank.")), "a talk that a touch began closes the microphone each time");
+        assert!(!goes_on(true, Some("Hey Clank, remember that I like coffee.")) && !goes_on(true, None));
     }
 
     #[test]
