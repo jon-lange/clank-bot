@@ -16,7 +16,7 @@ You type nothing difficult. You copy each gray box below and paste it into a win
 
 Press the Windows key, type `powershell` and press **Enter**. A window opens with a line that ends in `>`. That is where you
 paste. Copy a box, click in the window, press **Ctrl+V**, then **Enter**. When the line with `>` comes back, that step is
-done.
+done. If Windows warns that you are pasting several lines, choose **Paste anyway**.
 
 Don't choose "Run as administrator".
 
@@ -144,6 +144,7 @@ To get his newest version first, paste `git pull` between those two lines.
 | `winget` is not recognized | Update **App Installer** in the Microsoft Store, then open PowerShell again |
 | `git` or `cargo` is not recognized | Close PowerShell and open it again. Still there? Do step 2 again |
 | `link.exe` is not found | The C++ build tools are missing. Paste their line from step 2 again |
+| "An Application Control policy has blocked this file" | Smart App Control in Windows 11 stops programs that were built on your own PC. Switching it off makes the PC less safe, and on some PCs it can't be switched on again without reinstalling Windows. We don't advise that for Clank. Use another computer |
 | `could not find Cargo.toml` | You are in another folder. Paste `cd $HOME\clank-bot` first |
 | "Line 12 of .env isn't a setting Clank knows" | Paste `notepad .env` and go to that line. Write it as `NAME=value`, as in `.env.example` |
 | "a letter that isn't UTF-8 text" | In Notepad choose **File**, **Save as**, set **Encoding** to **UTF-8** and save over the old file |
