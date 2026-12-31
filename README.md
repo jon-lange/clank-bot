@@ -50,6 +50,11 @@ thumbs up means yes. Ask what's on your desk and he takes a look, or ask for a t
 
 <p align="center"><img src="hardware/pictures/demo-talk.gif" width="480" alt="Clank is telling a story about a stapler. A palm goes up, and he stops in the middle of a sentence"></p>
 
+Changed your mind? Hold up your palm while he is still thinking, and he drops the question and says nothing about it.
+[All his gestures](docs/using.md#with-your-hands)
+
+<p align="center"><img src="hardware/pictures/demo-changed-my-mind.gif" width="480" alt="Someone asks: Should I text my ex? Clank is still thinking when a palm goes up. He drops the question and goes quiet."></p>
+
 ## He knows who you are
 
 Say "remember my face, I'm Sam" and from then on he greets you by name. In the morning you get the weather with it. What you
@@ -57,6 +62,13 @@ tell him stays, and strangers learn nothing about you. He keeps numbers that des
 [How that works](docs/privacy.md)
 
 <p align="center"><img src="hardware/pictures/demo-knows-you.gif" width="480" alt="Sam sits down. Clank turns, smiles and says: Sam. You’re up. I’ve been ready for hours. It’s 12 degrees with rain. Take an umbrella."></p>
+
+## He shows what he sends
+
+His screen names each thing of yours as he sends it, such as **Words to Grok** or **Photo to Grok**. Ask "what have you sent
+today?" or run `clank sent` for the list, which never holds what was in it. [See it yourself](docs/privacy.md#see-it-yourself)
+
+<p align="center"><img src="hardware/pictures/demo-sent.gif" width="480" alt="Someone asks: Is cereal a soup? While Clank thinks, the bottom of his screen says Words to Grok. Only if you hate soup, he answers. Then someone asks what he has sent today. Over the internet today: words to Grok once, voice text to xAI once."></p>
 
 ## He puts your Grok Bots to work
 
@@ -123,6 +135,13 @@ His personality is [one text file](docs/personality.md). Turn his humor up to 10
 tutor who never just gives the answer.
 
 <p align="center"><img src="hardware/pictures/demo-milo.gif" width="480" alt="Someone asks Milo what seven times eight is, and he asks a smaller question back: What is seven times seven? Then add one more seven."></p>
+
+## He feels guilty when something breaks
+
+When a part of him fails, his screen says which one, such as **Hearing failed**. He turns his eyes and his head away, peeks
+back at you, and gets over it after a few seconds. [What he does on his own](docs/using.md#when-nobody-is-talking)
+
+<p align="center"><img src="hardware/pictures/demo-guilty.gif" width="480" alt="Someone asks: Are you even listening? Something went wrong, says Clank. Please try again. His screen says Hearing failed. He turns his guilty eyes and his head away, peeks back once, and then turns back."></p>
 
 ## He plays when you're away
 
@@ -226,6 +245,9 @@ You don't need to have built one. Write a character or a skill, design a body, o
 it grew from, are why this robot exists. Clank's design and software are his own.
 
 The idea to let him use gadgets and chat with other Clanks came from Andrew Coon ([@BotsDreamToo](https://x.com/BotsDreamToo)).
+
+More ideas came from X: dropping a question with a palm from [@Echo1111bBi](https://x.com/Echo1111bBi), showing what leaves
+from [@zjeep02](https://x.com/zjeep02), and the head that turns away from [@dannyow](https://x.com/dannyow).
 
 ## Support Clank
 
