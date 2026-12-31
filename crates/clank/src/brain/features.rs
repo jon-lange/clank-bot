@@ -1,6 +1,7 @@
 use super::{Brain, Reply, excuse};
 use crate::bots::coding::{BUSY, READ_BACK_FIRST};
 use crate::brain::harm::is_about_medicine;
+use crate::brain::keeping::only_says;
 use crate::brain::memory::Turn;
 use crate::brain::promises::NOTHING_FORGOTTEN;
 use crate::brain::topics::{POLITE, asks_to_forget, asks_to_remember, has_a_word, is_question, names, simple};
@@ -47,20 +48,7 @@ fn sayable(words: &str) -> String {
 fn agrees_outright(said: &str) -> bool {
     let yes = ["yes", "yeah", "yep", "yup", "go ahead", "do it", "send it"];
     let polite = ["please", "thats right", "that is right", "okay", "ok", "sure", "now", "and", "thanks", "thank you"];
-    let kept = simple(said);
-    let words: Vec<_> = kept.split_whitespace().collect();
-    let (mut rest, mut agreed) = (words.join(" "), false);
-    while !rest.is_empty() {
-        let after = |phrase: &&str| {
-            let after = rest.strip_prefix(*phrase)?;
-            (after.is_empty() || after.starts_with(' ')).then(|| after.trim_start().to_owned())
-        };
-        let agreeing = yes.iter().find_map(after);
-        agreed |= agreeing.is_some();
-        let Some(after) = agreeing.or_else(|| polite.iter().find_map(after)) else { return false };
-        rest = after;
-    }
-    agreed && !said.contains('?')
+    only_says(said, &yes, &polite) && !said.contains('?')
 }
 
 fn brings_up_a_feature(said: &str, in_a_skill: bool) -> bool {

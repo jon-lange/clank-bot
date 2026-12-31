@@ -44,44 +44,68 @@ impl Turn {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Written {
+    Words(String),
+    Whole { text: String, who: Option<String>, day: Option<String> },
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "Written")]
+pub struct Note {
+    pub text: String,
+    pub who: Option<String>,
+    pub day: Option<String>,
+}
+
+impl From<Written> for Note {
+    fn from(written: Written) -> Self {
+        match written {
+            Written::Words(text) => Self { text, who: None, day: None },
+            Written::Whole { text, who, day } => Self { text, who, day },
+        }
+    }
+}
+
+impl Note {
+    fn is_replaced_by(&self, fact: &str, who: Option<&str>) -> bool {
+        is_same(&self.text, fact) && (self.who.is_none() || self.who.as_deref() == who)
+    }
+}
+
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
-    facts: Vec<String>,
+    facts: Vec<Note>,
     turns: Vec<Turn>,
     used: Vec<String>,
 }
 
 impl Saved {
-    fn drop_notes(&mut self, dropped: &[String]) {
-        self.facts.retain(|fact| !dropped.contains(fact));
+    fn drop_notes(&mut self, dropped: &[String], who: Option<&str>) {
+        for text in dropped {
+            let is_theirs = |note: &Note| note.text == *text && note.who.as_deref() == who;
+            let has_their_own = self.facts.iter().any(is_theirs);
+            self.facts.retain(|note| note.text != *text || has_their_own && !is_theirs(note));
+        }
         self.used.retain(|note| !dropped.contains(note));
         let quotes_one = |pair: &&[Turn]| dropped.iter().any(|note| is_quoted_in(note, pair));
         self.turns = self.turns.chunks(2).filter(|pair| !quotes_one(pair)).flatten().cloned().collect();
     }
 
     fn note_use(&mut self, talk: &str) {
-        let notes: Vec<_> = self.facts.iter().map(|note| telling_words(note)).collect();
+        let notes: Vec<_> = self.facts.iter().map(|note| telling_words(&note.text)).collect();
         let mut used: BTreeSet<_> = speaking_of(&telling_words(talk), &notes).collect();
         while let Some(at) = used.pop_first() {
             used.extend(speaking_of(&notes[at], &notes).filter(|later| *later > at));
-            self.is_used(self.facts[at].clone());
+            self.is_used(self.facts[at].text.clone());
         }
     }
 
     fn is_used(&mut self, note: String) {
         self.used.retain(|known| *known != note);
         self.used.push(note);
-    }
-
-    fn make_room(&mut self) {
-        while self.facts.len() > MOST_FACTS {
-            let last_use = |at: &usize| self.used.iter().position(|note| *note == self.facts[*at]);
-            let Some(idle) = (0..self.facts.len()).min_by_key(last_use) else { return };
-            self.facts.remove(idle);
-        }
-        let facts = &self.facts;
-        self.used.retain(|note| facts.contains(note));
     }
 }
 
@@ -95,8 +119,40 @@ impl Memory {
         Ok(Self { saved: store::load(&path)?, path })
     }
 
-    pub fn facts(&self) -> &[String] {
+    pub fn notes(&self) -> &[Note] {
         &self.saved.facts
+    }
+
+    pub fn facts(&self) -> Vec<String> {
+        let mut texts: Vec<String> = Vec::new();
+        for note in self.notes() {
+            if !texts.contains(&note.text) {
+                texts.push(note.text.clone());
+            }
+        }
+        texts
+    }
+
+    pub fn has_just_noted(&self, fact: &str, who: Option<&str>) -> bool {
+        let newest = self.notes().iter().rev().find(|note| note.who.as_deref() == who);
+        newest.is_some_and(|note| is_same(&note.text, fact))
+    }
+
+    pub fn someone_elses(&self, text: &str, who: Option<&str>) -> Option<&str> {
+        let mut owners = self.notes().iter().filter(|note| note.text == text).map(|note| note.who.as_deref());
+        if owners.clone().any(|owner| owner.is_none() || owner == who) { None } else { owners.next()? }
+    }
+
+    pub fn in_the_way_of(&self, facts: &[String], who: Option<&str>, gone: &[String]) -> Vec<String> {
+        let takes_a_place = |fact: &&String| !self.notes().iter().any(|note| note.is_replaced_by(fact, who));
+        let stays = |note: &&Note| !gone.contains(&note.text);
+        let kept = self.notes().iter().filter(stays).count();
+        let over = (kept + facts.iter().filter(takes_a_place).count()).saturating_sub(MOST_FACTS);
+        let mut idle = self.facts();
+        idle.retain(|text| !gone.contains(text) && !facts.iter().any(|fact| is_same(fact, text)));
+        idle.sort_by_key(|text| self.saved.used.iter().position(|used| used == text));
+        idle.truncate(over);
+        idle
     }
 
     pub fn turns(&self) -> &[Turn] {
@@ -119,7 +175,7 @@ impl Memory {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
     ) -> Result<()> {
-        self.keep_and_drop(turns, facts, &[])
+        self.keep_and_drop(turns, facts, &[], None)
     }
 
     pub fn keep_and_drop(
@@ -127,27 +183,30 @@ impl Memory {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
         dropped: &[String],
+        who: Option<&str>,
     ) -> Result<()> {
+        let day = jiff::ZonedDateTime::now().date().to_string();
         store::update(&self.path, &mut self.saved, |saved| {
             let turns: Vec<_> = turns.into_iter().collect();
             let talk: Vec<_> = turns.iter().map(|turn| crate::speech::plain(&turn.content)).collect();
             saved.turns.extend(turns);
-            saved.drop_notes(dropped);
+            saved.drop_notes(dropped, who);
             saved.note_use(&talk.join(" "));
             for fact in facts {
-                saved.facts.retain(|known| !is_same(known, &fact));
-                saved.facts.push(fact.clone());
-                saved.is_used(fact);
+                saved.facts.retain(|note| !note.is_replaced_by(&fact, who));
+                saved.is_used(fact.clone());
+                saved.facts.push(Note { text: fact, who: who.map(str::to_owned), day: Some(day.clone()) });
             }
             trim(&mut saved.turns, MOST_TURNS);
-            saved.make_room();
+            let Saved { facts, used, .. } = saved;
+            used.retain(|text| facts.iter().any(|note| note.text == *text));
         })
     }
 }
 
-type Words = HashSet<String>;
+pub type Words = HashSet<String>;
 
-fn telling_words(text: &str) -> Words {
+pub fn telling_words(text: &str) -> Words {
     let text = text.to_lowercase();
     let words = text.split(|letter: char| !letter.is_alphanumeric());
     let words = words.filter(|word| !word.is_empty() && !SAYS_LITTLE.contains(word));

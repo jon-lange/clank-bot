@@ -18,6 +18,10 @@ impl Owners {
         new
     }
 
+    pub fn here(&self) -> Option<String> {
+        lock(&self.here).clone()
+    }
+
     pub fn trust(&self) {
         self.trusted.store(true, Ordering::Relaxed);
     }

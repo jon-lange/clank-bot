@@ -9,7 +9,7 @@ fn he_asks_before_he_remembers_something_nobody_told_him_to_keep() {
     let raw = "[happy] A fine choice. [remember: is a vegetarian]";
     let (mut clank, calls) = brain(&folder, &[raw, raw, "[happy] Fine.", raw, raw]);
     let reply = clank.answer("just so you know, I'm a vegetarian", no_photo).unwrap();
-    assert_eq!(reply.text, "A fine choice. Want me to remember that?");
+    assert_eq!(reply.text, "A fine choice. Want me to remember this: \"is a vegetarian\"?");
     assert!(clank.memory.facts().is_empty() && !clank.memory.turns()[1].content.contains("[remember"));
     assert_eq!(clank.answer("Yes, please.", no_photo).unwrap().text, "Good. I'll remember that.");
     assert_eq!(clank.memory.facts(), ["is a vegetarian"]);
@@ -38,7 +38,7 @@ fn a_correction_is_kept_and_counts_however_it_is_worded() {
             clank.memory.keep([], [old.to_owned()]).unwrap();
             for fact in [new, old] {
                 let reply = clank.answer(said, no_photo).unwrap();
-                assert_eq!(reply.text.contains("Want me to remember that?"), asks, "{fact}");
+                assert_eq!(reply.text.contains("Want me to remember this:"), asks, "{fact}");
                 if asks {
                     clank.answer("Yes.", no_photo).unwrap();
                 }
@@ -60,7 +60,9 @@ fn what_he_is_told_to_remember_again_outlives_older_notes() {
     clank.memory.keep([], std::iter::once("Sam is allergic to nuts".to_owned()).chain(others)).unwrap();
     clank.answer("remember that Sam is allergic to nuts", no_photo).unwrap();
     assert_eq!(clank.memory.facts().len(), 100, "a note was kept twice");
-    clank.answer("remember that Kim likes tea", no_photo).unwrap();
+    let told = clank.answer("remember that Kim likes tea", no_photo).unwrap().text;
+    assert!(told.contains("\"likes the number 1\"") && told.ends_with('?'), "a note went without a word: {told}");
+    clank.answer("Yes.", no_photo).unwrap();
     let notes = clank.memory.facts();
     assert_eq!(notes[98..], ["sam is allergic to nuts.", "Kim likes tea"]);
     clank.answer("hello", no_photo).unwrap();
@@ -167,7 +169,7 @@ fn a_fact_he_was_only_told_in_passing_is_offered_too() {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, _) = brain(&folder, &["[happy] More salad for you. [maybe: is a vegetarian]"]);
     let reply = clank.answer("I'm a vegetarian", no_photo).unwrap();
-    assert_eq!(reply.text, "More salad for you. Want me to remember that?");
+    assert_eq!(reply.text, "More salad for you. Want me to remember this: \"is a vegetarian\"?");
     clank.answer("Yes.", no_photo).unwrap();
     assert_eq!(clank.memory.facts(), ["is a vegetarian"]);
 }

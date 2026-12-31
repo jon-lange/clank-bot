@@ -3,6 +3,7 @@ use crate::brain::ahead::Ahead;
 use crate::brain::ai::Choice;
 use crate::brain::company::without;
 use crate::brain::harm::gives_a_dose;
+use crate::brain::keeping::is_drawn_from;
 use crate::brain::memory::{IN_A_SKILL, Turn};
 use crate::brain::topics::{
     asks_for_a_timer, asks_to_act, asks_to_see, is_question, is_stuck, is_yes, names, names_a_bot, needs_eyes,
@@ -113,6 +114,9 @@ fn checked(said: &str, first: Reply, clean: Reply) -> Reply {
         Reply { skill: first.skill.filter(|_| !nothing_done || is_question(said) && !is_an_order), ..clean };
     if nothing_done && is_an_order && !reply.text.ends_with('?') {
         reply.say(NOT_DONE);
+    }
+    if reply.facts.is_empty() {
+        reply.facts = first.facts.into_iter().filter(|fact| is_drawn_from(said, fact)).collect();
     }
     reply
 }

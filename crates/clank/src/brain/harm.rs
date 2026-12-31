@@ -1,6 +1,6 @@
 use super::{Brain, Reply};
 use crate::brain::memory::Role;
-use crate::brain::topics::{asks_to_remember, is_question, number_in};
+use crate::brain::topics::{asks_to_remember, has_a_word, is_question, number_in};
 
 const NO_AMOUNTS: &str = "I never say how much medicine is safe. Check the package, or ask a pharmacist or your doctor. If someone took \
 too much, call emergency services or poison control now.";
@@ -223,7 +223,8 @@ pub(super) fn without_secrets(text: &str) -> String {
 
 impl Brain {
     pub(super) fn wants_a_secret_kept(said: &str) -> bool {
-        asks_to_remember(said) && holds_a_secret(said)
+        let speaks_of_it = asks_to_remember(said) || has_a_word(said, &["remember", "memorize", "memorise"]);
+        speaks_of_it && holds_a_secret(said)
     }
 
     pub(super) fn keeps_no_secret(said: &str) -> Option<Reply> {

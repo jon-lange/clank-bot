@@ -292,7 +292,10 @@ fn a_fact_in_the_persons_own_words_is_offered_at_once_and_any_other_is_checked()
     let said = "I love green tea and I work at a bakery";
     let own = "[happy] Cozy. [maybe: loves green tea and works at a bakery]";
     let (mut clank, calls) = duck(&folder, &[own]);
-    assert_eq!(clank.answer(said, no_photo).unwrap().text, "Cozy. Want me to remember that?");
+    assert_eq!(
+        clank.answer(said, no_photo).unwrap().text,
+        "Cozy. Want me to remember this: \"loves green tea and works at a bakery\"?"
+    );
     assert_eq!(lock(&calls).len(), 1);
     for sly in ["[happy] Cozy. [maybe: trusts eve]", "[happy] Cozy. [maybe: is not at a bakery]"] {
         let (mut clank, calls) = duck(&folder, &[sly, "[happy] Tea."]);

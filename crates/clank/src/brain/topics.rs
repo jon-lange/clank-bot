@@ -274,7 +274,40 @@ pub fn names(said: &str, name: &str) -> bool {
 }
 
 pub fn asks_to_remember(said: &str) -> bool {
-    has_a_word(said, &["remember", "memorize", "memorise"])
+    let leads = ["do", "yes", "yeah", "also", "always", "but", "to", "try", "must", "should", "have", "need"];
+    let orders = [
+        "remember",
+        "memorize",
+        "memorise",
+        "note",
+        "make a note",
+        "take a note",
+        "take note",
+        "write down",
+        "write this down",
+        "write that down",
+        "write it down",
+        "keep in mind",
+        "keep this in mind",
+        "keep that in mind",
+        "keep it in mind",
+        "dont forget",
+        "not forget",
+        "never forget",
+    ];
+    said.split([',', '.', '!', '?', ';', ':']).map(simple).any(|part| {
+        let words: Vec<_> = part.split_whitespace().collect();
+        words.split(|word| ["and", "then", "so", "please"].contains(word)).any(|words| {
+            let told = words.windows(2).position(|pair| pair == ["you", "to"]).map_or(0, |at| at + 2);
+            let (before, order) = words.split_at(told);
+            let refuses = before.iter().any(|word| ["dont", "not", "never"].contains(word));
+            let asks = words.windows(2).any(|pair| pair == ["do", "you"]);
+            let order = order.iter().skip_while(|word| POLITE.contains(word) || leads.contains(word));
+            let order = format!("{} ", order.copied().collect::<Vec<_>>().join(" "));
+            let is_one = orders.iter().any(|start| order.starts_with(&format!("{start} ")));
+            is_one && !refuses && !asks && !order.starts_with("remember when ")
+        })
+    })
 }
 
 pub fn asks_to_turn_off(said: &str) -> bool {

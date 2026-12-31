@@ -1,7 +1,8 @@
 use super::{Brain, Reply, TURNS_SENT, excuse};
 use crate::brain::company::without;
 use crate::brain::harm::{holds_a_secret, without_secrets};
-use crate::brain::memory::{Role, Turn, trim, without_refrains};
+use crate::brain::keeping::promises_to_remember;
+use crate::brain::memory::{Note, Role, Turn, trim, without_refrains};
 use crate::brain::notes::{ASKED_TO_FORGET, IT_IS_GONE};
 use crate::brain::topics::{POLITE, asks_to_forget, asks_to_remember, simple};
 use crate::faults::Step;
@@ -50,8 +51,15 @@ fn asks_what_was_sent(said: &str) -> bool {
     rest.is_some_and(|rest| rest.split_whitespace().all(|word| more.contains(&word)))
 }
 
-const NOTES: &str =
-    "\n\nWhat you remember about this person, newest last. If two notes disagree, only the later one is true:";
+const NOTES: &str = "\n\nWhat you remember, newest last. After each note is whose face you saw when it was said, and the day. A note is about that person, unless it \
+says otherwise, and never about anyone else in front of you. Without a name, you don't know who said it. If two notes from the same person, or two without a \
+name, disagree, only the later one is true:";
+
+fn told(note: &Note) -> String {
+    let from: Vec<_> = [&note.who, &note.day].into_iter().flatten().cloned().collect();
+    let from = if from.is_empty() { String::new() } else { format!(" ({})", from.join(", ")) };
+    format!("\n- {}{from}", quoted(&note.text))
+}
 
 impl Brain {
     pub(super) fn wants_to_know_what_was_sent(said: &str) -> bool {
@@ -93,8 +101,7 @@ impl Brain {
         if self.with_stranger {
             return STRANGER_NOTE.into();
         }
-        let facts = self.memory.facts().iter().filter(|fact| !holds_a_secret(fact));
-        let facts: String = facts.map(|fact| format!("\n- {}", quoted(fact))).collect();
+        let facts: String = self.memory.notes().iter().filter(|note| !holds_a_secret(&note.text)).map(told).collect();
         let known = if facts.is_empty() { facts } else { format!("{NOTES}{facts}") };
         let timers = self.timers.report(now);
         let timers = if timers.is_empty() { timers } else { format!("\n\nTimers and reminders set:{timers}") };
@@ -122,7 +129,8 @@ impl Brain {
             | reply.forgets.take().is_some()
             | (!reply.drops.is_empty() && asks_to_forget(said));
         let keeps = reply.place.take().is_some() | !reply.lookouts.is_empty() | !reply.cancelled.is_empty();
-        let uses = !reply.uses.is_empty() | (!reply.facts.is_empty() && asks_to_remember(said));
+        let uses = !reply.uses.is_empty()
+            | (!reply.facts.is_empty() && (asks_to_remember(said) || promises_to_remember(&reply.text)));
         reply.facts.clear();
         reply.drops.clear();
         reply.lookouts.clear();
@@ -147,7 +155,7 @@ impl Brain {
             trim(&mut self.stranger_talk, TURNS_SENT);
             return Ok(());
         }
-        self.save_and_drop(turns, reply.facts.clone(), &reply.drops)
+        self.save_and_drop(turns, reply.facts.clone(), &reply.drops, reply.told_by.as_deref())
     }
 
     pub fn keep_words(&mut self, said: &str, answer: &str) -> Result<()> {
@@ -159,8 +167,9 @@ impl Brain {
         &mut self,
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
+        who: Option<&str>,
     ) -> Result<()> {
-        self.save_and_drop(turns, facts, &[])
+        self.save_and_drop(turns, facts, &[], who)
     }
 
     fn save_and_drop(
@@ -168,9 +177,10 @@ impl Brain {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
         dropped: &[String],
+        who: Option<&str>,
     ) -> Result<()> {
         self.note_what_was();
-        let saved = self.memory.keep_and_drop(turns, facts, dropped);
+        let saved = self.memory.keep_and_drop(turns, facts, dropped, who);
         self.faults.blame(Step::Memory, saved)?;
         self.faults.works_again(Step::Memory);
         Ok(())

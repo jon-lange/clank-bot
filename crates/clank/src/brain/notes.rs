@@ -1,9 +1,7 @@
 use super::{Brain, Reply};
 use crate::brain::company::without;
-use crate::brain::harm::without_secrets;
 use crate::brain::memory::{is_same, named_in, touched_by, worded_like};
 use crate::brain::topics::{asks_for_all_notes, asks_to_forget, names, negations, wants_a_note_gone};
-use crate::speech::quoted;
 
 const MOST_AT_ONCE: usize = 3;
 const TOO_MANY: &str = "That is a lot to forget at once, so I kept it all. Tell me one thing at a time.";
@@ -19,7 +17,7 @@ pub(super) fn words(text: &str) -> Vec<String> {
 }
 
 impl Reply {
-    fn does_nothing_else(&self) -> bool {
+    pub(super) fn does_nothing_else(&self) -> bool {
         let asks_others = self.job.is_some() || self.answers.is_some() || self.call.is_some() || self.asks.is_some();
         !self.acted() && !asks_others && self.uses.is_empty() && self.friend.is_none() && self.facts.is_empty()
     }
@@ -29,7 +27,7 @@ impl Reply {
         clears || self.watch.is_some() || self.job.is_some() || !self.uses.is_empty()
     }
 
-    fn admit(&mut self, words: &str) {
+    pub(super) fn admit(&mut self, words: &str) {
         if self.does_nothing_else() { self.say_instead(words) } else { self.say(words) }
     }
 
@@ -50,12 +48,12 @@ impl Reply {
 }
 
 impl Brain {
-    fn note_called(&self, wanted: &str) -> Option<&String> {
-        self.memory.facts().iter().find(|note| is_same(note, wanted))
+    fn note_called(&self, wanted: &str) -> Option<String> {
+        self.memory.facts().into_iter().find(|note| is_same(note, wanted))
     }
 
     fn note_like(&self, wanted: &str) -> Option<String> {
-        self.note_called(wanted).or_else(|| worded_like(wanted, self.memory.facts())).cloned()
+        self.note_called(wanted).or_else(|| worded_like(wanted, &self.memory.facts()).cloned())
     }
 
     pub(super) fn drops_one_of(&self, notes: &[String], reply: &Reply) -> bool {
@@ -91,7 +89,7 @@ impl Brain {
         let is_meant = asked && (!wanted.is_empty() || wants_a_note_gone(said) && !reply.clears_something_else());
         if found.is_empty() && is_meant && !wants_all {
             let facts = self.memory.facts();
-            found.extend(named_in(said, facts).or_else(|| touched_by(said, facts)).cloned());
+            found.extend(named_in(said, &facts).or_else(|| touched_by(said, &facts)).cloned());
         }
         if !found.is_empty() && found.len() <= MOST_AT_ONCE {
             reply.drops = found;
@@ -115,20 +113,10 @@ impl Brain {
             wanted.retain(|note| !reply.facts.is_empty() && !reply.facts.iter().any(|fact| is_same(fact, note)));
             return wanted;
         }
-        let named = named_in(said, self.memory.facts()).filter(|note| negations(said) == negations(note));
+        let facts = self.memory.facts();
+        let named = named_in(said, &facts).filter(|note| negations(said) == negations(note));
         let (named, unsure) = wanted.into_iter().partition(|note| Some(note) == named);
         reply.forget_notes(named);
         unsure
-    }
-
-    pub(super) fn read_back(said: &str, has_news: bool, unsure: &[String], reply: &mut Reply) {
-        let notes: Vec<_> = unsure.iter().map(|note| quoted(&without_secrets(note))).collect();
-        let notes = notes.join(" and ");
-        let question = match (has_news, unsure.is_empty()) {
-            (true, true) => "Want me to remember that?".into(),
-            (true, false) => format!("Want me to remember that, and forget {notes}?"),
-            (false, _) => format!("Shall I forget this: {notes}?"),
-        };
-        if asks_to_forget(said) && !unsure.is_empty() { reply.admit(&question) } else { reply.say(&question) }
     }
 }

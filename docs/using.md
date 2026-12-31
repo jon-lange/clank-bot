@@ -17,7 +17,8 @@ After that, say "Hey Clank" and carry on. He listens a few seconds more after ea
 | "I live in Portland, Oregon." | From then on the weather is on his screen, next to the time |
 | "How many of these pills can I take?" | He gives no amounts of medicine. He points you to the package, a pharmacist or a doctor, and to emergency services or poison control if someone took too much |
 | "Forget that I like tea." | He deletes that note, and the recent talk that quotes it. If he isn't sure which note you mean, he reads it back and waits for a yes that you say: a nod doesn't count. If he finds none that fits, he says that he deleted nothing. "Forget everything" is about notes too, and they go a few at a time |
-| "Remember I live in Denver now." | He keeps the new note, and asks whether to forget the old one. The newer note counts either way. He keeps 100 notes. When they are full, the ones that haven't come up for the longest time go first |
+| "Remember that I like tea." | He keeps it at once. "Note down", "keep in mind" and "don't forget that" work too. If you only mention a lasting fact about yourself, he may read back what he would keep and ask first. Any ordinary yes will do, such as "of course" or "go ahead". If you talk about something else first, he asks once more, then lets it go |
+| "Remember I live in Denver now." | He keeps the new note, and asks whether to forget the old one. The newer note counts either way. He keeps 100 notes. When they are full, he reads you the one that hasn't come up for the longest time and asks whether it may go. Without your yes he keeps the old one, not the new one |
 | "Remember my password." | He keeps no passwords, PINs or codes |
 | "Will it rain tomorrow?" | He knows today and tomorrow where you live, and today anywhere else |
 | "Switch to Claude." | Or to Grok or ChatGPT. He stays himself, with the same voice and memories |

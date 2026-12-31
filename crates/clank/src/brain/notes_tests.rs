@@ -37,7 +37,10 @@ fn an_offered_note_drops_the_old_one_only_after_a_yes() {
     for (answer, kept) in [("yes", "Sam lives in Denver"), ("no", "Sam lives in Chicago")] {
         let (_folder, mut clank, _) = with_notes(&[raw, "[neutral] Fine."], &["Sam lives in Chicago"]);
         let offered = clank.answer("I moved to Denver", no_photo).unwrap();
-        assert_eq!(offered.text, "Fancy. Want me to remember that, and forget \"Sam lives in Chicago\"?");
+        assert_eq!(
+            offered.text,
+            "Fancy. Want me to remember this: \"Sam lives in Denver\", and forget \"Sam lives in Chicago\"?"
+        );
         assert_eq!(clank.memory.facts(), ["Sam lives in Chicago"]);
         clank.answer(answer, no_photo).unwrap();
         assert_eq!(clank.memory.facts(), [kept]);
@@ -356,7 +359,8 @@ fn one_yes_covers_only_what_he_read_back() {
     let raw = "[neutral] Gone. [drop: likes tea] [drop: lives at 12 Main Street] [maybe: has a new job]";
     let (_folder, mut clank, _) = with_notes(&[raw], &["likes tea", "lives at 12 Main Street"]);
     let reply = clank.answer("Forget tea and my address, I have a new job", no_photo).unwrap();
-    let asked = "Want me to remember that, and forget \"likes tea\" and \"lives at 12 Main Street\"?";
+    let asked =
+        "Want me to remember this: \"has a new job\", and forget \"likes tea\" and \"lives at 12 Main Street\"?";
     assert_eq!(reply.text, asked);
     assert_eq!(clank.memory.facts(), ["likes tea", "lives at 12 Main Street"]);
     clank.answer("yes", no_photo).unwrap();
@@ -417,49 +421,54 @@ fn forgetting_a_face_leaves_the_notes_about_that_person() {
     assert_eq!(clank.memory.facts(), ["Sam likes tea", "Sam"]);
 }
 
+const GIN: &str = "[happy] Noted. [remember: the gin is upstairs]";
+
+fn gives_up(clank: &mut Brain, note: &str) {
+    let told = clank.answer("Remember that the gin is upstairs", no_photo).unwrap().text;
+    assert!(told.contains(&format!("\"{note}\"")) && told.ends_with('?'), "he should offer {note}, but said: {told}");
+}
+
+fn speak_of_all(clank: &mut Brain) {
+    let numbers = (0..98).map(|number| number.to_string()).collect::<Vec<_>>();
+    clank.answer(&numbers.join(", "), no_photo).unwrap();
+}
+
 #[test]
 fn a_note_in_use_stays_and_an_unused_one_goes_first() {
-    let (_folder, mut clank, _) = with_notes(&["[neutral] Nuts."], &["Sam is allergic to peanuts", "has a kite"]);
+    let (_folder, mut clank, _) = with_notes(&["[neutral] Nuts.", GIN], &["Sam is allergic to peanuts", "has a kite"]);
     clank.memory.keep([], trivia(0..98)).unwrap();
     clank.answer("which snack am I allergic to?", no_photo).unwrap();
     assert_eq!(clank.memory.facts()[..2], ["Sam is allergic to peanuts", "has a kite"], "use changed the order");
-    clank.memory.keep([], ["Sam likes tea".to_owned()]).unwrap();
-    let facts = clank.memory.facts();
-    assert_eq!(
-        (facts.len(), facts[0].as_str(), facts[1].as_str()),
-        (100, "Sam is allergic to peanuts", "Trivia number 0")
-    );
+    gives_up(&mut clank, "has a kite");
 }
 
 #[test]
 fn an_old_note_that_is_mentioned_never_outlives_its_correction() {
     let (old, new) = ("Sam is allergic to nuts", "Sam has outgrown the nut allergy");
-    let (_folder, mut clank, _) = with_notes(&["[neutral] No longer."], &[old, new]);
+    let (_folder, mut clank, _) = with_notes(&["[neutral] No longer.", "[neutral] Hm.", GIN], &[old, new]);
     clank.memory.keep([], trivia(0..98)).unwrap();
     clank.answer("am I allergic to something?", no_photo).unwrap();
-    assert_eq!(clank.memory.facts()[..2], [old, new]);
-    clank.memory.keep([], trivia(100..199)).unwrap();
-    assert_eq!((clank.memory.facts().len(), clank.memory.facts()[0].as_str()), (100, new));
+    speak_of_all(&mut clank);
+    gives_up(&mut clank, old);
 }
 
 #[test]
 fn the_last_of_several_corrections_stays_the_longest() {
     let notes = ["Sam lives in Chicago", "Sam lives in Denver", "has moved from Denver to Boston"];
-    let (_folder, mut clank, _) = with_notes(&["[neutral] Windy."], &notes);
+    let (_folder, mut clank, _) = with_notes(&["[neutral] Windy.", "[neutral] Hm.", GIN], &notes);
     clank.memory.keep([], trivia(0..97)).unwrap();
     clank.answer("How is Chicago?", no_photo).unwrap();
-    clank.memory.keep([], trivia(100..198)).unwrap();
-    assert_eq!(clank.memory.facts()[..2], notes[1..]);
+    speak_of_all(&mut clank);
+    gives_up(&mut clank, notes[0]);
 }
 
 #[test]
 fn a_name_that_is_in_most_notes_says_nothing_about_use() {
-    let (_folder, mut clank, _) = with_notes(&["[happy] Hello Sam, how are you?"], &[]);
+    let (_folder, mut clank, _) = with_notes(&["[happy] Hello Sam, how are you?", GIN], &[]);
     clank.memory.keep([], (0..50).map(|number| format!("Sam owns book {number}"))).unwrap();
     clank.memory.keep([], trivia(50..100)).unwrap();
     clank.answer("Hi, it's Sam", no_photo).unwrap();
-    clank.memory.keep([], ["likes tea".to_owned()]).unwrap();
-    assert_eq!(clank.memory.facts()[0], "Sam owns book 1");
+    gives_up(&mut clank, "Sam owns book 0");
 }
 
 #[test]
@@ -467,9 +476,9 @@ fn an_older_memory_file_still_opens() {
     let folder = tempfile::tempdir().unwrap();
     let old = r#"{"facts": ["likes tea", "has a kite"], "turns": [{"role": "user", "content": "hi"}]}"#;
     std::fs::write(folder.path().join("memory.json"), old).unwrap();
-    let (mut clank, _) = brain(&folder, &["[happy] Tea."]);
+    let (mut clank, _) = brain(&folder, &["[happy] Tea.", GIN]);
     assert_eq!((clank.memory.facts().len(), clank.memory.turns().len()), (2, 1));
     clank.answer("tea?", no_photo).unwrap();
-    clank.memory.keep([], trivia(0..99)).unwrap();
-    assert_eq!(clank.memory.facts()[0], "likes tea");
+    clank.memory.keep([], trivia(0..98)).unwrap();
+    gives_up(&mut clank, "has a kite");
 }

@@ -368,8 +368,13 @@ impl Robot {
         match start {
             Start::Called if said.is_empty() => return Ok(Some(Start::OnlyName)),
             Start::Chat if said.is_empty() => return Ok(None),
-            Start::Chat | Start::Called if is_enough(said) => return Ok(None),
-            Start::Chat if is_noise(said) && !self.mind.asked_to_turn_off => return Ok(None),
+            Start::Chat | Start::Called if is_enough(said) => {
+                self.brain.drop_offer();
+                return Ok(None);
+            }
+            Start::Chat if is_noise(said) && !self.mind.asked_to_turn_off && !self.brain.agrees_to_the_offer(said) => {
+                return Ok(None);
+            }
             _ => {}
         }
         if said.is_empty() {
@@ -475,6 +480,8 @@ mod attack_tests;
 mod greeting_tests;
 #[cfg(test)]
 mod guilt_tests;
+#[cfg(test)]
+mod keep_tests;
 #[cfg(test)]
 mod palm_tests;
 #[cfg(test)]
