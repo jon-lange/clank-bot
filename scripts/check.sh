@@ -6,6 +6,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 cargo test --workspace --quiet
 scripts/firmware-build.sh --current
+bodies/stackchan/test.sh
 cd firmware
 cargo fmt --check
 cargo clippy --release --quiet -- -D warnings

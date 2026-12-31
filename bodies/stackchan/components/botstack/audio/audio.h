@@ -3,14 +3,17 @@
 // The robot's ears and voice.
 //
 // Capture: microphone at 24 kHz -> 16 kHz -> ESP-SR AFE (echo cancellation,
-// AGC, voice activity) -> a queue of clean 16 kHz mono PCM.
+// AGC, voice activity) -> a queue of clean 16 kHz mono PCM. The microphone is
+// closed unless set_microphone(true): the chip has no power, nothing is read,
+// and what was still on its way is dropped.
 //
 // The echo canceller's reference is what we play, not the ES7210 loopback
 // channel: that channel carries the speaker about 40 dB under the microphone
 // and the user's voice at a similar level, so the canceller removed the voice
 // too. The played signal, resampled to 16 kHz, goes into a ring indexed by
-// sample count; the capture task finds the echo delay by correlating the
-// microphone's envelope with it and feeds the matching samples. Playback: a queue of 24 kHz mono PCM -> speaker,
+// sample count; the capture task finds the echo delay (echo_delay.h) by
+// correlating the microphone's envelope with it and feeds the matching samples.
+// Every opening moves that delay, so it is measured again. Playback: a queue of 24 kHz mono PCM -> speaker,
 // with silence when it is empty, so the AFE reference stays in step.
 #pragma once
 
@@ -36,8 +39,11 @@ public:
 
     /// Clean microphone PCM (16 kHz mono). Returns the samples read.
     size_t read_mic(int16_t* dst, size_t max_samples, TickType_t wait);
-    /// When off, captured audio is dropped instead of queued.
-    void set_mic_enabled(bool enabled);
+    /// Open or close the microphone. Returns at once; the capture task does it
+    /// within a few milliseconds. microphone_open() tells the truth.
+    void set_microphone(bool wanted);
+    /// The microphone chip has power, or did not confirm that it has none.
+    bool microphone_open() const { return microphone_open_.load(); }
 
     /// Queue speaker PCM (24 kHz mono). Blocks while the queue is full, and
     /// gives up on what is left when stop_playback() is called meanwhile.
@@ -72,7 +78,8 @@ private:
     esp_afe_sr_data_t* afe_data_ = nullptr;
     StreamBufferHandle_t mic_ = nullptr;
     StreamBufferHandle_t speaker_ = nullptr;
-    std::atomic<bool> mic_enabled_{true};
+    std::atomic<bool> microphone_wanted_{false};
+    std::atomic<bool> microphone_open_{false};
     std::atomic<float> speaker_level_{0};
     std::atomic<bool> voice_{false};
 
@@ -90,7 +97,6 @@ private:
     float* played_env_ = nullptr;  // per 10 ms block, by block count
     std::atomic<uint64_t> played_count_{0};
     std::atomic<int> echo_delay_ms_{-1};
-    void estimate_echo_delay(const float* mic_env, uint64_t mic_blocks, int64_t& offset);
 };
 
 }  // namespace audio

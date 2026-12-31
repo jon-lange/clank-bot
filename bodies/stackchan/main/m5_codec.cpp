@@ -15,6 +15,11 @@ const char* TAG = "codec";
 // ES7210 gain in dB on the microphone channel. The StackChan firmware asks for
 // 60, which the driver clamps to the chip's maximum.
 constexpr float kMicGain = 37.5f;
+// ES7210: every microphone, its bias, the analog part, the clocks and the
+// digital part off. The same values as the driver's own es7210_stop, written
+// here too because the driver does it only after a start and hides a failure.
+constexpr uint8_t kMicrophoneOff[][2] = {{0x47, 0xFF}, {0x48, 0xFF}, {0x49, 0xFF}, {0x4A, 0xFF}, {0x4B, 0xFF},
+                                         {0x4C, 0xFF}, {0x40, 0xC0}, {0x01, 0x7F}, {0x06, 0x07}};
 
 }  // namespace
 
@@ -49,7 +54,7 @@ bool M5Codec::init(int volume) {
     in.gpio_cfg = {BSP_I2S_MCLK, BSP_I2S_SCLK, BSP_I2S_LCLK, I2S_GPIO_UNUSED, BSP_I2S_DSIN, {}};
 
     if (i2s_channel_init_std_mode(tx, &out) != ESP_OK || i2s_channel_init_tdm_mode(rx, &in) != ESP_OK ||
-        i2s_channel_enable(tx) != ESP_OK || i2s_channel_enable(rx) != ESP_OK) {
+        i2s_channel_enable(tx) != ESP_OK) {
         ESP_LOGE(TAG, "I2S setup failed");
         return false;
     }
@@ -77,9 +82,10 @@ bool M5Codec::init(int volume) {
     es7210_codec_cfg_t es = {};
     es.ctrl_if = audio_codec_new_i2c_ctrl(&i2c_cfg);
     es.mic_selected = ES7210_SEL_MIC1 | ES7210_SEL_MIC2 | ES7210_SEL_MIC3;
-    esp_codec_dev_cfg_t in_dev = {.dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = es7210_codec_new(&es), .data_if = data_if};
+    microphone_ = es7210_codec_new(&es);
+    esp_codec_dev_cfg_t in_dev = {.dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = microphone_, .data_if = data_if};
     input_ = esp_codec_dev_new(&in_dev);
-    if (output_ == nullptr || input_ == nullptr) {
+    if (output_ == nullptr || microphone_ == nullptr || input_ == nullptr) {
         ESP_LOGE(TAG, "codec devices failed");
         return false;
     }
@@ -88,19 +94,40 @@ bool M5Codec::init(int volume) {
     speaker.bits_per_sample = 16;
     speaker.channel = 1;
     speaker.sample_rate = kCodecRate;
+    if (esp_codec_dev_open(output_, &speaker) != ESP_CODEC_DEV_OK) {
+        ESP_LOGE(TAG, "codec open failed");
+        return false;
+    }
+    set_volume(volume);
+    if (!close_microphone()) {
+        ESP_LOGE(TAG, "the microphone chip did not confirm that it is off");
+        return false;
+    }
+    ESP_LOGI(TAG, "speaker on at %d Hz, microphone off", kCodecRate);
+    return true;
+}
+
+bool M5Codec::open_microphone() {
     esp_codec_dev_sample_info_t mic = {};
     mic.bits_per_sample = 16;
     mic.channel = 2;
     mic.channel_mask = ESP_CODEC_DEV_MAKE_CHANNEL_MASK(0) | ESP_CODEC_DEV_MAKE_CHANNEL_MASK(1);
     mic.sample_rate = kCodecRate;
-    if (esp_codec_dev_open(output_, &speaker) != ESP_CODEC_DEV_OK || esp_codec_dev_open(input_, &mic) != ESP_CODEC_DEV_OK) {
-        ESP_LOGE(TAG, "codec open failed");
+    if (esp_codec_dev_open(input_, &mic) != ESP_CODEC_DEV_OK) {
         return false;
     }
     esp_codec_dev_set_in_channel_gain(input_, ESP_CODEC_DEV_MAKE_CHANNEL_MASK(0), kMicGain);
-    set_volume(volume);
-    ESP_LOGI(TAG, "duplex audio at %d Hz, microphone + speaker reference", kCodecRate);
     return true;
+}
+
+bool M5Codec::close_microphone() {
+    esp_codec_dev_close(input_);
+    // Does something only when the close above could not reach the chip.
+    bool off = microphone_->enable(microphone_, false) == ESP_CODEC_DEV_OK;
+    for (const auto& [reg, value] : kMicrophoneOff) {
+        off = esp_codec_dev_write_reg(input_, reg, value) == ESP_CODEC_DEV_OK && off;
+    }
+    return off;
 }
 
 bool M5Codec::read(int16_t* interleaved, size_t frames) {

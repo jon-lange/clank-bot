@@ -1,6 +1,5 @@
-# Same flash layout as the StackChan firmware: the USB flash puts botstack in
-# ota_1 next to StackChan in ota_0; updates over the air use both slots. NVS
-# and assets are never touched.
+# Same flash layout as the StackChan firmware: the USB flash puts Clank's body
+# in ota_1 next to StackChan in ota_0. NVS and assets are never written by it.
 CONFIG_IDF_TARGET="esp32s3"
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
@@ -12,15 +11,8 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 # itself valid. Keep the app side consistent with it.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 
-# Updates over the air must be signed (docs/firmware.md#updates). Without
-# hardware secure boot the running firmware trusts the key of its own
-# signature block, so the USB flash installs the key with the first signed
-# firmware. The bootloader already on the robot is not changed.
-CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
-CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
-CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
-CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
-CONFIG_SECURE_BOOT_SIGNING_KEY="signing-key.pem"
+# The link trusts the one certificate from the pairing, nothing public.
+# CONFIG_MBEDTLS_CERTIFICATE_BUNDLE is not set
 
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_QUAD=y
@@ -52,7 +44,7 @@ CONFIG_BSP_LCD_DRAW_BUF_HEIGHT=40
 # WebSocket client, which could not create its task otherwise.
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
 # A plain malloc() under 16 kB went to internal RAM first (the default); during
-# a photo that left 603 bytes and the TLS read of the bridge link failed. Only
+# a photo in the original firmware that left 603 bytes and the TLS read failed. Only
 # allocations under 512 bytes go internal now; drivers ask for DMA or internal
 # memory explicitly.
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
@@ -60,17 +52,3 @@ CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
 # PSRAM, and that allocation is what failed. Software AES needs none; the link
 # carries a few kB/s.
 # CONFIG_MBEDTLS_HARDWARE_AES is not set
-
-# Camera: GC0308 on DVP, 320x240 YUYV (software JPEG takes YUYV as is). At
-# 640x480 the DVP task could not copy the DMA halves in time while audio ran:
-# frames came torn and dark.
-CONFIG_CAMERA_GC0308=y
-CONFIG_CAMERA_GC0308_AUTO_DETECT_DVP_INTERFACE_SENSOR=y
-CONFIG_CAMERA_GC0308_DVP_YUV422_YUYV_320X240_20FPS=y
-CONFIG_CAMERA_GC0308_DVP_YUV422_YUYV_640X480_16FPS=n
-CONFIG_CAMERA_GC0308_DVP_DEFAULT_FMT_YUV422_YUYV_320X240_20FPS=y
-# Its overflow log prints from the interrupt, which makes overflows worse.
-CONFIG_CAM_CTRL_DVP_LOG_ENABLE=n
-# The DVP bounce buffer is internal DMA RAM, allocated at each stream start:
-# the default 32 kB was not free once Wi-Fi and TLS were up.
-CONFIG_CAM_CTRL_DVP_DMA_BUFFER_SIZE=16384

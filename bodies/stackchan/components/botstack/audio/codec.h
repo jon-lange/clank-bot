@@ -11,13 +11,18 @@ namespace audio {
 
 constexpr int kCodecRate = 24000;
 
-/// The board's audio codec: duplex at kCodecRate. read() gives 2 interleaved
+/// The board's audio codec: duplex at kCodecRate. The microphone starts closed. read() gives 2 interleaved
 /// channels per frame: the microphone, then a reference channel the AFE does
 /// not use (echo cancellation takes the played signal; see audio.cpp).
 class Codec {
 public:
     virtual ~Codec() = default;
     virtual bool init(int volume) = 0;
+    /// Power the microphone chip up and receive from it.
+    virtual bool open_microphone() = 0;
+    /// Stop receiving and power the microphone chip down. False when the chip
+    /// did not answer: it may still be on.
+    virtual bool close_microphone() = 0;
     /// Blocks until `frames` are read.
     virtual bool read(int16_t* interleaved, size_t frames) = 0;
     /// Mono frames to the speaker; blocks while the output is full.

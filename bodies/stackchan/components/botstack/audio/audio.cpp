@@ -2,11 +2,11 @@
 #include "audio/audio.h"
 
 #include <algorithm>
-#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
 
+#include "audio/echo_delay.h"
 #include "audio/resampler.h"
 #include "esp_afe_config.h"
 #include "esp_afe_sr_iface.h"
@@ -25,11 +25,10 @@ constexpr size_t kSpeakerQueueBytes = kSpeakerRate * 2 * 4;  // 4 s
 // The reference stays on this long after the last sound written: the I2S DMA
 // (6 x 10 ms) plus the room's echo tail.
 constexpr int64_t kReferenceHoldUs = 300'000;
-constexpr size_t kBlock = kMicRate / 100;    // 10 ms at 16 kHz, the envelope step
+static_assert(kBlock == kMicRate / 100);     // 10 ms at 16 kHz, the envelope step
 constexpr size_t kPlayedRing = 16384;        // ~1 s of played samples for the reference
-constexpr size_t kEnvRing = 1024;            // ~10 s of 10 ms envelopes
-constexpr size_t kEnvWindow = 300;           // correlate over the last 3 s
-constexpr size_t kTxQueue = 6 * 240 * 2 / 3; // I2S DMA ahead of the speaker, at 16 kHz
+constexpr int kClosedPollMs = 10;
+constexpr int kRetryMs = 500;
 
 StreamBufferHandle_t psram_stream(size_t bytes) {
     auto* storage = static_cast<uint8_t*>(heap_caps_malloc(bytes + 1, MALLOC_CAP_SPIRAM));
@@ -109,9 +108,43 @@ void Audio::capture_task(void* arg) {
     const size_t chunk = self->afe_->get_feed_chunksize(self->afe_data_);
     uint64_t mic_count = 0, mic_blocks = 0, active_blocks = 0;
     float env = 0;
-    int64_t offset = 0;  // reference index = microphone index + offset
-    bool calibrated = false;
+    EchoDelay delay;
+    bool receiving = false;
     while (true) {
+        if (!self->microphone_wanted_.load()) {
+            if (self->microphone_open_.load()) {
+                receiving = false;
+                const bool off = self->codec_.close_microphone();
+                self->afe_->reset_buffer(self->afe_data_);
+                if (off) {
+                    self->microphone_open_.store(false);
+                    ESP_LOGI(TAG, "microphone off");
+                } else {
+                    ESP_LOGE(TAG, "the microphone chip did not confirm that it is off; trying again");
+                    vTaskDelay(pdMS_TO_TICKS(kRetryMs));
+                }
+            }
+            vTaskDelay(pdMS_TO_TICKS(kClosedPollMs));
+            continue;
+        }
+        if (!receiving) {
+            self->microphone_open_.store(true);  // before it is, so that it is never on unseen
+            if (!self->codec_.open_microphone()) {
+                ESP_LOGE(TAG, "the microphone does not open");
+                self->microphone_open_.store(!self->codec_.close_microphone());
+                vTaskDelay(pdMS_TO_TICKS(kRetryMs));
+                continue;
+            }
+            receiving = true;
+            mic_rs = Resampler(2, 3);
+            feed.clear();
+            std::fill(mic_env.begin(), mic_env.end(), 0.0f);
+            mic_count = mic_blocks = active_blocks = 0;
+            env = 0;
+            delay.forget();
+            self->echo_delay_ms_.store(-1);
+            ESP_LOGI(TAG, "microphone on");
+        }
         if (!self->codec_.read(raw.data(), kChunk)) {
             vTaskDelay(1);
             continue;
@@ -141,13 +174,13 @@ void Audio::capture_task(void* arg) {
         uint64_t played = self->played_count_.load();
         for (int16_t sample : mic16) {
             int16_t ref = 0;
-            int64_t index = (int64_t)mic_count + offset;
-            if (calibrated && index >= 0 && (uint64_t)index < played && played - index < kPlayedRing) {
+            int64_t index = (int64_t)mic_count + delay.offset();
+            if (delay.known() && index >= 0 && (uint64_t)index < played && played - index < kPlayedRing) {
                 ref = self->played_[index % kPlayedRing];
             }
             // Until the delay is known the echo cannot be cancelled: send
             // silence while the robot speaks rather than its own voice.
-            feed.push_back(!calibrated && playing ? 0 : sample);
+            feed.push_back(!delay.known() && playing ? 0 : sample);
             feed.push_back(ref);
             env += std::abs((int)sample);
             if (++mic_count % kBlock == 0) {
@@ -157,11 +190,8 @@ void Audio::capture_task(void* arg) {
                 active_blocks = playing ? active_blocks + 1 : 0;
                 // Every second of continuous playback, check the delay.
                 if (active_blocks >= kEnvWindow / 2 && mic_blocks % 100 == 0) {
-                    int64_t found = offset;
-                    self->estimate_echo_delay(mic_env.data(), mic_blocks, found);
-                    if (found != INT64_MIN) {
-                        offset = found;
-                        calibrated = true;
+                    if (delay.measure(mic_env.data(), mic_blocks, self->played_env_, self->played_count_.load())) {
+                        self->echo_delay_ms_.store(delay.milliseconds());
                     }
                 }
             }
@@ -173,59 +203,10 @@ void Audio::capture_task(void* arg) {
     }
 }
 
-// Normalised cross-correlation of the microphone and played envelopes over the
-// last 3 s, for delays around the I2S queue. Sets `offset` (reference index =
-// microphone index + offset), one block early so the reference leads the echo,
-// or INT64_MIN when the match is weak.
-void Audio::estimate_echo_delay(const float* mic_env, uint64_t mic_blocks, int64_t& offset) {
-    uint64_t played_blocks = played_count_.load() / kBlock;
-    // Played samples are written about kTxQueue ahead of the speaker.
-    int64_t ahead = (int64_t)played_count_.load() - (int64_t)(mic_blocks * kBlock) - (int64_t)kTxQueue;
-    int64_t guess = ahead / (int64_t)kBlock;
-    float best = 0;
-    int64_t best_k = 0;
-    for (int64_t k = guess - 15; k <= guess + 10; k++) {
-        double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
-        int n = 0;
-        for (uint64_t b = mic_blocks - kEnvWindow; b < mic_blocks; b++) {
-            int64_t pb = (int64_t)b + k;
-            if (pb < 0 || (uint64_t)pb >= played_blocks || played_blocks - pb >= kEnvRing) {
-                continue;
-            }
-            double x = mic_env[b % kEnvRing], y = played_env_[pb % kEnvRing];
-            sx += x, sy += y, sxx += x * x, syy += y * y, sxy += x * y;
-            n++;
-        }
-        if (n < (int)kEnvWindow / 2) {
-            continue;
-        }
-        double cov = sxy - sx * sy / n, vx = sxx - sx * sx / n, vy = syy - sy * sy / n;
-        float r = vx > 0 && vy > 0 ? (float)(cov / std::sqrt(vx * vy)) : 0;
-        if (r > best) {
-            best = r;
-            best_k = k;
-        }
-    }
-    // A first match calibrates; later ones must be clear to move it (the end of
-    // a reply, mostly silence, correlates poorly).
-    if (best < (echo_delay_ms_.load() < 0 ? 0.5f : 0.75f)) {
-        offset = INT64_MIN;
-        return;
-    }
-    int64_t found = (best_k + 1) * (int64_t)kBlock;
-    if (found != offset || echo_delay_ms_.load() < 0) {
-        ESP_LOGI(TAG, "echo delay: reference offset %lld samples (correlation %.2f, guess %lld blocks, best %lld)",
-                 (long long)found, best, (long long)guess, (long long)best_k);
-    }
-    // The delay between writing a sample and hearing it back.
-    echo_delay_ms_.store((int)((ahead - best_k * (int64_t)kBlock + (int64_t)kTxQueue) * 1000 / kMicRate));
-    offset = found;
-}
-
 void Audio::fetch_task(void* arg) {
     auto* self = static_cast<Audio*>(arg);
     while (true) {
-        afe_fetch_result_t* result = self->afe_->fetch(self->afe_data_);
+        afe_fetch_result_t* result = self->afe_->fetch_with_delay(self->afe_data_, portMAX_DELAY);
         if (result == nullptr || result->ret_value == ESP_FAIL || result->data == nullptr) {
             continue;
         }
@@ -233,7 +214,7 @@ void Audio::fetch_task(void* arg) {
         self->clean_sq_ += sum_squares(result->data, samples);
         self->clean_n_ += samples;
         self->voice_.store(result->vad_state == VAD_SPEECH);
-        if (self->mic_enabled_.load()) {
+        if (self->microphone_wanted_.load() && self->microphone_open_.load()) {
             // Never block the AFE: drop when the consumer is behind.
             xStreamBufferSend(self->mic_, result->data, result->data_size, 0);
         }
@@ -281,9 +262,9 @@ size_t Audio::read_mic(int16_t* dst, size_t max_samples, TickType_t wait) {
     return xStreamBufferReceive(mic_, dst, max_samples * sizeof(int16_t), wait) / sizeof(int16_t);
 }
 
-void Audio::set_mic_enabled(bool enabled) {
-    mic_enabled_.store(enabled);
-    if (!enabled) {
+void Audio::set_microphone(bool wanted) {
+    microphone_wanted_.store(wanted);
+    if (!wanted) {
         xStreamBufferReset(mic_);
     }
 }

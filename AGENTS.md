@@ -5,6 +5,7 @@ Order: safety, privacy and correctness, then honest measurements, then speed.
 - See a test fail before the change and pass after it. Report both.
 - `scripts/check.sh` before a commit. It names what is wrong and how to fix it.
 - After changing `firmware/` or `crates/clank-motion/`: `scripts/firmware-build.sh`, then `scripts/firmware-try.sh`.
+- After changing `bodies/stackchan/`: `bodies/stackchan/build.sh`. Never give its microphone another way to open.
 - Try a Grok Bot change against `cargo run --example pretend_bot`.
 - Put a test as low as it can go: unit in `src/`, features together in `crates/clank/tests/`, the finished program and motor
   chip on a pretend Pi in `scripts/rehearse.sh`.
