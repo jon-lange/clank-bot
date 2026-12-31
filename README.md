@@ -6,7 +6,7 @@
 
 **About $340 in electronics · a 3D printer and a soldering iron · 22 steps, each with a clip · free and open source**
 
-[Meet him on your Mac](#meet-him-on-your-mac) · [Build him](#build-your-own) · [Website](https://heyclank.dev) · [Get help](docs/help.md)
+[Meet him on your Mac](#meet-him-on-your-mac) · [Build him](#build-your-own) · [Parts list](hardware/README.md#main-parts) · [Website](https://heyclank.dev) · [Get help](docs/help.md)
 
 Say "Hey Clank" and he wakes up, turns to you and answers. He has opinions, and he shares them. Mention another
 assistant and he takes it personally. The first time you meet, he introduces himself and shows you around.
@@ -228,6 +228,10 @@ He is one Rust program, plus a small one that keeps the motors within safe limit
 are extra.
 
 **What does it cost to run?** The software is free. The maker of the AI you choose charges you for what you use.
+
+**Does he run on the Pi or in the cloud?** Both. Hearing, faces and hands are handled on his own computer. Your
+words go to the AI you chose, with his memories, and his replies go to xAI or OpenAI to be spoken.
+[He shows what he sends](#he-shows-what-he-sends).
 
 **Is he always listening?** Only for his name, on his own computer, and he forgets the sound after about a second.
 
