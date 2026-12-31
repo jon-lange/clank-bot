@@ -66,9 +66,13 @@ fn born(id: u32) -> String {
 
 fn working_in(folder: &Path) -> BTreeSet<u32> {
     let Ok(folder) = folder.canonicalize() else { return BTreeSet::new() };
-    let lsof = if cfg!(target_os = "macos") { "/usr/sbin/lsof" } else { "/usr/bin/lsof" };
+    if cfg!(target_os = "linux") {
+        let programs = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+        let inside = programs.filter(|one| one.path().join("cwd").read_link().is_ok_and(|at| at.starts_with(&folder)));
+        return inside.filter_map(|one| one.file_name().to_str()?.parse().ok()).collect();
+    }
     let (mut id, mut found) = (None, BTreeSet::new());
-    for line in shown(lsof, &["-w", "-d", "cwd", "-Fpn"]).lines() {
+    for line in shown("/usr/sbin/lsof", &["-w", "-d", "cwd", "-Fpn"]).lines() {
         if let Some(number) = line.strip_prefix('p') {
             id = number.parse::<u32>().ok();
         } else if line.strip_prefix('n').is_some_and(|place| Path::new(place).starts_with(&folder)) {

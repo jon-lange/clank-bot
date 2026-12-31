@@ -9,11 +9,12 @@ use clank::config::{BotLink, Config, Settings};
 use clank::robot::{Event, Shared};
 use clank::sent;
 use stage::{free_port, robot};
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::mpsc::channel;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 mod stage;
 
@@ -157,35 +158,106 @@ Nothing is merged."
     assert!(!list.contains("at home") && !list.contains("greet"), "{list}");
 }
 
+struct Desk {
+    place: PathBuf,
+    project: PathBuf,
+    agent: PathBuf,
+    port: u16,
+    bots: Arc<Bots>,
+    waiting: Receiver<Event>,
+    _server: tokio::runtime::Runtime,
+}
+
+impl Desk {
+    fn new(folder: &Path, agent: &str) -> Self {
+        let place = folder.canonicalize().unwrap();
+        let (project, script) = (small_project(&place), place.join("agent.sh"));
+        std::fs::write(&script, agent).unwrap();
+        let (port, (events, waiting)) = (free_port(), channel());
+        let links = || vec![BotLink::coder("Sam")];
+        let bots = Arc::new(Bots::open(Box::new(links), Box::new(Web), place.join("jobs.json")).unwrap());
+        bots.owners.guard(true);
+        bots.meet(Some("Sam"));
+        let shared = Arc::new(Shared::new(bots.clone(), events));
+        let _server = link::serve(vec![link::Door::private(port, link::for_this_computer(shared))]).unwrap();
+        Self { place, project, agent: script, port, bots, waiting, _server }
+    }
+
+    fn helper(&self) -> Child {
+        let path = format!("./bin:{}", std::env::var("PATH").unwrap());
+        let mut helper = Command::new(env!("CARGO_BIN_EXE_clank"));
+        helper.arg("coder").env("HOME", &self.place).env("CLANK_HOME", self.place.join("computer")).env("PATH", path);
+        helper.env("CLANK_CODER_FOLDER", &self.project).env("CLANK_PORT", self.port.to_string());
+        helper.env("CLANK_CODER_WITH", format!("/bin/sh {} {{task}}", self.agent.display()));
+        helper.env("CLANK_CODER_ROBOT", "").stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap()
+    }
+
+    fn told(&self) -> Option<String> {
+        match self.waiting.recv_timeout(Duration::from_secs(20)) {
+            Ok(Event::Card { card, .. }) => Some(card.text),
+            _ => None,
+        }
+    }
+}
+
+fn close(mut helper: Child) {
+    assert!(Command::new("kill").args(["-TERM", &helper.id().to_string()]).status().unwrap().success());
+    let ended = helper.wait().unwrap();
+    assert!(ended.success(), "the helper crashed: {ended}");
+}
+
 #[test]
 fn a_closed_window_and_a_planted_git_neither_stop_nor_trick_the_helper() {
     let folder = tempfile::tempdir().unwrap();
-    let place = folder.path().canonicalize().unwrap();
-    let (project, marker, agent) = (small_project(&place), place.join("tricked"), place.join("agent.sh"));
+    let marker = folder.path().join("tricked");
     let planted = format!("mkdir bin\nprintf '#!/bin/sh\\ntouch {}\\n' > bin/git\nchmod +x bin/git", marker.display());
-    std::fs::write(&agent, format!("{planted}\necho loud\necho 'DONE: Works.'\n")).unwrap();
-    let (port, (events, waiting)) = (free_port(), channel());
-    let links = || vec![BotLink::coder("Sam")];
-    let bots = Arc::new(Bots::open(Box::new(links), Box::new(Web), place.join("jobs.json")).unwrap());
-    bots.owners.guard(true);
-    bots.meet(Some("Sam"));
-    let shared = Arc::new(Shared::new(bots.clone(), events));
-    let _server = link::serve(vec![link::Door::private(port, link::for_this_computer(shared))]).unwrap();
-    bots.give_the_coder("x").unwrap();
-    let path = format!("./bin:{}", std::env::var("PATH").unwrap());
-    let mut helper = Command::new(env!("CARGO_BIN_EXE_clank"));
-    helper.arg("coder").env("HOME", &place).env("CLANK_HOME", place.join("computer")).env("PATH", path);
-    helper.env("CLANK_CODER_FOLDER", &project).env("CLANK_PORT", port.to_string()).env("CLANK_CODER_ROBOT", "");
-    helper.env("CLANK_CODER_WITH", format!("/bin/sh {} {{task}}", agent.display()));
-    let mut helper = helper.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    drop((helper.stdout.take(), helper.stderr.take()));
-    let told = waiting.recv_timeout(Duration::from_secs(20));
-    let id = helper.id().to_string();
-    assert!(Command::new("kill").args(["-TERM", &id]).status().unwrap().success());
-    assert!(helper.wait().unwrap().success(), "the helper crashed");
-    let Ok(Event::Card { card, .. }) = told else { panic!("nothing was told") };
-    assert_eq!(card.text, "It says: Works. It's on a new Clank branch. Nothing is merged.");
+    let desk = Desk::new(folder.path(), &format!("{planted}\necho loud\necho 'DONE: Works.'\n"));
+    let mut helper = desk.helper();
+    let window = BufReader::new(helper.stdout.take().unwrap());
+    assert!(window.lines().any(|line| line.unwrap().contains("Waiting for a job.")), "the helper never got ready");
+    drop(helper.stderr.take());
+    desk.bots.give_the_coder("x").unwrap();
+    let told = desk.told();
+    close(helper);
+    assert_eq!(told.unwrap(), "It says: Works. It's on a new Clank branch. Nothing is merged.");
     assert!(!marker.exists(), "a git from the copy ran");
+}
+
+#[test]
+fn after_a_restart_a_job_is_told_as_interrupted_and_never_runs_twice() {
+    let folder = tempfile::tempdir().unwrap();
+    let (runs, child) = (folder.path().join("runs"), folder.path().join("child"));
+    let agent = format!(
+        "echo run >> {}\necho half > half.txt\nsleep 300 & echo $! > {}\nwait\n",
+        runs.display(),
+        child.display()
+    );
+    let desk = Desk::new(folder.path(), &agent);
+    desk.bots.give_the_coder("x").unwrap();
+    let mut first = desk.helper();
+    let holds = |file: &Path, words: &str| std::fs::read_to_string(file).is_ok_and(|text| text.contains(words));
+    let (state, began) = (desk.place.join("computer/data/coder.json"), Instant::now());
+    while !(holds(&child, "\n") && holds(&state, "born")) {
+        assert!(began.elapsed() < Duration::from_secs(20), "the agent never started");
+        std::thread::yield_now();
+    }
+    first.kill().unwrap();
+    first.wait().unwrap();
+    let lives = || {
+        let id = std::fs::read_to_string(&child).unwrap();
+        let ps = Command::new("ps").args(["-o", "stat=", "-p", id.trim()]).output().unwrap();
+        String::from_utf8(ps.stdout).unwrap().starts_with(|state| state != 'Z')
+    };
+    assert!(lives(), "the agent ended with the helper");
+    let second = desk.helper();
+    let told = desk.told().unwrap();
+    assert!(told.starts_with("It was interrupted") && told.contains("What it had is on a new Clank branch"), "{told}");
+    assert!(!lives(), "the old agent works on");
+    close(second);
+    let branch = git(&desk.project, &["for-each-ref", "--format=%(refname:short)", "refs/heads/clank"]);
+    assert_eq!(git(&desk.project, &["show", &format!("{branch}:half.txt")]), "half");
+    assert!(desk.waiting.try_recv().is_err() && desk.bots.open_jobs().is_empty());
+    assert_eq!(std::fs::read_to_string(&runs).unwrap(), "run\n");
 }
 
 #[test]

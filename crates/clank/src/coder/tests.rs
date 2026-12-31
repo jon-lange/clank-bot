@@ -46,23 +46,19 @@ impl Stage {
         self.folder.path().join(name)
     }
 
-    fn helper_at(&self, home: &str, agent: &str) -> (Helper, Sender<()>) {
-        let script = self.path(&format!("{home}-agent.sh"));
+    fn helper(&self, agent: &str) -> (Helper, Sender<()>) {
+        let script = self.path("agent.sh");
         std::fs::write(&script, agent).unwrap();
-        std::fs::create_dir_all(self.path(home)).unwrap();
+        std::fs::create_dir_all(self.path("computer")).unwrap();
         let settings = format!(
             "CLANK_CODER_FOLDER={}\nCLANK_CODER_WITH=/bin/sh {} {{task}}\nCLANK_PORT={}\n",
             self.site.display(),
             script.display(),
             self.port
         );
-        let config = Config::from_settings(&self.path(home), &Settings::parse(&settings));
+        let config = Config::from_settings(&self.path("computer"), &Settings::parse(&settings));
         let (leave, quit) = channel();
         (Helper::open(&config, &self.path("jobs"), quit).unwrap(), leave)
-    }
-
-    fn helper(&self, agent: &str) -> (Helper, Sender<()>) {
-        self.helper_at("computer", agent)
     }
 
     fn told(&self) -> Option<(String, String)> {
@@ -192,33 +188,14 @@ fn work_that_takes_too_long_is_stopped_and_earlier_runs_count() {
 }
 
 #[test]
-fn after_a_restart_a_job_is_told_as_interrupted_and_never_runs_twice() {
+fn a_job_he_had_before_never_runs_again() {
     let stage = Stage::new();
-    let child = stage.path("child");
-    let agent = stage.agent(&format!("echo half > half.txt; echo $$ > {}; sleep 300", child.display()));
-    let (mut first, _leave) = stage.helper(&agent);
-    first._only_one.unlock().unwrap();
-    stage.bots.give_the_coder("x").unwrap();
-    std::thread::scope(|scope| {
-        let turn = scope.spawn(|| first.turn());
-        wait_for(&child);
-        while !std::fs::read_to_string(stage.path("computer/data/coder.json")).unwrap().contains("born") {
-            std::thread::yield_now();
-        }
-        std::fs::create_dir_all(stage.path("restarted/data")).unwrap();
-        std::fs::copy(stage.path("computer/data/coder.json"), stage.path("restarted/data/coder.json")).unwrap();
-        let (mut second, _leave) = stage.helper_at("restarted", &agent);
-        assert!(!lives(std::fs::read_to_string(&child).unwrap().trim()), "the old agent works on");
-        second.turn().unwrap();
-        let (title, text) = stage.told().unwrap();
-        assert!(title == "Coder" && text.starts_with("It was interrupted"), "{text}");
-        assert!(text.contains("What it had is on a new Clank branch"), "{text}");
-        second.state.work = None;
-        run(&stage.site, &format!("update-ref -d refs/heads/{}", stage.branches()));
-        second.start(&Job { id: second.state.taken[0].clone(), task: "x".into(), talk: Vec::new() }).unwrap();
-        let _ = turn.join();
-    });
-    assert_eq!(stage.runs(), 1);
+    let (mut helper, _leave) = stage.helper(&stage.agent("echo 'DONE: Works.'"));
+    let job = Job { id: "3f2a9c01".into(), task: "x".into(), talk: Vec::new() };
+    helper.start(&job).unwrap();
+    helper.start(&job).unwrap();
+    let log = std::fs::read_to_string(stage.path("computer/data/coder.log")).unwrap();
+    assert_eq!((stage.runs(), log.matches("refused").count()), (1, 1), "{log}");
 }
 
 #[test]
