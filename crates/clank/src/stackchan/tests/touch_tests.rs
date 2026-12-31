@@ -45,7 +45,7 @@ fn a_touch_during_a_question_of_the_first_tour_ends_it_without_an_error() {
 }
 
 #[test]
-fn a_pause_of_half_a_second_in_the_network_is_not_heard() {
+fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
     let home = Home::new(&["hello", "thanks"], 6.0);
     let relay = TcpListener::bind("127.0.0.1:0").unwrap();
     let (shaky, steady) = (relay.local_addr().unwrap().to_string(), home.address.clone());
@@ -57,7 +57,7 @@ fn a_pause_of_half_a_second_in_the_network_is_not_heard() {
         let (mut bytes, mut paused) = ([0; 4096], Instant::now());
         while let Ok(read @ 1..) = far.read(&mut bytes) {
             if paused.elapsed() > Duration::from_secs(2) {
-                wait(Duration::from_millis(500));
+                wait(Duration::from_millis(1500));
                 paused = Instant::now();
             }
             if near.write_all(&bytes[..read]).is_err() {

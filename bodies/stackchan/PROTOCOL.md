@@ -64,7 +64,7 @@ while `mic` is false. Each side ignores what it doesn't know.
 |---|---|---|
 | `hello` | `protocol`: `botstack/v1` | Is ready |
 | `state` | `value`: `idle`, `listening`, `thinking` or `speaking`. `mic`: true or false | Shows it. Opens or closes the microphone, by the rules below. No `mic` means closed |
-| `speech` | `action`: `start`, `end` or `cancel` | Packets play after `start`. `cancel` is silent at once. Clank sends about a second ahead, so a short pause in the Wi-Fi isn't heard |
+| `speech` | `action`: `start`, `end` or `cancel` | Packets play after `start`. `cancel` is silent at once. Clank sends about two seconds ahead, so a pause of a second and a half in the Wi-Fi isn't heard |
 | `mood` | `value`: one of Clank's own names, like `happy` | Changes the face |
 | `caption` | `text` | At most 200 letters. Shows about two lines of 25. Empty clears it |
 | `sign` | `value` | `muted` closes the microphone and shows **Muted**. `listening` and `none` end that |
