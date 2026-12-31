@@ -57,8 +57,16 @@ esptool --chip esp32s3 --port <port> verify-flash 0 robot-backup.bin
 M5Stack's software stays in the first slot. `flash.sh` reads the robot first, and writes nothing if anything is
 different from what it knows. An update from M5Stack's app may replace Clank's body later.
 
-To go back to M5Stack's software, run `./flash.sh stackchan <port>`. If Clank's body crashes at its first start, the robot
-should go back by itself; only an emulator has shown that so far. To put the full copy back, over everything on the robot:
+**Leave the cable in after each `flash.sh`:** for ten seconds after **Not paired yet** appears, and for two minutes after
+pairing. The robot keeps Clank's software only once its screen and sound have run, and after pairing also its first try at
+Wi-Fi and your computer. No Wi-Fi or no computer is fine. Any restart before that brings M5Stack's software back, after
+a crash but also after a pulled cable or a reset. Only an emulator has shown this so far.
+
+Is M5Stack's face back? If you pulled the cable or pressed reset, run the same `flash.sh` command again and wait. If you
+did neither, Clank's software crashed: leave M5Stack's on, and [tell us](https://github.com/jon-lange/clank-bot/issues).
+
+To go back to M5Stack's software yourself, run `./flash.sh stackchan <port>`. To put the full copy back, over everything on
+the robot:
 
 ```bash
 esptool --chip esp32s3 --port <port> write-flash 0 robot-backup.bin
