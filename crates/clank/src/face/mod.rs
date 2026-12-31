@@ -2,6 +2,7 @@ mod acts;
 mod canvas;
 pub mod desk;
 mod eyes;
+pub mod fit;
 mod games;
 mod marks;
 pub mod panel;

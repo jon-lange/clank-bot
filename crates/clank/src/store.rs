@@ -1,8 +1,8 @@
 use crate::faults::Step;
+use crate::private;
 use anyhow::Result;
 use serde::{Serialize, de::DeserializeOwned};
 use std::io::{ErrorKind, Write};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 const SHORTEST_SECRET: usize = 32;
@@ -59,7 +59,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
         std::fs::create_dir_all(folder)?;
     }
     let fresh = path.with_extension("new");
-    let mut file = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&fresh)?;
+    let mut file = private::create(&fresh)?;
     file.write_all(bytes)?;
     file.sync_all()?;
     Ok(std::fs::rename(fresh, path)?)
@@ -90,7 +90,6 @@ pub fn secret(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn a_secret_is_private_and_stays_the_same() {
@@ -98,7 +97,7 @@ mod tests {
         let path = folder.path().join("data/key.txt");
         let first = secret(&path).unwrap();
         assert!(first.len() >= 40 && first == secret(&path).unwrap());
-        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
+        assert!(private::is_private(&path));
     }
 
     #[test]

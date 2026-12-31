@@ -179,7 +179,6 @@ Mention your skills only if they ask what you can do.",
 mod tests {
     use super::*;
     use crate::config::HOME;
-    use std::os::unix::fs::symlink;
 
     const GOOD: &str = "---\nname: tea\ndescription: Makes tea sound easy.\n---\n\nBoil water first.\n";
 
@@ -289,8 +288,10 @@ mod tests {
         assert_eq!(Skills::load(home.path()).0.len(), 1);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_link_never_leads_him_out_of_the_folder() {
+        use std::os::unix::fs::symlink;
         let home = tempfile::tempdir().unwrap();
         std::fs::write(home.path().join(".env"), GOOD.replace("tea", "keys")).unwrap();
         write(home.path(), "tea", GOOD);

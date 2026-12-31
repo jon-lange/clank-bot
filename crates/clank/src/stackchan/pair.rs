@@ -107,7 +107,6 @@ impl Pairs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn every_body_has_its_own_private_key_and_can_be_cancelled_alone() {
@@ -120,7 +119,7 @@ mod tests {
         assert_eq!(std::fs::read(pairs.certificate()).unwrap(), certificate, "the first body no longer trusts him");
         assert_eq!(pairs.names(), ["desk", "shelf"]);
         for path in [pairs.pairing("desk"), pairs.certificate_key()] {
-            assert_eq!(std::fs::metadata(path).unwrap().permissions().mode() & 0o077, 0);
+            assert!(crate::private::is_private(&path));
         }
         let whole = std::fs::read_to_string(pairs.pairing("desk")).unwrap();
         let lines: Vec<_> = whole.lines().collect();

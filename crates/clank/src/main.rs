@@ -20,7 +20,7 @@ use clank::sent::{self, Kind, To};
 use clank::sight::camera::{self, to_jpeg};
 use clank::skills::Skills;
 use clank::weather::Weather;
-use clank::{checkup, coder, store, visitors, web};
+use clank::{checkup, store, visitors, web};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, mpsc::RecvTimeoutError, mpsc::channel};
@@ -209,6 +209,16 @@ fn pair_phone(config: &Config) -> Result<()> {
     Err(clank::Plain::error(format!("{name} can show your iPhone's notifications only on the robot itself.")))
 }
 
+#[cfg(unix)]
+fn help_with_code(config: &Config) -> Result<()> {
+    clank::coder::start(config)
+}
+
+#[cfg(not(unix))]
+fn help_with_code(_: &Config) -> Result<()> {
+    Err(clank::Plain::error("The coding helper doesn't work on Windows yet. It needs a Mac or a Linux PC."))
+}
+
 fn turn_off(shared: &Shared) -> Result<()> {
     power::turn_off(shared, || {
         let done = Command::new("sudo").args(["-n", "/usr/bin/systemctl", "poweroff"]).status()?;
@@ -337,7 +347,7 @@ fn run() -> Result<()> {
         ["stackchan", words @ ..] => body::run(&config, words),
         ["screen"] => show_on_phone(&config),
         ["link"] => open_link(&config),
-        ["coder"] => coder::start(&config),
+        ["coder"] => help_with_code(&config),
         _ => {
             println!("{HELP}");
             Ok(())

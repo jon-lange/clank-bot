@@ -2,6 +2,7 @@ use crate::body::Body;
 use crate::character::Character;
 use crate::config::Config;
 use crate::face::desk::{DESK, draw_desk, on_his_screen};
+use crate::face::fit::{desk_on, on_desk, screen_height};
 use crate::face::panel::Panel;
 use crate::face::{Canvas, Face, SCREEN};
 use crate::neck::Neck;
@@ -36,13 +37,17 @@ pub fn show(
     awake: impl Fn() -> bool,
 ) -> Result<()> {
     let (size, scale) = if whole_robot { (DESK, 2.0) } else { (SCREEN, 1.0) };
+    let shape = if whole_robot { desk_on(screen_height()) } else { SCREEN };
     let options = WindowOptions {
         borderless: !whole_robot,
         title: whole_robot,
         scale_mode: ScaleMode::AspectRatioStretch,
         ..WindowOptions::default()
     };
-    let mut window = Window::new(&character.name, size.0 as usize, size.1 as usize, options)?;
+    let mut window = Window::new(&character.name, shape.0 as usize, shape.1 as usize, options)?;
+    if whole_robot && cfg!(windows) {
+        window.set_position(60, 0);
+    }
     window.set_target_fps(30);
     window.set_cursor_visibility(whole_robot);
     let (mut screen, mut desk) = (Canvas::new(SCREEN, scale)?, Canvas::new(size, scale)?);
@@ -54,7 +59,7 @@ pub fn show(
             press(key, robot, &mut body.neck);
         }
         let at = window.get_mouse_pos(MouseMode::Discard).and_then(|at| match (whole_robot, config.screen_flipped) {
-            (true, _) => on_his_screen(&body.neck, at),
+            (true, _) => on_his_screen(&body.neck, on_desk(at, shape)),
             (false, flipped) => Some(if flipped { turned(at) } else { at }),
         });
         let touched = panel.step(robot, window.get_mouse_down(MouseButton::Left), at, Instant::now());

@@ -9,6 +9,7 @@ const MAX_FILE_LINES: usize = 500;
 const LAYERS: [&str; 108] = [
     "computer",
     "faults",
+    "private",
     "store",
     "sent",
     "state",
@@ -83,6 +84,7 @@ const LAYERS: [&str; 108] = [
     "face::stage",
     "face",
     "face::desk",
+    "face::fit",
     "robot::phrases",
     "robot::pokes",
     "robot::shared",
@@ -313,10 +315,13 @@ fn no_new_program_is_started_before_someone_asked_what_it_sends() {
         "/bin/kill",
         "/usr/bin/caffeinate",
         "claude",
+        "clip",
         "cloudflared",
         "espeak-ng",
         "git",
+        "icacls",
         "pbcopy",
+        "powershell",
         "rpicam-still",
         "rpicam-vid",
         "say",
@@ -325,6 +330,7 @@ fn no_new_program_is_started_before_someone_asked_what_it_sends() {
         "sudo",
         "tailscale",
         "vcgencmd",
+        "whoami",
     ];
     for (path, text) in holders(&["Command::new(\""]) {
         let started = working_part(&text).split("Command::new(\"").skip(1).filter_map(|rest| rest.split('"').next());

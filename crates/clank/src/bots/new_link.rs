@@ -55,7 +55,6 @@ mod tests {
 
     #[test]
     fn a_new_bot_is_saved_privately_and_keeps_the_other_settings() {
-        use std::os::unix::fs::PermissionsExt;
         let folder = tempfile::tempdir().unwrap();
         let settings = folder.path().join(".env");
         std::fs::write(&settings, "# mine\nXAI_API_KEY=abc\nGROK_BOT_MY_INBOX_KEY=old").unwrap();
@@ -69,7 +68,7 @@ mod tests {
         );
         let found = crate::config::Config::from_settings(folder.path(), &crate::config::Settings::parse(&text)).bots;
         assert_eq!((found[0].name.as_str(), found[0].key.reveal()), ("my inbox", "second"));
-        assert_eq!(std::fs::metadata(&settings).unwrap().permissions().mode() & 0o077, 0);
+        assert!(crate::private::is_private(&settings));
         for (name, url, key) in [
             ("a=b", "https://x", "k"),
             ("a", "http://x", "k"),

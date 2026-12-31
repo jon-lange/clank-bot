@@ -9,6 +9,7 @@ use crate::web;
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::io::Read;
+use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -104,11 +105,43 @@ impl Online {
     }
 }
 
+const NO_VOICE: &str = if cfg!(windows) {
+    "This computer has no voice, because PowerShell is missing."
+} else {
+    "This computer has no voice yet. Install espeak-ng."
+};
+
 fn voiceless(problem: std::io::Error) -> anyhow::Error {
     match problem.kind() {
-        std::io::ErrorKind::NotFound => Plain::error("This computer has no voice yet. Install espeak-ng."),
+        std::io::ErrorKind::NotFound => Plain::error(NO_VOICE),
         _ => problem.into(),
     }
+}
+
+#[cfg(windows)]
+fn reading_aloud(file: &Path, text: &str) -> Command {
+    const READ: &str = "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; \
+$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; $voice.SetOutputToWaveFile($env:CLANK_SPEECH); \
+$voice.Speak($env:CLANK_WORDS); $voice.Dispose()";
+    let mut powershell = Command::new("powershell");
+    powershell.args(["-NoProfile", "-NonInteractive", "-Command", READ]);
+    powershell.env("CLANK_SPEECH", file).env("CLANK_WORDS", text);
+    powershell
+}
+
+#[cfg(not(windows))]
+fn reading_aloud(file: &Path, text: &str) -> Command {
+    let mut command = if cfg!(target_os = "macos") {
+        let mut say = Command::new("say");
+        say.args(["--file-format=WAVE", "--data-format=LEI16@24000", "-o"]);
+        say
+    } else {
+        let mut espeak = Command::new("espeak-ng");
+        espeak.arg("-w");
+        espeak
+    };
+    command.arg(file).arg("--").arg(text);
+    command
 }
 
 struct Computer;
@@ -118,16 +151,7 @@ impl Computer {
         let folder = std::env::temp_dir().join(format!("clank-{}", crate::store::random_hex(8)?));
         std::fs::create_dir(&folder)?;
         let file = folder.join("speech.wav");
-        let mut command = if cfg!(target_os = "macos") {
-            let mut say = Command::new("say");
-            say.args(["--file-format=WAVE", "--data-format=LEI16@24000", "-o"]).arg(&file);
-            say
-        } else {
-            let mut espeak = Command::new("espeak-ng");
-            espeak.arg("-w").arg(&file);
-            espeak
-        };
-        let read = command.arg("--").arg(text).status().map_err(voiceless).and_then(|status| {
+        let read = reading_aloud(&file, text).status().map_err(voiceless).and_then(|status| {
             anyhow::ensure!(status.success(), "the computer's own voice failed");
             let mut wav = hound::WavReader::open(&file)?;
             let samples = wav.samples::<i16>().map(|sample| sample.map(|sample| f32::from(sample) / 32768.0));
@@ -317,7 +341,7 @@ mod tests {
     #[test]
     fn a_computer_without_a_voice_says_what_to_install() {
         let missing = voiceless(std::io::ErrorKind::NotFound.into());
-        assert!(missing.to_string().contains("Install espeak-ng"), "{missing}");
+        assert_eq!(missing.to_string(), NO_VOICE);
     }
 
     #[test]

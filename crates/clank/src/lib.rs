@@ -4,6 +4,7 @@ pub mod bots;
 pub mod brain;
 pub mod character;
 pub mod checkup;
+#[cfg(unix)]
 pub mod coder;
 pub mod computer;
 pub mod config;
@@ -18,6 +19,7 @@ pub mod house;
 pub mod mcp;
 pub mod neck;
 pub mod phone;
+pub mod private;
 pub mod robot;
 pub mod sent;
 mod settings;

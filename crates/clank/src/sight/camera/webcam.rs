@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 const BETWEEN_PICTURES: Duration = Duration::from_millis(100);
 const CAMERA_TROUBLE: &str =
-    "I can't use the camera. Check that it is connected and that no other program is using it.";
+    "I can't use the camera. Check that it is connected, that you allow it, and that no other program is using it.";
 
 fn open() -> Result<nokhwa::Camera> {
     allowed()?;

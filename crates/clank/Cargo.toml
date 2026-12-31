@@ -49,6 +49,14 @@ nokhwa = { version = "0.10", features = ["input-native", "output-threaded"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 bluer = { version = "0.17", features = ["bluetoothd"] }
+x11rb = "0.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-graphics = "0.19"
+
+[target.'cfg(windows)'.dependencies]
+rpassword = "8"
+winsafe = { version = "0.0.29", features = ["user"] }
 
 [dev-dependencies]
 proptest = "1"

@@ -69,7 +69,7 @@ mod webcam {
     use anyhow::Result;
     use image::RgbImage;
 
-    const LEFT_OUT: &str = "I can use a webcam only on a Mac, or on a Linux PC with an Intel or AMD processor.";
+    const LEFT_OUT: &str = "I can use a webcam only on a Mac, or on a PC with an Intel or AMD processor.";
 
     pub fn photo(_: bool) -> Result<RgbImage> {
         Err(Plain::error(LEFT_OUT))
@@ -180,6 +180,7 @@ mod tests {
         assert_eq!(sized(RgbImage::new(640, 480)).dimensions(), (640, 480));
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_stream_gives_whole_pictures_and_ends_when_the_camera_does() {
         let mut command = std::process::Command::new("sh");
@@ -194,6 +195,7 @@ mod tests {
         assert!(red.pixels().all(|pixel| pixel[0] > 245 && pixel[1] < 10 && pixel[2] < 10), "{red:?}");
     }
 
+    #[cfg(unix)]
     #[test]
     fn closing_a_stream_stops_the_camera() {
         let mut command = std::process::Command::new("sh");

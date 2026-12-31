@@ -119,13 +119,17 @@ pub fn door(config: &Config) -> Result<Address> {
     Ok(address)
 }
 
+fn clipboard() -> Command {
+    if cfg!(windows) { Command::new("clip") } else { Command::new("pbcopy") }
+}
+
 fn copy(words: &str) -> bool {
     let copied = || -> Result<bool> {
-        let mut clipboard = Command::new("pbcopy").stdin(Stdio::piped()).spawn()?;
+        let mut clipboard = clipboard().stdin(Stdio::piped()).spawn()?;
         clipboard.stdin.take().context("no clipboard")?.write_all(words.as_bytes())?;
         Ok(clipboard.wait()?.success())
     };
-    cfg!(target_os = "macos") && copied().unwrap_or(false)
+    cfg!(any(target_os = "macos", windows)) && copied().unwrap_or(false)
 }
 
 pub fn explain_connector(config: &Config, address: &Address) -> Result<()> {
@@ -144,21 +148,32 @@ pub fn explain_connector(config: &Config, address: &Address) -> Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn read_hidden() -> Result<String> {
+    Ok(rpassword::read_password()?)
+}
+
+#[cfg(not(windows))]
+fn read_hidden() -> Result<String> {
+    let echo = |setting: &str| Command::new("stty").arg(setting).stderr(Stdio::null()).status();
+    echo("-echo")?;
+    let answer = read_line();
+    echo("echo")?;
+    println!();
+    answer
+}
+
+fn read_line() -> Result<String> {
+    let mut answer = String::new();
+    anyhow::ensure!(std::io::stdin().read_line(&mut answer)? > 0, "stopped before the last step");
+    Ok(answer)
+}
+
 fn ask(question: &str, hidden: bool) -> Result<String> {
     print!("{question} ");
     std::io::stdout().flush()?;
-    let echo = |setting: &str| Command::new("stty").arg(setting).stderr(Stdio::null()).status();
-    if hidden {
-        echo("-echo")?;
-    }
-    let mut answer = String::new();
-    let read = std::io::stdin().read_line(&mut answer);
-    if hidden {
-        echo("echo")?;
-        println!();
-    }
-    anyhow::ensure!(read? > 0, "stopped before the last step");
-    Ok(answer.trim().into())
+    let answer = if hidden { read_hidden() } else { read_line() };
+    Ok(answer?.trim().into())
 }
 
 fn wait_for_the_answer(bots: &Bots, id: &str) -> Result<()> {

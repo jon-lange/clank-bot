@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use anyhow::Result;
 use clank::bots::{Bots, Web, link};
