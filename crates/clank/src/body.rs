@@ -1,3 +1,4 @@
+use crate::computer::is_the_robot;
 use crate::config::Config;
 use crate::neck::Neck;
 use crate::neck::idle::Idle;
@@ -7,8 +8,6 @@ use crate::state::{Phase, View};
 use clank_motion::Press;
 use std::sync::Arc;
 use std::time::Instant;
-
-const CAMERA_TURNS: bool = cfg!(not(target_os = "macos"));
 
 pub struct Body {
     pub neck: Neck,
@@ -49,9 +48,9 @@ impl Body {
             self.neck.pose(self.phase);
         }
         let (at, now) = (self.neck.at(), self.started.elapsed().as_secs_f64());
-        robot.face_toward(if CAMERA_TURNS { at.0 } else { 0.0 });
+        robot.face_toward(if is_the_robot() { at.0 } else { 0.0 });
         if let Some((left, up)) = robot.person() {
-            let place = if CAMERA_TURNS { (at.0 + left, at.1 + up) } else { (left, up) };
+            let place = if is_the_robot() { (at.0 + left, at.1 + up) } else { (left, up) };
             self.idle.saw(place, now as f32);
             if matches!(self.phase, Phase::Listening | Phase::Speaking) {
                 self.neck.follow((place.0 - at.0, place.1 - at.1));

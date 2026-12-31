@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev libssl-dev libdbus-1-dev
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm pkg-config libasound2-dev libudev-dev libdbus-1-dev libclang-dev libxcursor1 libasound2-plugins espeak-ng xvfb imagemagick pulseaudio pulseaudio-utils
       - uses: actions/cache@v4
         with:
           path: |
@@ -25,6 +25,7 @@ jobs:
           key: check-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: check-
       - run: scripts/check.sh
+      - run: scripts/try-on-linux.sh
       - run: scripts/firmware-try.sh
       - run: scripts/firmware-build.sh "$RUNNER_TEMP/fresh.uf2" && scripts/firmware-try.sh "$RUNNER_TEMP/fresh.uf2"
   pretend-pi:

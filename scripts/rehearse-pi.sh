@@ -9,7 +9,7 @@ if [ "$(id -u)" = 0 ]; then
   step "Make a stand-in Raspberry Pi with the real Raspberry Pi packages"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends ca-certificates curl sudo git grim nodejs procps socat >/dev/null
+  apt-get install -y -qq --no-install-recommends ca-certificates curl sudo git grim imagemagick nodejs procps socat >/dev/null
   pool=https://archive.raspberrypi.com/debian
   curl --retry 5 --retry-delay 5 -fsSLo /tmp/keyring.deb "$pool/pool/main/r/raspberrypi-archive-keyring/raspberrypi-archive-keyring_2025.1+rpt1_all.deb"
   apt-get install -y -qq /tmp/keyring.deb >/dev/null
@@ -50,6 +50,7 @@ grep -q 'systemctl enable clank.service' /tmp/asked.txt || fail "Clank would not
 
 step "Start him the way the Pi does"
 sed -i 's/^CLANK_AI=.*/CLANK_AI=demo/' .env
+export CLANK_ROBOT=on
 export XDG_RUNTIME_DIR=/tmp/run WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 start="$(sed -n 's/^ExecStart=//p' "$service")"
@@ -60,8 +61,13 @@ picture() { WAYLAND_DISPLAY=wayland-0 grim "$1"; }
 sleep 2
 picture /tmp/card.png || fail "there is no picture"
 [ "$(stat -c %s /tmp/card.png)" -gt 8000 ] || fail "the screen is empty"
+upside_down() {
+  picture /tmp/turned.png
+  [ "$(convert /tmp/turned.png -format '%[fx:p{930,650}.intensity>0.3&&p{350,70}.intensity<0.2]' info:)" = 1 ]
+}
+within 60 upside_down || fail "his face must be upside down, like his screen"
 step "Send a job to a pretend Bot and get its answer back"
-"$HOME/.cargo/bin/cargo" build --release --example pretend_bot >/tmp/build.log 2>&1 || fail "the pretend Bot did not build"
+"$HOME/.cargo/bin/cargo" build --release --no-default-features --example pretend_bot >/tmp/build.log 2>&1 || fail "the pretend Bot did not build"
 printf 'GROK_BOT_STAFF_URL=http://127.0.0.1:9767/routine\nGROK_BOT_STAFF_KEY=pretend\n' >>.env
 sleep infinity | target/release/examples/pretend_bot 9767 http://127.0.0.1:8766 data/link-key.txt >/tmp/bot.log 2>&1 &
 sleep 1

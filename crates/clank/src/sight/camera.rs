@@ -1,5 +1,5 @@
-#[cfg(not(target_os = "macos"))]
 use crate::Plain;
+use crate::computer::is_the_robot;
 use crate::faults::Step;
 use anyhow::Result;
 use image::codecs::jpeg::JpegEncoder;
@@ -34,20 +34,38 @@ pub struct Lens {
     pub flipped: bool,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(feature = "webcam")]
 mod webcam;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(feature = "webcam"))]
+mod webcam {
+    use crate::Plain;
+    use crate::sight::camera::Frames;
+    use anyhow::Result;
+    use image::RgbImage;
+
+    const LEFT_OUT: &str = "This Clank was built without webcams. Build him again with: cargo build --release";
+
+    pub fn photo(_: bool) -> Result<RgbImage> {
+        Err(Plain::error(LEFT_OUT))
+    }
+
+    pub fn watch(_: bool) -> Result<Frames> {
+        Err(Plain::error(LEFT_OUT))
+    }
+}
+
 const CAMERA_TROUBLE: &str = "I can't use the camera. Check its ribbon cable.";
 
-#[cfg(not(target_os = "macos"))]
 fn turned(flipped: bool) -> [&'static str; 2] {
     ["--rotation", if flipped { "180" } else { "0" }]
 }
 
-#[cfg(not(target_os = "macos"))]
 impl Camera for Lens {
     fn photo(&mut self) -> Result<RgbImage> {
+        if !is_the_robot() {
+            return webcam::photo(self.flipped);
+        }
         let arguments = ["-n", "-t", "800", "--width", "1024", "--height", "768", "-o", "-"];
         let mut command = std::process::Command::new("rpicam-still");
         let taken = command.args(arguments).args(turned(self.flipped)).output();
@@ -59,6 +77,9 @@ impl Camera for Lens {
     }
 
     fn watch(&mut self) -> Result<Frames> {
+        if !is_the_robot() {
+            return webcam::watch(self.flipped);
+        }
         let size = ["--width", "1280", "--height", "720", "--mode", "2304:1296"];
         let arguments = ["-n", "-t", "0", "--framerate", "10", "--codec", "yuv420", "--flush", "-o", "-"];
         let mut command = std::process::Command::new("rpicam-vid");

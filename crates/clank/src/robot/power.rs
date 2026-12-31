@@ -11,10 +11,6 @@ const TO_CLOSE: &str = "Good night.";
 const LONG_ENOUGH_TO_READ: Duration = Duration::from_secs(12);
 const TO_SHUT_DOWN: Duration = Duration::from_secs(120);
 
-pub fn is_his_own_pi(only_his_face: bool, computer: &str) -> bool {
-    cfg!(target_os = "linux") && only_his_face && computer.starts_with("Raspberry Pi")
-}
-
 pub fn goodbye(own_pi: bool) -> &'static str {
     if own_pi { TO_UNPLUG } else { TO_CLOSE }
 }

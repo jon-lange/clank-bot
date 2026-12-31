@@ -1,4 +1,4 @@
-use super::power::{is_his_own_pi, turn_off_within};
+use super::power::turn_off_within;
 use super::tests::{Heard, robot};
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
@@ -167,9 +167,6 @@ fn only_his_own_pi_is_ever_shut_down() {
         assert_eq!(asked, times);
         assert!(shared.leaving(), "his program stayed open");
     }
-    let (pi, board) = ("Raspberry Pi 5 Model B Rev 1.0\0", "ThinkPad X1");
-    assert!(is_his_own_pi(true, pi) == cfg!(target_os = "linux"));
-    assert!(!is_his_own_pi(false, pi) && !is_his_own_pi(true, board) && !is_his_own_pi(true, ""));
 }
 
 #[test]

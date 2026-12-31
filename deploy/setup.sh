@@ -53,7 +53,7 @@ rm -f "$may_turn_off"
 command -v cargo >/dev/null || [ -x "$HOME/.cargo/bin/cargo" ] ||
   curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
 export PATH="$HOME/.cargo/bin:$PATH"
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" cargo build --release
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" cargo build --release --no-default-features
 
 [ -f .env ] || cp .env.example .env
 chmod 600 .env

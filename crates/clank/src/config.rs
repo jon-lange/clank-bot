@@ -1,3 +1,4 @@
+use crate::computer::is_the_robot;
 use clank_motion::Fit;
 use jiff::civil::Time;
 use std::path::{Path, PathBuf};
@@ -229,7 +230,6 @@ impl Config {
         let (grok_key, openai_key, claude_key) = (key("XAI_API_KEY"), key("OPENAI_API_KEY"), key("ANTHROPIC_API_KEY"));
         let on = |name: &str, usual: bool| settings.get(name).map_or(usual, |value| value.eq_ignore_ascii_case("on"));
         let degrees = |name: &str| settings.get(name).and_then(|value| value.parse().ok()).unwrap_or(0.0);
-        let on_the_robot = cfg!(target_os = "linux");
         let wanted = settings.get("CLANK_AI").unwrap_or("grok").to_lowercase();
         let own = settings.get("CLANK_OWN_URL").zip(settings.get("CLANK_OWN_MODEL")).map(|(url, model)| OwnAi {
             name: settings.get("CLANK_OWN_NAME").unwrap_or("my own AI").into(),
@@ -270,12 +270,12 @@ impl Config {
             link_port: port("CLANK_LINK_PORT", 8766),
             wake: on("CLANK_WAKE", true),
             chat: on("CLANK_CHAT", true),
-            follow: on("CLANK_FOLLOW", on_the_robot),
+            follow: on("CLANK_FOLLOW", is_the_robot()),
             finds_talker: on("CLANK_FIND_TALKER", false),
-            notice: on("CLANK_NOTICE", on_the_robot),
+            notice: on("CLANK_NOTICE", is_the_robot()),
             lively: on("CLANK_LIVELY", true),
             quiet: settings.get("CLANK_QUIET").and_then(hours),
-            screen_flipped: on("CLANK_SCREEN_FLIPPED", on_the_robot),
+            screen_flipped: on("CLANK_SCREEN_FLIPPED", is_the_robot()),
             camera_flipped: on("CLANK_CAMERA_FLIPPED", false),
             motors_port: owned("CLANK_MOTORS_PORT"),
             neck: Fit {
@@ -344,6 +344,14 @@ mod tests {
         assert_eq!(set.neck, Fit { pan_zero: -3.5, tilt_backwards: true, ..Fit::default() });
         assert!(!set.chat && config("").chat);
         assert!(config("CLANK_FIND_TALKER=on").finds_talker && !config("").finds_talker);
+    }
+
+    #[test]
+    fn a_new_settings_file_keeps_the_camera_off_and_the_face_upright_except_on_the_robot() {
+        for text in ["", include_str!("../../../.env.example")] {
+            let set = config(text);
+            assert_eq!([set.follow, set.notice, set.screen_flipped], [is_the_robot(); 3]);
+        }
     }
 
     #[test]

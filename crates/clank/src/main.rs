@@ -7,6 +7,7 @@ use clank::bots::{Bots, Web};
 use clank::brain::Brain;
 use clank::brain::ai::Ais;
 use clank::character::Character;
+use clank::computer::{is_his_own_pi, is_the_robot};
 use clank::config::{Config, HOME};
 use clank::face::{Face, remote, window};
 use clank::faults::Step;
@@ -102,7 +103,9 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
         doors.push(Door::for_the_home(config.visitors_port, routes));
     }
     let doors = link::serve(doors)?;
-    show_phone(&doors, &shared, &character.name);
+    if is_the_robot() {
+        show_phone(&doors, &shared, &character.name);
+    }
     let eyes = Eyes::new(Box::new(lens(config)), shared.clone(), &config.data(""), config.finds_talker)?;
     if config.notice {
         eyes.learn(config.data("models/vision"));
@@ -156,14 +159,10 @@ fn show_phone(_: &tokio::runtime::Runtime, _: &Arc<Shared>, _: &str) {}
 fn pair_phone(config: &Config) -> Result<()> {
     let name = Character::load(config)?.name;
     #[cfg(target_os = "linux")]
-    return clank::phone::bluetooth::pair(&name);
-    #[cfg(not(target_os = "linux"))]
+    if is_the_robot() {
+        return clank::phone::bluetooth::pair(&name);
+    }
     Err(clank::Plain::error(format!("{name} can show your iPhone's notifications only on the robot itself.")))
-}
-
-fn is_his_own_pi(only_his_face: bool) -> bool {
-    let computer = std::fs::read_to_string("/proc/device-tree/model").unwrap_or_default();
-    power::is_his_own_pi(only_his_face, &computer)
 }
 
 fn turn_off(shared: &Shared) -> Result<()> {

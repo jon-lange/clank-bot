@@ -5,6 +5,7 @@ pub mod brain;
 pub mod character;
 pub mod checkup;
 pub mod coder;
+pub mod computer;
 pub mod config;
 pub mod dials;
 pub mod errand;

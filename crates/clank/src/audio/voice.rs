@@ -1,3 +1,4 @@
+use crate::Plain;
 use crate::audio::live::{Live, Opening};
 use crate::audio::sound::{Meter, Playback};
 use crate::config::{Config, Key};
@@ -99,6 +100,13 @@ impl Online {
     }
 }
 
+fn voiceless(problem: std::io::Error) -> anyhow::Error {
+    match problem.kind() {
+        std::io::ErrorKind::NotFound => Plain::error("This computer has no voice yet. Install espeak-ng."),
+        _ => problem.into(),
+    }
+}
+
 struct Computer;
 
 impl Computer {
@@ -115,7 +123,7 @@ impl Computer {
             espeak.arg("-w").arg(&file);
             espeak
         };
-        let read = command.arg("--").arg(text).status().map_err(anyhow::Error::from).and_then(|status| {
+        let read = command.arg("--").arg(text).status().map_err(voiceless).and_then(|status| {
             anyhow::ensure!(status.success(), "the computer's own voice failed");
             let mut wav = hound::WavReader::open(&file)?;
             let samples = wav.samples::<i16>().map(|sample| sample.map(|sample| f32::from(sample) / 32768.0));
@@ -291,6 +299,12 @@ mod tests {
         assert_eq!(level(best(None, backup).unwrap()), 0.2);
         let failing = Err(anyhow::anyhow!("no money left"));
         assert_eq!(level(best([failing, Ok(sound(0.3))], backup).unwrap()), 0.3);
+    }
+
+    #[test]
+    fn a_computer_without_a_voice_says_what_to_install() {
+        let missing = voiceless(std::io::ErrorKind::NotFound.into());
+        assert!(missing.to_string().contains("Install espeak-ng"), "{missing}");
     }
 
     #[test]

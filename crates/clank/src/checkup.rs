@@ -5,6 +5,7 @@ use crate::audio::sound::{Microphone, chime, loudness};
 use crate::audio::voice::{Speaker, Voice};
 use crate::brain::ai::Ais;
 use crate::character::Character;
+use crate::computer::is_the_robot;
 use crate::config::{Config, Provider};
 use crate::faults::Faults;
 use crate::sight::camera::{Camera, Lens};
@@ -186,7 +187,7 @@ pub fn skills(config: &Config) {
 }
 
 pub fn run(config: &Config) {
-    if cfg!(target_os = "linux") {
+    if is_the_robot() {
         println!("{}", line("Raspberry Pi", computer()));
     }
     println!("{}", line("Microphone", microphone()));

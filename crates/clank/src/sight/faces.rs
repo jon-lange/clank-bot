@@ -1,3 +1,4 @@
+use crate::computer::is_the_robot;
 use crate::sight::net::{Net, Point, Shape, colors_first, fitted};
 use anyhow::Result;
 use image::RgbImage;
@@ -7,7 +8,8 @@ const SIDE: u32 = 640;
 const STEPS: [usize; 3] = [8, 16, 32];
 const SURE: f32 = 0.7;
 const SAME: f32 = 0.3;
-const ACROSS: f32 = if cfg!(target_os = "macos") { 65.0 } else { 102.0 };
+const ACROSS_WEBCAM: f32 = 65.0;
+const ACROSS_HIS_CAMERA: f32 = 102.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
@@ -87,7 +89,8 @@ impl Faces {
 }
 
 pub fn direction((x, y): Point, (width, height): (u32, u32)) -> Point {
-    let reach = (ACROSS / 2.0).to_radians().tan() / (width as f32 / 2.0);
+    let across = if is_the_robot() { ACROSS_HIS_CAMERA } else { ACROSS_WEBCAM };
+    let reach = (across / 2.0).to_radians().tan() / (width as f32 / 2.0);
     let angle = |place: f32, length: u32| ((length as f32 / 2.0 - place) * reach).atan().to_degrees();
     (angle(x, width), angle(y, height))
 }

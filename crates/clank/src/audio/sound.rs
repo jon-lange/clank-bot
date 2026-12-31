@@ -93,6 +93,17 @@ fn blame(step: Step, problem: &anyhow::Error, part: &str) -> anyhow::Error {
     Plain::error(part)
 }
 
+fn once_each<T: std::fmt::Display>(mut tell: impl FnMut(&str)) -> impl FnMut(T) {
+    let mut before = String::new();
+    move |problem| {
+        let problem = problem.to_string();
+        if problem != before {
+            tell(&problem);
+            before = problem;
+        }
+    }
+}
+
 pub struct Microphone {
     _stream: Option<Stream>,
     blocks: Receiver<Vec<f32>>,
@@ -145,7 +156,7 @@ where
         let mono = |frame: &[T]| frame.iter().map(|s| s.to_sample::<f32>()).sum::<f32>() / channels as f32;
         drop(to.try_send(data.chunks_exact(channels).map(mono).collect()));
     };
-    Ok(device.build_input_stream(config, hear, |problem| eprintln!("{}: {problem}", Step::Hearing), None)?)
+    Ok(device.build_input_stream(config, hear, once_each(|problem| eprintln!("{}: {problem}", Step::Hearing)), None)?)
 }
 
 pub struct Playback {
@@ -201,7 +212,12 @@ fn talk<T: SizedSample + FromSample<f32>>(
             frame.fill(T::from_sample(mouth.sample() * mouth.volume));
         }
     };
-    Ok(device.build_output_stream(config, speak, |problem| eprintln!("{}: {problem}", Step::Speaking), None)?)
+    Ok(device.build_output_stream(
+        config,
+        speak,
+        once_each(|problem| eprintln!("{}: {problem}", Step::Speaking)),
+        None,
+    )?)
 }
 
 impl Playback {
@@ -289,6 +305,15 @@ pub fn chime(rising: bool, volume: f32) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_problem_that_goes_on_is_told_once() {
+        let mut told = Vec::new();
+        let mut tell = once_each(|problem| told.push(problem.to_owned()));
+        ["busy", "busy", "busy", "gone", "busy"].into_iter().for_each(&mut tell);
+        drop(tell);
+        assert_eq!(told, ["busy", "gone", "busy"]);
+    }
 
     #[test]
     fn stretching_in_pieces_matches_stretching_at_once() {
