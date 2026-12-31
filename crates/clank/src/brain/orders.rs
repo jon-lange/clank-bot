@@ -32,19 +32,89 @@ const ORDERS: [&str; 30] = [
     "save that",
     "for future reference",
 ];
-const RECALLS: [&str; 6] = [
+const RECALLS: [&str; 11] = [
     "remember when ",
+    "remember the time ",
+    "remember the day ",
+    "remember the night ",
+    "remember the year ",
+    "remember nothing ",
     "remember that time ",
     "remember i told ",
     "remember i said ",
     "remember you told ",
     "remember you said ",
 ];
-const REFUSALS: [&str; 10] = ["dont", "not", "never", "cant", "cannot", "didnt", "wont", "doesnt", "neednt", "wouldnt"];
-
-fn refuses(words: &[&str]) -> bool {
-    words.iter().any(|word| REFUSALS.contains(word))
-}
+const TELLS_HIM: [&str; 34] = [
+    "i",
+    "im",
+    "id",
+    "we",
+    "want",
+    "wanted",
+    "need",
+    "would",
+    "like",
+    "love",
+    "ask",
+    "asking",
+    "telling",
+    "expect",
+    "trust",
+    "its",
+    "it",
+    "is",
+    "be",
+    "important",
+    "good",
+    "great",
+    "nice",
+    "best",
+    "for",
+    "just",
+    "also",
+    "really",
+    "still",
+    "now",
+    "clank",
+    "hey",
+    "you",
+    "to",
+];
+const TELLS_A_STORY: [&str; 32] = [
+    "i",
+    "im",
+    "ive",
+    "id",
+    "ill",
+    "we",
+    "were",
+    "weve",
+    "he",
+    "hes",
+    "she",
+    "shes",
+    "they",
+    "theyre",
+    "my",
+    "our",
+    "his",
+    "her",
+    "their",
+    "it",
+    "its",
+    "the",
+    "a",
+    "people",
+    "everyone",
+    "everybody",
+    "nobody",
+    "if",
+    "when",
+    "whenever",
+    "sometimes",
+    "every",
+];
 
 fn is_an_order(words: &[&str], is_asked: bool) -> bool {
     let leads = ["do", "yes", "yeah", "also", "always", "but", "to", "try", "must", "should", "have", "need", "lets"];
@@ -55,7 +125,16 @@ fn is_an_order(words: &[&str], is_asked: bool) -> bool {
     let order = format!("{} ", order.copied().collect::<Vec<_>>().join(" "));
     let is_one = ORDERS.iter().any(|start| order.starts_with(&format!("{start} ")));
     let is_clear = !is_asked || !order.starts_with("remember ") || order.starts_with("remember that ");
-    is_one && is_clear && !refuses(before) && !asks
+    let before = before.rsplit(|word| ["and", "then", "so", "but", "please"].contains(word)).next().unwrap_or_default();
+    is_one && is_clear && before.iter().all(|word| TELLS_HIM.contains(word)) && !asks
+}
+
+fn points_back(part: &str) -> bool {
+    let ends = [" and remember that", " and dont forget that", " and dont forget it"];
+    let before = ends.iter().find_map(|end| part.trim_end().strip_suffix(end));
+    before.is_some_and(|before| {
+        !has_a_word(before, &["not", "no", "never", "dont", "neednt", "shouldnt", "wouldnt", "cant"])
+    })
 }
 
 pub fn asks_to_remember(said: &str) -> bool {
@@ -65,12 +144,18 @@ pub fn asks_to_remember(said: &str) -> bool {
         let recalls = RECALLS.iter().any(|words| whole.contains(words));
         let asks_you = ["can you", "could you", "will you", "would you"].iter().any(|ask| whole.contains(ask));
         let mut parts = sentence.split([',', ';', ':']).map(simple);
-        let mut is_quoted = false;
+        let (mut is_quoted, mut is_a_story) = (false, false);
         let is_told = parts.any(|part| {
             let words: Vec<_> = part.split_whitespace().collect();
-            let mut clauses = words.split(|word| ["and", "then", "so", "please"].contains(word));
-            let is_told = !is_quoted && clauses.any(|words| is_an_order(words, is_asked));
-            is_quoted |= has_a_word(&part, &["said", "says", "told"]);
+            let goes_on = is_a_story && words.first() == Some(&"then");
+            let first = words.iter().find(|word| !["and", "but", "so", "well", "then"].contains(word));
+            is_a_story |= first.is_some_and(|word| TELLS_A_STORY.contains(word));
+            is_a_story |= words.iter().any(|word| ["i", "we", "he", "she", "they"].contains(word));
+            let joins = if is_a_story { &["so", "please"][..] } else { &["and", "then", "so", "please"] };
+            let mut clauses = words.split(|word| joins.contains(word));
+            let is_told = points_back(&part) || !goes_on && clauses.any(|words| is_an_order(words, is_asked));
+            let is_told = is_told && !is_quoted;
+            is_quoted |= has_a_word(&part, &["said", "says", "told", "reads", "say", "tell", "goes"]);
             is_told
         });
         is_told && !recalls && (!is_asked || asks_you)

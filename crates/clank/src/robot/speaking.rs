@@ -85,6 +85,7 @@ impl Robot {
     }
 
     pub(super) fn speak(&mut self, shown: &str, spoken: &str) {
+        self.brain.drop_offer();
         if self.shared.leaving() {
             return;
         }

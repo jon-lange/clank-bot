@@ -113,7 +113,16 @@ const REQUESTS: [&str; 29] = [
 const IN_AN_ORDER: [&str; 10] =
     ["keep", "mind", "memorize", "write", "store", "save", "make", "sure", "future", "reference"];
 const ABOUT_NOTES: [&str; 4] = ["remember", "forget", "note", "notes"];
-const PROMISES: [&str; 9] = [
+const PROMISES: [&str; 18] = [
+    "duly noted",
+    "i shall remember",
+    "im going to remember",
+    "ill never forget that",
+    "ill never forget it",
+    "ill make a mental note",
+    "committed to memory",
+    "ill store that",
+    "ive saved that",
     "ill remember",
     "ill keep that in mind",
     "ill keep this in mind",
@@ -165,6 +174,8 @@ pub(super) fn promises_to_remember(told: &str) -> bool {
     let told = told.replace(['\n', '-'], " ");
     let words = format!(" {} ", simple(&told).split_whitespace().collect::<Vec<_>>().join(" "));
     let words = words.replace(" i will not ", " i wont ").replace(" i will ", " ill ").replace(" i have ", " ive ");
+    let words =
+        words.replace(" certainly ", " ").replace(" definitely ", " ").replace(" written that down ", " noted ");
     PROMISES.iter().any(|promise| words.contains(&format!(" {promise} "))) || told.split(['.', ',', '!']).any(is_noted)
 }
 

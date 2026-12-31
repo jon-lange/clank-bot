@@ -91,3 +91,24 @@ fn an_answer_to_turning_off_is_no_yes_to_a_note() {
     assert!(turns.iter().any(|turn| turn.content == "Okay."), "he did not hear the answer");
     assert!(clank.brain.memory.facts().is_empty(), "{:?}", clank.brain.memory.facts());
 }
+
+#[test]
+fn a_yes_to_something_he_said_since_is_no_yes_to_the_note() {
+    let mut kept = Vec::new();
+    for (since, event) in [
+        ("a timer", Event::Ring("Time for pasta.".into())),
+        ("a notice", Event::Noticed { words: "Your print is done.".into(), urgent: true }),
+        ("a greeting", Event::Back(None)),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut clank, _) = hears(&folder, &["I'm a vegan", "Okay."]);
+        clank.chat = false;
+        clank.handle(Event::Talk);
+        clank.handle(event);
+        clank.handle(Event::Talk);
+        if !clank.brain.memory.facts().is_empty() {
+            kept.push(since);
+        }
+    }
+    assert!(kept.is_empty(), "an okay to {kept:?} stored the note");
+}

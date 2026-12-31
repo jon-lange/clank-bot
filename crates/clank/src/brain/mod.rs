@@ -459,6 +459,8 @@ mod keep_talk_tests;
 #[cfg(test)]
 mod keep_tests;
 #[cfg(test)]
+mod last_tests;
+#[cfg(test)]
 mod notes_tests;
 #[cfg(test)]
 mod offer_tests;

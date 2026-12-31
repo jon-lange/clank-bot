@@ -233,6 +233,11 @@ impl Brain {
             let task: String = task.trim_end_matches('.').chars().take(LONGEST_TASK).collect();
             let question = format!("Shall I pass this to {bot}: {task}?");
             offer.drops.clear();
+            if !self.memory.in_the_way_of(&offer.facts, offer.told_by.as_deref(), &reply.drops).is_empty() {
+                offer.facts.clear();
+                reply.say(FULL);
+                reply.say(NOT_NOTED);
+            }
             self.read_back(said, &offer, reply);
             reply.say(&question);
         } else {
