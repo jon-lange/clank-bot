@@ -34,6 +34,10 @@ pub trait Voice: Send {
     }
 
     fn get_ready(&mut self) {}
+
+    fn is_there(&self) -> bool {
+        true
+    }
 }
 
 type Pieces = Box<dyn Iterator<Item = Result<Vec<f32>>> + Send>;
@@ -267,6 +271,10 @@ impl Voice for Speaker {
         if let Some(Online::Grok { key, name }) = self.online.first() {
             self.opening = Some(Live::open(live_address(name), key.clone()));
         }
+    }
+
+    fn is_there(&self) -> bool {
+        self.out.is_there()
     }
 }
 

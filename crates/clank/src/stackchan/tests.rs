@@ -19,6 +19,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use tungstenite::Message;
 
+mod lost_tests;
 #[path = "../../tests/pretend_body/mod.rs"]
 mod pretend;
 mod real_body_tests;
@@ -86,6 +87,10 @@ impl Voice for Tone {
         let mut playing = self.out.open(22050, volume, meter.clone())?;
         playing.feed(&tone(22050, self.seconds), stop)?;
         playing.finish(stop)
+    }
+
+    fn is_there(&self) -> bool {
+        self.out.is_there()
     }
 }
 

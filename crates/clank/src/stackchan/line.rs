@@ -53,6 +53,12 @@ pub struct Line {
     news: Condvar,
 }
 
+impl State {
+    fn leave(&mut self) {
+        *self = Self { seat: self.seat + 1, opened: self.opened, ..Self::default() };
+    }
+}
+
 pub struct Seat {
     line: Arc<Line>,
     number: u64,
@@ -113,8 +119,18 @@ impl Line {
     }
 
     pub fn was_played(&self, seat: u64) -> Result<()> {
-        let state = lock(&self.state);
-        if state.seat == seat && state.played { Ok(()) } else { Err(Plain::refusal(LOST)) }
+        let mut state = lock(&self.state);
+        if state.seat == seat && state.played {
+            return Ok(());
+        }
+        if state.seat == seat {
+            state.leave();
+        }
+        Err(Plain::refusal(LOST))
+    }
+
+    pub fn is_ready(&self) -> bool {
+        lock(&self.state).ready
     }
 
     pub fn wait(&self, seat: u64, until: Instant, stop: &AtomicBool, enough: impl Fn(bool) -> bool) -> Result<()> {
@@ -182,7 +198,7 @@ impl Seat {
 
 impl Drop for Seat {
     fn drop(&mut self) {
-        self.mine(|state| *state = State { seat: state.seat + 1, opened: state.opened, ..State::default() });
+        self.mine(State::leave);
     }
 }
 

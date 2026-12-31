@@ -1,7 +1,7 @@
 use crate::audio::sound::chime;
 use crate::faults::Step;
 use crate::robot::answering::Mouth;
-use crate::robot::shared::title;
+use crate::robot::shared::{Event, title};
 use crate::robot::{Robot, Start};
 use crate::state::{Card, Mood, Phase, Rest, Sender};
 use crate::{Plain, lock};
@@ -10,8 +10,21 @@ use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 const RINGS: usize = 3;
+const AWAY: &str = "While my body was away: ";
 
 impl Robot {
+    pub(super) fn show_what_waited(&mut self) {
+        if self.voice.is_there() {
+            for event in self.mind.unheard() {
+                self.shared.tell(event);
+            }
+        }
+        let awake = lock(&self.shared.view).rest == Rest::Awake;
+        if awake && self.mind.holds() && !self.shared.bots.owners.is_stranger() {
+            self.wake_up();
+        }
+    }
+
     pub(super) fn ring(&mut self, words: &str) {
         let card = Card { title: words.into(), text: String::new(), from: Sender::Clank };
         self.shared.change(|view| {
@@ -23,7 +36,12 @@ impl Robot {
                 break;
             }
             self.chime(true);
-            self.speak("", words);
+            if !self.is_heard("", words) {
+                if !words.starts_with(AWAY) {
+                    self.mind.say_later(Event::Ring(format!("{AWAY}{words}")));
+                }
+                break;
+            }
         }
     }
 
@@ -86,19 +104,25 @@ impl Robot {
     }
 
     pub(super) fn speak(&mut self, shown: &str, spoken: &str) {
+        self.is_heard(shown, spoken);
+    }
+
+    fn is_heard(&mut self, shown: &str, spoken: &str) -> bool {
         self.brain.drop_offer();
         if self.shared.leaving() {
-            return;
+            return true;
         }
         if self.shared.settle(|view| (view.phase, view.caption) = (Phase::Speaking, shown.into())).is_err() {
-            return;
+            return true;
         }
         let (volume, shared) = (self.brain.dials.volume(), &self.shared);
         let (voice, ears) = (self.voice.as_mut(), self.ears.as_mut());
         let mouth = Mouth { voice, ears, shared, volume, wake: self.wake };
         let (said, called) = mouth.say(std::iter::once(spoken.to_owned()));
         self.mind.interrupted |= called;
+        let lost = said.as_ref().is_err_and(Plain::is_refusal) && !shared.stop.load(Ordering::Relaxed);
         self.could_not_speak(said, if shown.is_empty() { spoken } else { shown });
+        !lost
     }
 
     pub(super) fn could_not_speak(&self, said: Result<()>, words: &str) {
@@ -116,17 +140,23 @@ impl Robot {
             format!("{}. {}", card.title, card.text)
         };
         self.shared.change(|view| {
-            (view.card, view.photo, view.mood) = (Some(card), None, Mood::Curious);
+            (view.card, view.photo, view.mood) = (Some(card.clone()), None, Mood::Curious);
             view.caption.clear();
         });
         if let Some(job) = job {
             words += &self.brain.how_to_answer(job);
-            self.brain.bots.told(job)?;
         }
         self.mind.shown = (!aloud).then(Instant::now);
         if aloud && !self.mind.hushed {
-            self.speak("", &crate::speech::plain(&words));
+            if !self.is_heard("", &crate::speech::plain(&words)) {
+                let aloud = self.mind.lost.replace(card.clone()).as_ref() != Some(&card);
+                self.mind.say_later(Event::Card { card, aloud, job: job.map(Into::into) });
+                return Ok(());
+            }
             self.mind.hushed = self.shared.stop.load(Ordering::Relaxed);
+        }
+        if let Some(job) = job {
+            self.brain.bots.told(job)?;
         }
         if aloud && expected && self.may_chat() { self.converse(Start::Chat) } else { Ok(()) }
     }

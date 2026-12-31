@@ -200,6 +200,9 @@ pub trait Playing {
 
 pub trait Loudspeaker: Send {
     fn open(&self, rate: u32, volume: f32, meter: Arc<Meter>) -> Result<Box<dyn Playing>>;
+    fn is_there(&self) -> bool {
+        true
+    }
 }
 
 pub struct ThisSpeaker;

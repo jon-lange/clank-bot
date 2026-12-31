@@ -59,7 +59,9 @@ but can't hear or say anything.
 The link is always encrypted. The body trusts only the one certificate that Clank made, and Clank only a body whose key he
 knows. [PROTOCOL.md](../bodies/stackchan/PROTOCOL.md) has every message and limit.
 
-A lost link ends the talk, and the body has to be touched again. Timers and messages can't be heard while it is away.
+A lost link ends the talk, and the body has to be touched again. Timers and the last 20 messages wait while it is away, and
+he says them when it is back. If the link breaks again while he says a message, it is only on the screen the
+next time. An answer that was cut off is not said again: touch him and ask.
 
 ## Try it without a robot
 

@@ -56,9 +56,7 @@ fn he_does_not_believe_that_a_body_without_power_heard_him() {
     }
 }
 
-#[test]
-fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
-    let home = Home::new(&["hello", "thanks"], 6.0);
+pub fn halting(home: &Home, every: Duration, stands_still: Duration) -> String {
     let relay = TcpListener::bind("127.0.0.1:0").unwrap();
     let (shaky, steady) = (relay.local_addr().unwrap().to_string(), home.address.clone());
     std::thread::spawn(move || {
@@ -68,8 +66,8 @@ fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
         std::thread::spawn(move || std::io::copy(&mut near_too, &mut far_too));
         let (mut bytes, mut paused) = ([0; 4096], Instant::now());
         while let Ok(read @ 1..) = far.read(&mut bytes) {
-            if paused.elapsed() > Duration::from_secs(2) {
-                wait(Duration::from_millis(1500));
+            if paused.elapsed() > every {
+                wait(stands_still);
                 paused = Instant::now();
             }
             if near.write_all(&bytes[..read]).is_err() {
@@ -77,6 +75,13 @@ fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
             }
         }
     });
+    shaky
+}
+
+#[test]
+fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
+    let home = Home::new(&["hello", "thanks"], 6.0);
+    let shaky = halting(&home, Duration::from_secs(2), Duration::from_millis(1500));
     let mut body = home.visit(&shaky, "desk").unwrap();
     body.questions = (0..2).map(|_| question()).collect();
     body.touch().unwrap();

@@ -1,5 +1,5 @@
 use crate::robot::shared::Event;
-use crate::state::Rest;
+use crate::state::{Card, Rest};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -28,6 +28,8 @@ pub enum Welcome {
 pub struct Mind {
     waiting: VecDeque<Event>,
     held: VecDeque<Event>,
+    unheard: VecDeque<Event>,
+    pub(super) lost: Option<Card>,
     expected: Option<String>,
     turns: usize,
     pub(super) shown: Option<Instant>,
@@ -51,6 +53,14 @@ fn within(moment: Option<Instant>, limit: Duration) -> bool {
     moment.is_some_and(|moment| moment.elapsed() <= limit)
 }
 
+fn keep(list: &mut VecDeque<Event>, event: Event) {
+    if list.len() >= MOST_HELD {
+        let spare = list.iter().position(|event| !matches!(event, Event::Card { job: Some(_), .. } | Event::Ring(_)));
+        list.remove(spare.unwrap_or(0));
+    }
+    list.push_back(event);
+}
+
 impl Mind {
     pub(super) fn queue(&mut self, event: Event) {
         if matches!(event, Event::Poked) {
@@ -68,11 +78,15 @@ impl Mind {
     }
 
     pub(super) fn hold(&mut self, event: Event) {
-        if self.held.len() >= MOST_HELD {
-            let spare = self.held.iter().position(|event| !matches!(event, Event::Card { job: Some(_), .. }));
-            self.held.remove(spare.unwrap_or(0));
-        }
-        self.held.push_back(event);
+        keep(&mut self.held, event);
+    }
+
+    pub(super) fn say_later(&mut self, event: Event) {
+        keep(&mut self.unheard, event);
+    }
+
+    pub(super) fn unheard(&mut self) -> VecDeque<Event> {
+        std::mem::take(&mut self.unheard)
     }
 
     pub(super) fn holds(&self) -> bool {

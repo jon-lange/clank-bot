@@ -261,7 +261,7 @@ impl Visit<'_> {
                 _ => {}
             }
         }
-        anyhow::bail!("the same body came in again")
+        anyhow::bail!("it never said that he was heard, or the same body came in again")
     }
 }
 

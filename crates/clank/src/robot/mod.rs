@@ -163,13 +163,6 @@ impl Robot {
         self.mind.welcome == Welcome::Due && here
     }
 
-    fn show_what_waited(&mut self) {
-        let awake = lock(&self.shared.view).rest == Rest::Awake;
-        if awake && self.mind.holds() && !self.shared.bots.owners.is_stranger() {
-            self.wake_up();
-        }
-    }
-
     fn keep_time(&mut self) -> Option<Event> {
         let now = ZonedDateTime::now();
         let night = is_night(self.quiet, now.time());
@@ -201,6 +194,9 @@ impl Robot {
     }
 
     fn due(&mut self) -> Option<String> {
+        if !self.voice.is_there() {
+            return None;
+        }
         let due = self.brain.timers.due(&ZonedDateTime::now());
         self.shared.faults.blame(Step::Memory, due).ok().flatten()
     }
@@ -483,6 +479,8 @@ mod greeting_tests;
 mod guilt_tests;
 #[cfg(test)]
 mod keep_tests;
+#[cfg(test)]
+mod lost_tests;
 #[cfg(test)]
 mod palm_tests;
 #[cfg(test)]

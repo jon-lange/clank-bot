@@ -38,6 +38,10 @@ impl Loudspeaker for FarSpeaker {
             ended: false,
         }))
     }
+
+    fn is_there(&self) -> bool {
+        self.0.is_ready()
+    }
 }
 
 impl FarPlaying {

@@ -56,7 +56,7 @@ while `mic` is false. Each side ignores what it doesn't know.
 | `hello` | `protocol`, `firmware`: `clank-stackchan`, `build`, `mic`, `speaker`, `features` | First |
 | `talk` | `action`: `start` or `stop` | Someone touched the screen or the head. Also `stop` when the body closed a microphone that was open too long |
 | `interrupt` | | Someone touched it while he spoke. The body is already silent. Like `stop`, it ends the talk |
-| `played` | | The speaker finished after `speech` `end` or `cancel`. Clank waits for it after `end`. If it doesn't come within 10 seconds of the last sound, he says that he lost his body |
+| `played` | | The speaker finished after `speech` `end` or `cancel`. Clank waits for it after `end`. If it doesn't come within 10 seconds of the last sound, nobody heard him: he ends the link, and the body can connect again. A slow network is no problem, because the body itself gives up after 7 silent seconds |
 
 ## From the computer
 

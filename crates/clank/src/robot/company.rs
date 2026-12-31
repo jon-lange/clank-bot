@@ -18,6 +18,7 @@ const TOO_LATE: Duration = Duration::from_secs(10);
 impl Robot {
     fn had_enough(&self) -> bool {
         self.mind.interrupted
+            || !self.voice.is_there()
             || self.shared.leaving()
             || self.shared.stop.load(Ordering::Relaxed)
             || lock(&self.shared.view).muted
