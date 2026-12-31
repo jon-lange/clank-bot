@@ -277,6 +277,9 @@ He also found the bug where corrections got lost, and wrote the first version of
 More ideas came from X: dropping a question with a palm from [@Echo1111bBi](https://x.com/Echo1111bBi), showing what leaves
 from [@zjeep02](https://x.com/zjeep02), and the head that turns away from [@dannyow](https://x.com/dannyow).
 
+The unfinished software for a StackChan body starts from [my-botstack](https://github.com/fredericalix/my-botstack) by
+Frédéric Alix.
+
 ## Support Clank
 
 Clank is free and open source. The best ways to help are to star the repo, build your own, share photos of it, and

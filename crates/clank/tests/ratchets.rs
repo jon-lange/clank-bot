@@ -106,13 +106,18 @@ const LAYERS: [&str; 97] = [
     "visitors",
 ];
 const TOP: &str = "face::window";
+const COPIED_UNCHANGED: [&str; 3] = [
+    "bodies/stackchan/flash.sh",
+    "bodies/stackchan/main/idf_component.yml",
+    "bodies/stackchan/components/botstack/idf_component.yml",
+];
 const ONLY_SHELVES: [&str; 3] = ["lib", "audio", "sight"];
 
 fn tracked(endings: &[&str]) -> Vec<(String, String)> {
     let list = Command::new("git").args(["ls-files", "-co", "--exclude-standard"]).current_dir(HOME).output().unwrap();
     let names = String::from_utf8(list.stdout).unwrap();
     let wanted = names.lines().filter(|name| endings.iter().any(|ending| name.ends_with(ending)));
-    let wanted = wanted.filter(|name| !name.starts_with("vendor/"));
+    let wanted = wanted.filter(|name| !name.starts_with("vendor/") && !COPIED_UNCHANGED.contains(name));
     let there = wanted.filter(|name| Path::new(HOME).join(name).exists());
     there.map(|name| (name.to_owned(), fs::read_to_string(Path::new(HOME).join(name)).unwrap())).collect()
 }
