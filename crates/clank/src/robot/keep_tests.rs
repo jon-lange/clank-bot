@@ -121,6 +121,6 @@ fn poking_his_face_does_not_lose_an_offer_that_waits_for_a_yes() {
     clank.handle(Event::Talk);
     clank.note_what_he_asks();
     clank.shared.clear();
-    (0..9).for_each(|_| clank.shared.tap());
+    clank.shared.finger_taps(9);
     assert_eq!((clank.shared.view().poked, clank.brain.awaits_an_answer()), (None, true));
 }

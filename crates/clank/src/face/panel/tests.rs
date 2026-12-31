@@ -74,7 +74,10 @@ fn a_short_tap_still_talks_once_and_shows_at_once_that_he_felt_it() {
 fn taps_without_end_talk_twice_at_most_and_a_hold_still_opens_the_panel() {
     let mut desk = Desk::new();
     desk.robot.expects_nothing();
-    (0..30).for_each(|_| desk.press(60, TURN_OFF));
+    for _ in 0..30 {
+        desk.robot.finger_rests();
+        desk.press(60, TURN_OFF);
+    }
     let asked = desk.asked();
     assert_eq!(asked.iter().filter(|what| **what == "talk").count(), 2, "{asked:?}");
     desk.press(2100, TURN_OFF);

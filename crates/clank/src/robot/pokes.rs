@@ -5,6 +5,7 @@ const FREE_TAPS: usize = 2;
 const ANNOYING: usize = 5;
 const MADDENING: usize = 8;
 const QUICK: Duration = Duration::from_millis(1500);
+const TOO_QUICK_FOR_A_FINGER: Duration = Duration::from_millis(90);
 const TOO_QUICK_FOR_WORDS: Duration = Duration::from_millis(600);
 const HAND_IS_GONE: Duration = Duration::from_millis(500);
 const A_LOOK_LASTS: Duration = Duration::from_millis(1500);
@@ -26,6 +27,9 @@ pub(super) struct Pokes {
 impl Pokes {
     pub fn tap(&mut self, now: Instant, words: bool) -> bool {
         let quiet = self.quiet_for(now);
+        if quiet < TOO_QUICK_FOR_A_FINGER {
+            return self.is_poked(now);
+        }
         let words = words && quiet >= TOO_QUICK_FOR_WORDS;
         if words || quiet > QUICK && !self.complaining {
             self.forget();
@@ -59,7 +63,7 @@ impl Pokes {
     pub fn complains(&mut self, now: Instant) -> Option<Poke> {
         let step = self.step().filter(|step| *step != Poke::Look && self.complained != Some(*step))?;
         self.aloud.retain(|when| now.duration_since(*when) < LOUD_AGAIN_AFTER);
-        if !(HAND_IS_GONE..=QUICK).contains(&self.quiet_for(now)) || self.aloud.len() >= MOST_ALOUD {
+        if !self.hand_is_gone(now) || self.quiet_for(now) > QUICK || self.aloud.len() >= MOST_ALOUD {
             return None;
         }
         self.aloud.push(now);
@@ -67,10 +71,19 @@ impl Pokes {
         Some(step)
     }
 
+    pub fn hand_is_gone(&self, now: Instant) -> bool {
+        self.quiet_for(now) >= HAND_IS_GONE
+    }
+
     pub fn complained(&mut self, now: Instant) {
         if std::mem::take(&mut self.complaining) {
             self.last = Some(now);
         }
+    }
+
+    #[cfg(test)]
+    pub fn wait(&mut self, time: Duration) {
+        self.last = self.last.and_then(|last| last.checked_sub(time));
     }
 
     fn step(&self) -> Option<Poke> {
@@ -148,6 +161,18 @@ mod tests {
         hand.taps(8);
         hand.after(1600);
         assert_eq!((hand.taps(2), hand.after(0)), (vec![false; 2], None), "an angry face kept someone waiting");
+    }
+
+    #[test]
+    fn a_jittery_screen_that_reports_a_tap_twice_does_not_make_him_angry() {
+        let mut hand = Hand::new();
+        let bounce = Duration::from_millis(40);
+        for _ in 0..2 {
+            hand.taps(1);
+            assert!(!hand.pokes.tap(hand.now + bounce, false), "one tap counted twice");
+        }
+        assert_eq!((hand.after(40), hand.taps(1)), (None, vec![true]));
+        assert!(hand.pokes.tap(hand.now + bounce, false), "a bounce of the third tap opened a talk");
     }
 
     #[test]

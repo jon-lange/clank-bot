@@ -68,7 +68,7 @@ fn awake(folder: &tempfile::TempDir) -> Parts {
 }
 
 fn taps(shared: &Shared, count: usize) {
-    (0..count).for_each(|_| shared.tap());
+    shared.finger_taps(count);
 }
 
 fn touch(shared: &Shared) {
@@ -254,6 +254,32 @@ fn his_button_his_name_and_a_timer_end_his_anger_and_a_hand_does_not_count_as_a_
         clank.shared.clear();
         assert_eq!(clank.shared.view().poked, None);
     }
+}
+
+#[test]
+fn he_swallows_his_complaint_when_muted_or_tapped_just_before_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, events, heard, _) = awake(&folder);
+    taps(&clank.shared, 5);
+    let event = clank.next(&events).unwrap();
+    clank.shared.tap();
+    clank.handle(event);
+    assert!(lock(&heard).is_empty(), "a tap just before his complaint did not stop it");
+    taps(&clank.shared, 8);
+    clank.shared.toggle_mute();
+    pause(Duration::from_millis(550));
+    assert_eq!(clank.is_fed_up(), None, "he complains while he is muted");
+    clank.shared.toggle_mute();
+    assert_eq!(clank.is_fed_up(), Some(Poke::Mad));
+}
+
+#[test]
+fn he_never_says_goodbye_with_an_angry_face() {
+    let folder = tempfile::tempdir().unwrap();
+    let (clank, _events, _, _) = awake(&folder);
+    taps(&clank.shared, 9);
+    clank.shared.press_turn_off();
+    assert_eq!(clank.shared.view().poked, None);
 }
 
 #[test]

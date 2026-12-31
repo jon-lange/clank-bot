@@ -19,7 +19,7 @@ pub struct Character {
 const HELLO: &str = "There you are. | You're back. | Finally, company.";
 const MORNING: &str = "Good morning.";
 const POKED: &str = "Quit poking me. | That's my face. | I felt that.";
-const MAD: &str = "Stop poking me! | Enough with the finger! | Hands off my face!";
+const MAD: &str = "Stop poking me! | Enough poking! | Hands off my face!";
 
 fn color(value: &str) -> Option<[u8; 3]> {
     let digits = value.strip_prefix('#').filter(|digits| digits.len() == 6)?;

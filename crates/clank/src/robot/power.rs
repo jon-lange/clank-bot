@@ -42,7 +42,7 @@ pub(super) fn turn_off_within(
 impl Shared {
     pub(super) fn show_only_the_goodbye(&self, view: &mut View) {
         view.card = Some(Card { title: goodbye(self.on_own_pi()).into(), text: String::new(), from: Sender::Clank });
-        (view.photo, view.guilt, view.rest) = (None, None, Rest::Awake);
+        (view.photo, view.guilt, view.poked, view.rest) = (None, None, None, Rest::Awake);
     }
 }
 

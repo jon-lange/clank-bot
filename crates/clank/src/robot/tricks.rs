@@ -23,6 +23,19 @@ impl Shared {
         }
     }
 
+    #[cfg(test)]
+    pub fn finger_taps(&self, count: usize) {
+        for _ in 0..count {
+            self.finger_rests();
+            self.tap();
+        }
+    }
+
+    #[cfg(test)]
+    pub fn finger_rests(&self) {
+        lock(&self.pokes).wait(std::time::Duration::from_millis(120));
+    }
+
     fn is_poked_again(&self) -> bool {
         let (minds, phase) = {
             let view = lock(&self.view);
@@ -48,7 +61,8 @@ impl Robot {
 
     pub(super) fn is_fed_up(&self) -> Option<Poke> {
         let quiet = is_night(self.quiet, ZonedDateTime::now().time());
-        if quiet { None } else { lock(&self.shared.pokes).complains(Instant::now()) }
+        let minds = minds_a_poke(&lock(&self.shared.view));
+        if quiet || !minds { None } else { lock(&self.shared.pokes).complains(Instant::now()) }
     }
 
     pub(super) fn complain(&mut self, poke: Poke) {
@@ -57,7 +71,9 @@ impl Robot {
         let turn = &mut self.mind.complaints[usize::from(mad)];
         let words = lines.get(*turn % lines.len().max(1)).cloned().unwrap_or_default();
         *turn += 1;
-        self.speak(&words, &words);
+        if lock(&self.shared.pokes).hand_is_gone(Instant::now()) {
+            self.speak(&words, &words);
+        }
         lock(&self.shared.pokes).complained(Instant::now());
     }
 
