@@ -217,7 +217,17 @@ pub mod tests {
         static NEXT: AtomicU16 = AtomicU16::new(0);
         let start = 20_000 + (std::process::id() % 100) as u16 * 100;
         let mut ports = std::iter::repeat_with(|| start + NEXT.fetch_add(1, Ordering::Relaxed));
-        ports.find(|port| std::net::TcpListener::bind(("127.0.0.1", *port)).is_ok()).unwrap()
+        let is_mine = |port: &u16| {
+            let claim = std::net::UdpSocket::bind(("127.0.0.1", *port)).map(std::mem::forget);
+            claim.is_ok() && std::net::TcpListener::bind(("127.0.0.1", *port)).is_ok()
+        };
+        ports.find(is_mine).unwrap()
+    }
+
+    #[test]
+    fn a_port_taken_by_one_test_run_stays_out_of_reach_of_another() {
+        let port = free_port();
+        assert!(std::net::UdpSocket::bind(("127.0.0.1", port)).is_err());
     }
 
     fn call(port: u16, key: &str, method: &str, params: Value) -> (u16, Value) {
