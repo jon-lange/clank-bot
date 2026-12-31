@@ -1,4 +1,5 @@
 use super::{Brain, Reply};
+use crate::brain::asking::what_to_remember;
 use crate::brain::beside::is_about_health;
 use crate::brain::company::asks_to_take_a_photo;
 use crate::brain::harm::without_secrets;
@@ -102,13 +103,12 @@ impl Brain {
         }
         let Offer { facts, drops, job, told_by, .. } = offer;
         let mut reply = Reply { facts, drops, job, told_by, ..Reply::default() };
-        reply.say("Good.");
+        reply.say(if reply.facts.is_empty() { "Good." } else { "Got it." });
         if offer.everyone {
             reply.forgets = Some("all".into());
             reply.say("I'll forget every face.");
         }
         if !reply.facts.is_empty() {
-            reply.say("I'll remember that.");
             if has_a_word(said, &KEEPS) {
                 if reply.job.take().is_some() {
                     reply.say(SENT_NOTHING);
@@ -276,6 +276,7 @@ impl Brain {
         if offer.facts.is_empty() && offer.drops.is_empty() {
             return;
         }
+        reply.leave_out_promises_about(&offer.facts);
         let read = |note: &String| quoted(&without_secrets(note));
         let whose = |note: &String| match self.memory.someone_elses(note, offer.told_by.as_deref()) {
             Some(name) => format!("{name}'s {}", read(note)),
@@ -283,8 +284,12 @@ impl Brain {
         };
         let news = offer.facts.iter().map(read).collect::<Vec<_>>().join(" and ");
         let notes = offer.drops.iter().map(whose).collect::<Vec<_>>().join(" and ");
+        let is_about_them = offer.told_by == self.bots.owners.here();
         let question = match (news.is_empty(), notes.is_empty()) {
-            (false, true) => format!("Want me to remember this: {news}?"),
+            (false, true) => match offer.facts.as_slice() {
+                [note] if is_about_them => format!("Want me to remember {}?", what_to_remember(note)),
+                _ => format!("Want me to remember this: {news}?"),
+            },
             (false, false) => format!("Want me to remember this: {news}, and forget {notes}?"),
             (true, _) => format!("Shall I forget this: {notes}?"),
         };

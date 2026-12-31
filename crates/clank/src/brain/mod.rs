@@ -1,5 +1,6 @@
 pub mod ahead;
 pub mod ai;
+mod asking;
 mod beside;
 mod company;
 mod deeds;
@@ -451,6 +452,8 @@ pub fn excuse(problem: &anyhow::Error) -> String {
     problem.downcast_ref::<Plain>().map_or("But something went wrong with that.".into(), Plain::to_string)
 }
 
+#[cfg(test)]
+mod ask_tests;
 #[cfg(test)]
 mod feature_tests;
 #[cfg(test)]

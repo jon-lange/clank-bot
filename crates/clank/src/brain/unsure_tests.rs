@@ -175,13 +175,13 @@ fn a_yes_to_keeping_deletes_nothing_and_a_deletion_is_said() {
         talk.knows(["has a dog called Rex".to_owned()]);
         talk.hears("I have a cat");
         let told = talk.hears(yes);
-        assert_eq!(told, "Good. I'll remember that. The other notes I kept.", "{yes}");
+        assert_eq!(told, "Got it. The other notes I kept.", "{yes}");
         assert_eq!(kept(&talk.clank), ["has a dog called Rex", "has a cat"], "{yes}");
     }
     let mut talk = talk(&[CAT]);
     talk.knows(["has a dog called Rex".to_owned()]);
     talk.hears("I have a cat");
-    assert_eq!(talk.hears("Yes."), "Good. I'll remember that. The old one is gone.");
+    assert_eq!(talk.hears("Yes."), "Got it. The old one is gone.");
     assert_eq!(kept(&talk.clank), ["has a cat"]);
 }
 
@@ -305,7 +305,7 @@ fn after_an_order_he_says_what_he_kept_unless_he_clearly_promised() {
         (
             "For future reference, I'm lactose intolerant.",
             "[neutral] Noted, though I can't store that without checking. [maybe: is lactose intolerant]",
-            "Noted, though I can't store that without checking. I'll remember: \"is lactose intolerant\".",
+            "I'll remember: \"is lactose intolerant\".",
         ),
         (
             "Remember, the wifi password is on the fridge.",

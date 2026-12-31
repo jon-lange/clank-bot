@@ -258,7 +258,7 @@ fn a_new_offer_to_someone_else_ends_the_first_and_never_mixes_the_names() {
     let (mut clank, calls) = brain(&folder, &answers);
     tells(&mut clank, "Kim", "I'm a vegan");
     let told = tells(&mut clank, "Sam", "I have a dog");
-    assert_eq!(told, "Oh. Want me to remember this: \"has a dog\"?");
+    assert_eq!(told, "Oh. Want me to remember that you have a dog?");
     tells(&mut clank, "Sam", "Yes.");
     tells(&mut clank, "Sam", "Hello");
     assert_eq!(kept(&clank), ["has a dog"]);

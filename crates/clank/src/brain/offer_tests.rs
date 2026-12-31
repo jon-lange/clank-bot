@@ -12,7 +12,7 @@ fn he_asks_before_he_remembers_something_nobody_told_him_to_keep() {
     let reply = clank.answer("just so you know, I'm a vegetarian", no_photo).unwrap();
     assert_eq!(reply.text, "A fine choice. Want me to remember this: \"is a vegetarian\"?");
     assert!(clank.memory.facts().is_empty() && !clank.memory.turns()[1].content.contains("[remember"));
-    assert_eq!(clank.answer("Yes, please.", no_photo).unwrap().text, "Good. I'll remember that.");
+    assert_eq!(clank.answer("Yes, please.", no_photo).unwrap().text, "Got it.");
     assert_eq!(clank.memory.facts(), ["is a vegetarian"]);
     assert_eq!(lock(&calls).len(), 1, "a yes needs no AI");
     assert_eq!(clank.answer("I'm a vegetarian, what can I eat?", no_photo).unwrap().text, "A fine choice.");

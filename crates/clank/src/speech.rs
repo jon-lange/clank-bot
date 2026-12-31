@@ -76,6 +76,19 @@ pub fn speakable(text: &str) -> String {
     tidy(&kept.collect::<String>())
 }
 
+pub fn open_styles(text: &str) -> String {
+    let mut open: Vec<String> = Vec::new();
+    for piece in pieces(text) {
+        let Piece::Style { name, closing } = piece else { continue };
+        if closing && open.last() == Some(&format!("<{name}>")) {
+            open.pop();
+        } else {
+            open.push(format!("<{}{name}>", if closing { "/" } else { "" }));
+        }
+    }
+    open.concat()
+}
+
 pub fn first_sentence(raw: &str) -> Option<&str> {
     let ends = raw.char_indices().filter(|(_, letter)| matches!(letter, '.' | '!' | '?')).map(|(at, _)| at + 1);
     let mut whole = ends.map(|end| raw.split_at(end)).filter(|(said, rest)| {
@@ -106,6 +119,15 @@ mod tests {
         let raw = "[offended] [Sigh] A HomePod. <whisper>How sad.</whisper> <script>x</script> [bot: a | b]";
         assert_eq!(speakable(raw), "[sigh] A HomePod. <whisper>How sad.</whisper> x");
         assert_eq!(plain(raw), "A HomePod. How sad. x");
+    }
+
+    #[test]
+    fn only_a_style_that_goes_on_after_the_words_is_left() {
+        for (words, left) in
+            [("Hi <whisper>you</whisper>.", ""), ("Hi <whisper>you.", "<whisper>"), ("Bye.</whisper>", "</whisper>")]
+        {
+            assert_eq!(open_styles(words), left);
+        }
     }
 
     #[test]

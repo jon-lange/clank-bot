@@ -163,3 +163,44 @@ fn a_crashing_voice_never_leaves_him_hanging() {
     let caption = waiting.recv_timeout(SOON).expect("he hangs when his voice crashes");
     assert!(caption.starts_with("I can't speak right now."), "{caption}");
 }
+
+struct Flowing(&'static str);
+
+impl Ai for Flowing {
+    fn model(&self) -> &str {
+        "flowing"
+    }
+    fn ask(&self, _: &str, _: &[Turn], _: Option<&[u8]>) -> Result<String> {
+        Ok(self.0.into())
+    }
+    fn ask_aloud(&self, _: &str, _: &[Turn], _: Option<&[u8]>, hear: &mut dyn FnMut(&str)) -> Result<String> {
+        self.0.char_indices().for_each(|(at, _)| hear(&self.0[..at]));
+        Ok(self.0.into())
+    }
+}
+
+#[test]
+fn a_promise_waits_until_he_knows_whether_he_asks() {
+    for (raw, spoken) in [
+        (
+            "[happy] I will remember that you like coffee. A fine choice. [maybe: likes coffee]",
+            &["A fine choice. Want me to remember that you like coffee?"][..],
+        ),
+        (
+            "[happy] A fine choice. I will remember that you like coffee. [maybe: likes coffee]",
+            &["A fine choice.", "Want me to remember that you like coffee?"],
+        ),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut clank, _events, heard, _) = robot(&folder, "I like coffee.");
+        let all = vec![Choice { name: "Grok".into(), ai: Arc::new(Flowing(raw)) }];
+        clank.brain.ais = Ais::open(all, folder.path().join("flowing.json")).unwrap();
+        clank.handle(Event::Talk);
+        assert_eq!(*lock(&heard), spoken);
+        assert_eq!(clank.shared.view().caption, spoken.join(" "));
+        clank.ears = Box::new(super::tests::Said("Yes..."));
+        clank.handle(Event::Talk);
+        assert_eq!(lock(&heard).last().unwrap(), "Got it.");
+        assert_eq!(clank.brain.memory.facts(), ["likes coffee"]);
+    }
+}

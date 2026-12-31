@@ -3,7 +3,7 @@ use crate::brain::ahead::Ahead;
 use crate::brain::ai::Choice;
 use crate::brain::company::without;
 use crate::brain::harm::gives_a_dose;
-use crate::brain::keeping::is_drawn_from;
+use crate::brain::keeping::{is_drawn_from, promises_to_remember};
 use crate::brain::memory::{IN_A_SKILL, Turn};
 use crate::brain::orders::asks_to_act;
 use crate::brain::topics::{
@@ -37,7 +37,7 @@ impl Aloud<'_> {
             && let Some(first) = first_sentence(raw).filter(|first| !first.contains('?'))
         {
             let reply = parse(first);
-            if gives_a_dose(self.asked, &reply.text) {
+            if gives_a_dose(self.asked, &reply.text) || promises_to_remember(&reply.text) {
                 return;
             }
             self.said.clone_from(&reply.spoken);

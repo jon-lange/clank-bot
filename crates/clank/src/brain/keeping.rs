@@ -2,7 +2,7 @@ use super::{Brain, Reply};
 use crate::brain::memory::{is_same, telling_words};
 use crate::brain::orders::asks_to_remember;
 use crate::brain::topics::{POLITE, asks_to_forget, has_a_word, is_question, negations, simple, told_us};
-use crate::speech::quoted;
+use crate::speech::{bare, open_styles, plain, quoted};
 
 pub(super) const NOT_NOTED: &str = "But I haven't noted anything. Say \"remember\" and what I should keep.";
 const LONGEST_NOTE: usize = 200;
@@ -113,7 +113,11 @@ const REQUESTS: [&str; 29] = [
 const IN_AN_ORDER: [&str; 10] =
     ["keep", "mind", "memorize", "write", "store", "save", "make", "sure", "future", "reference"];
 const ABOUT_NOTES: [&str; 4] = ["remember", "forget", "note", "notes"];
-const PROMISES: [&str; 18] = [
+const PROMISES: [&str; 22] = [
+    "consider it noted",
+    "consider it remembered",
+    "i shall not forget",
+    "ill not forget",
     "duly noted",
     "i shall remember",
     "im going to remember",
@@ -238,6 +242,26 @@ fn sentences(told: &str) -> Vec<&str> {
     told.split_inclusive(ends).collect()
 }
 
+fn without_sentences(told: &str, goes: impl Fn(&str) -> bool) -> String {
+    let kept = sentences(told)
+        .into_iter()
+        .map(|sentence| if goes(&plain(sentence)) { format!(" {}", open_styles(sentence)) } else { sentence.into() });
+    kept.collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn told_plainly(said: &str) -> Option<&str> {
+    let said = said.trim();
+    let is_one = !said.contains('?') && said.trim_end_matches(['.', '!']).split_once(['.', '!']).is_none();
+    let first = |rest: &str| rest.split_whitespace().next().map(bare).unwrap_or_default();
+    let mut rest = said;
+    while POLITE.contains(&first(rest).as_str()) {
+        rest = rest.split_once(char::is_whitespace)?.1.trim_start();
+    }
+    let told = rest.split_once(char::is_whitespace).filter(|_| first(rest) == "remember")?.1.trim_start();
+    let told = told.strip_prefix("that ").unwrap_or(told).trim_end_matches(['.', '!']);
+    (is_one && asks_to_remember(said) && tells_something(told)).then_some(told)
+}
+
 fn promised_fact(told: &str) -> Option<String> {
     let promises = ["I'll remember ", "I will remember ", "I won't forget "];
     let told = told.replace('’', "'");
@@ -264,8 +288,7 @@ impl Reply {
         let (own, _): (Vec<_>, Vec<_>) =
             sentences(&told).into_iter().partition(|sentence| asks_to_keep(sentence, &told));
         for words in [&mut self.text, &mut self.spoken, &mut self.unsaid] {
-            let left = sentences(words).into_iter().filter(|sentence| !asks_to_keep(sentence, &told));
-            *words = left.collect::<String>().trim().into();
+            *words = without_sentences(words, |sentence| asks_to_keep(sentence, &told));
         }
         for note in own.iter().filter_map(|question| question.split(['"', '“', '”']).nth(1)) {
             if is_drawn_from(said, note) && !self.facts.iter().any(|fact| is_same(fact, note)) {
@@ -273,6 +296,28 @@ impl Reply {
             }
         }
         !own.is_empty()
+    }
+
+    fn note_down(&mut self, said: &str) {
+        match told_plainly(said) {
+            Some(note) => self.facts.push(note.into()),
+            None => self.guess(said),
+        }
+    }
+
+    pub(super) fn leave_out_promises_about(&mut self, asked: &[String]) {
+        if asked.is_empty() {
+            return;
+        }
+        let (asked, kept) = (telling_words(&asked.join(" ")), telling_words(&self.facts.join(" ")));
+        let goes = |sentence: &str| {
+            let told = telling_words(sentence);
+            let is_about_it = kept.is_empty() || !told.is_disjoint(&asked) && told.is_disjoint(&kept);
+            is_about_it && promises_to_remember(sentence)
+        };
+        for words in [&mut self.text, &mut self.spoken, &mut self.unsaid] {
+            *words = without_sentences(words, goes);
+        }
     }
 
     pub(super) fn say_what_was_kept(&mut self, said: &str) {
@@ -304,7 +349,7 @@ impl Brain {
             let told = telling_words(said);
             if may_note && reply.facts.iter().all(|fact| told.is_disjoint(&telling_words(fact))) {
                 reply.facts.clear();
-                reply.guess(said);
+                reply.note_down(said);
             }
             if is_an_order && denies_keeping(&reply.text) {
                 reply.say_instead("");
@@ -324,11 +369,12 @@ impl Brain {
             return;
         }
         let is_clear = is_an_order && !has_a_word(said, &["write"]) && !reply.text.ends_with('?');
+        let is_clear = is_clear || told_plainly(said).is_some();
         if may_note && (promised || is_clear && !self.already_knows(said)) {
             if denies_keeping(&reply.text) {
                 reply.say_instead("");
             }
-            reply.guess(said);
+            reply.note_down(said);
         } else if promised {
             reply.say(NOT_NOTED);
         }
