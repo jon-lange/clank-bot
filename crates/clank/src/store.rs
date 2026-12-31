@@ -62,6 +62,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut file = private::create(&fresh)?;
     file.write_all(bytes)?;
     file.sync_all()?;
+    drop(file);
     Ok(std::fs::rename(fresh, path)?)
 }
 

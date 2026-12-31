@@ -10,52 +10,27 @@ pub fn create(path: &Path) -> Result<File> {
 
 #[cfg(windows)]
 pub fn create(path: &Path) -> Result<File> {
-    let file = File::create(path)?;
-    windows::only_for_this_account(path)?;
+    use std::os::windows::fs::OpenOptionsExt;
+    const WRITE_AND_PROTECT: u32 = 0x4006_0000;
+    const NOBODY_READS_ALONG: u32 = 0;
+    let mut file = File::options();
+    file.write(true).create(true).truncate(true).access_mode(WRITE_AND_PROTECT).share_mode(NOBODY_READS_ALONG);
+    let mut file = file.open(path)?;
+    only_for_this_account(&mut file).map_err(|problem| {
+        eprintln!("{}: {problem}", path.display());
+        crate::Plain::error("I can't keep my files private in this folder. Move it into your own user folder.")
+    })?;
     Ok(file)
 }
 
 #[cfg(windows)]
-mod windows {
-    use crate::Plain;
-    use anyhow::Result;
-    use std::path::Path;
-    use std::process::{Command, Stdio};
-    use std::sync::LazyLock;
-
-    static ACCOUNT: LazyLock<Option<String>> = LazyLock::new(|| {
-        let shown = Command::new("whoami").args(["/user", "/fo", "csv", "/nh"]).output().ok()?;
-        account(&String::from_utf8_lossy(&shown.stdout)).map(str::to_owned)
-    });
-
-    fn account(shown: &str) -> Option<&str> {
-        shown.trim().rsplit('"').nth(1).filter(|id| id.starts_with("S-1-"))
-    }
-
-    fn close(path: &Path) -> Option<()> {
-        let only = format!("*{}:F", ACCOUNT.as_ref()?);
-        let mut icacls = Command::new("icacls");
-        icacls.arg(path).args(["/inheritance:r", "/grant:r", &only]).stdout(Stdio::null()).stderr(Stdio::null());
-        icacls.status().ok()?.success().then_some(())
-    }
-
-    pub fn only_for_this_account(path: &Path) -> Result<()> {
-        close(path).ok_or_else(|| {
-            Plain::error("I can't keep my files private in this folder. Move it into your own user folder on drive C.")
-        })
-    }
-
-    #[cfg(test)]
-    mod tests {
-        use super::*;
-
-        #[test]
-        fn an_account_is_known_by_its_number_whatever_its_name_is() {
-            assert_eq!(account("\"pc\\sam \"\"s\"\" lee\",\"S-1-5-21-1-2-3-1001\"\r\n"), Some("S-1-5-21-1-2-3-1001"));
-            assert_eq!(account("\"pc\\sam\",\"nothing\"\r\n"), None);
-            assert_eq!(account(""), None);
-        }
-    }
+fn only_for_this_account(file: &mut File) -> std::io::Result<()> {
+    use windows_permissions::constants::{SeObjectType, SecurityInformation};
+    use windows_permissions::{LocalBox, SecurityDescriptor, utilities, wrappers};
+    let only_mine: LocalBox<SecurityDescriptor> =
+        format!("D:P(A;;FA;;;{})", utilities::current_process_sid()?).parse()?;
+    let replaced = SecurityInformation::Dacl | SecurityInformation::ProtectedDacl;
+    wrappers::SetSecurityInfo(file, SeObjectType::SE_FILE_OBJECT, replaced, None, None, only_mine.dacl(), None)
 }
 
 #[cfg(test)]
@@ -68,9 +43,10 @@ pub fn is_private(path: &Path) -> bool {
 #[cfg(test)]
 #[cfg(windows)]
 pub fn is_private(path: &Path) -> bool {
-    let shown = std::process::Command::new("icacls").arg(path).output().unwrap();
-    let shown = String::from_utf8_lossy(&shown.stdout).to_lowercase();
-    let allowed: Vec<_> = shown.lines().filter(|line| line.contains(":(")).collect();
-    let me = format!("\\{}:(f)", std::env::var("USERNAME").unwrap().to_lowercase());
-    allowed.len() == 1 && allowed[0].contains(&me)
+    use windows_permissions::constants::{SeObjectType, SecurityInformation};
+    use windows_permissions::{utilities, wrappers};
+    let rules = wrappers::GetNamedSecurityInfo(path, SeObjectType::SE_FILE_OBJECT, SecurityInformation::Dacl).unwrap();
+    let rules = rules.dacl().unwrap();
+    let only = rules.get_ace(0).unwrap();
+    rules.len() == 1 && only.sid() == Some(&*utilities::current_process_sid().unwrap())
 }

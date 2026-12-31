@@ -14,7 +14,7 @@ git clone https://github.com/jon-lange/clank-bot && cd clank-bot
 ```
 
 Already have the folder from trying him on your computer? Skip the first command and open a terminal in that folder. These
-commands are for a Mac or Linux; on Windows, use WSL.
+commands are for a Mac or Linux; on Windows, use WSL. To try Clank himself on Windows, [read this](windows.md).
 
 Open `.env` in a text editor (on a Mac: `open -e .env`) and put in the key of one AI. Then:
 

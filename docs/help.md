@@ -15,6 +15,7 @@ Look for the same words in the window or in `journalctl`: the reason is on that 
 | He can't hear or speak on Linux | Is the right microphone and speaker chosen in your sound settings? Did you paste the [install line](../README.md#meet-him-on-your-mac-or-linux-pc) for your system? |
 | He can't use your webcam | Close other programs that use it. On Linux he takes the first camera, `/dev/video0`, and needs an Intel or AMD processor |
 | He talks with a computer voice | He can't reach the online voice. Check your key, its credit and the internet |
+| He can't hear, speak or see on Windows | [What to check on Windows](windows.md#if-something-is-wrong) |
 | He uses another AI than you chose | Yours gave an error, so he took the next one. The window or `journalctl` says why |
 | He doesn't know you | Sit within about a meter, with light on your face, and ask him again to remember it. `clank see` shows what he sees |
 | A Bot never answers | Run `clank link`. Without Tailscale the address changes at each start, so give the Bot the new one |

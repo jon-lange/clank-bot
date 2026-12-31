@@ -319,7 +319,6 @@ fn no_new_program_is_started_before_someone_asked_what_it_sends() {
         "cloudflared",
         "espeak-ng",
         "git",
-        "icacls",
         "pbcopy",
         "powershell",
         "rpicam-still",
@@ -330,7 +329,6 @@ fn no_new_program_is_started_before_someone_asked_what_it_sends() {
         "sudo",
         "tailscale",
         "vcgencmd",
-        "whoami",
     ];
     for (path, text) in holders(&["Command::new(\""]) {
         let started = working_part(&text).split("Command::new(\"").skip(1).filter_map(|rest| rest.split('"').next());

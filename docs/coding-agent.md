@@ -48,6 +48,8 @@ CLANK_CODER_ROBOT=clank-coder
 If Clank himself runs on this computer, skip step 2, leave `CLANK_CODER_ROBOT` empty and add `CLANK_NOTICE=on`. He needs
 that, and a camera, to see that it's you.
 
+The helper needs a Mac or a Linux PC. It doesn't work on Windows yet.
+
 **4. Start the helper** and leave its window open:
 
 ```bash

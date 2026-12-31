@@ -43,6 +43,8 @@ Press the space bar to talk, or say "Hey Clank".
 Linux is new. He was tried on Ubuntu, Fedora and Arch in containers, not yet on a real PC.
 [Tell us how he does on yours](https://github.com/jon-lange/clank-bot/issues).
 
+**Windows is newer still, and nobody has tried him on a real PC yet.** [Be the first](docs/windows.md).
+
 ## An old phone can be his face
 
 No robot yet? Stand an old phone or tablet on your desk and his face moves in. Touch it to talk. He still hears and speaks

@@ -28,6 +28,23 @@ jobs:
       - run: scripts/try-on-linux.sh
       - run: scripts/firmware-try.sh
       - run: scripts/firmware-build.sh "$RUNNER_TEMP/fresh.uf2" && scripts/firmware-try.sh "$RUNNER_TEMP/fresh.uf2"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ hashFiles('Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml') }}
+          restore-keys: windows-
+      - run: cargo clippy --package clank --all-targets -- -D warnings
+      - run: cargo test --package clank --package clank-motion
+      - run: cargo build --release --bin clank
+      - run: target/release/clank.exe skills
   pretend-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
