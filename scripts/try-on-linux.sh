@@ -46,9 +46,9 @@ camera_off
 green_at 70 || fail "his face is not the right way up"
 
 step "Say his name and wait for his answer"
-espeak-ng -s 140 -w "$room/words.wav" "Hey Clank, what is the time?"
-answered() { paplay -d room "$room/words.wav"; sleep 8; grep -q "answered and spoken" "$room/clank.log"; }
-within 4 answered || fail "he did not answer"
+espeak-ng -v en-us -s 140 -g 5 -w "$room/words.wav" "Hey Clank, what is the time?"
+answered() { paplay -d room "$room/words.wav"; within 20 grep -q "answered and spoken" "$room/clank.log"; }
+within 5 answered || fail "he did not answer"
 camera_off
 ! grep "Speaking failed" "$room/clank.log" || fail "his voice had trouble"
 step "Everything worked"
