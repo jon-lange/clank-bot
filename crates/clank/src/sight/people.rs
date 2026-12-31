@@ -113,6 +113,10 @@ impl People {
         Ok(())
     }
 
+    pub fn stop_meeting(&mut self) {
+        self.meeting = None;
+    }
+
     pub fn is_meeting(&self) -> bool {
         self.meeting.is_some()
     }

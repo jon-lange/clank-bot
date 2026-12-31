@@ -242,4 +242,15 @@ mod tests {
         assert_eq!(watch((0..15).map(|count| ((count == 7).then_some(Shown::Palm), 5.0))), []);
         assert_eq!(watch((0..15).map(|_| (None, 5.0))), []);
     }
+
+    #[test]
+    fn a_palm_still_held_when_the_camera_comes_back_does_not_count_again() {
+        let (mut gestures, start) = (Gestures::default(), Instant::now());
+        let palm = Some(Hand { shown: Some(Shown::Palm), middle: (5.0, 0.0), size: 40.0 });
+        let mut look = |hand, tenths: u64| gestures.look(hand, start + Duration::from_millis(100 * tenths));
+        assert_eq!((0..15).filter_map(|at| look(palm, at)).collect::<Vec<_>>(), [Gesture::Stop]);
+        assert_eq!((100..130).find_map(|at| look(palm, at)), None);
+        assert_eq!((200..230).find_map(|at| look(None, at)), None);
+        assert_eq!((230..260).find_map(|at| look(palm, at)), Some(Gesture::Stop));
+    }
 }

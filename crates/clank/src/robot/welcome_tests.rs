@@ -43,7 +43,7 @@ impl Voice for Posing {
     }
 }
 
-fn says(clank: &mut Robot, words: &[&'static str]) {
+pub(super) fn says(clank: &mut Robot, words: &[&'static str]) {
     clank.ears = Box::new(Script(words.iter().copied().collect()));
 }
 

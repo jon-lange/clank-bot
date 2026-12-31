@@ -1,5 +1,6 @@
 use crate::brain::ai::Ai;
 use crate::brain::memory::Turn;
+use crate::errand::Errand;
 use anyhow::Result;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -17,11 +18,11 @@ pub struct Ahead {
 }
 
 impl Ahead {
-    pub fn start(ai: Arc<dyn Ai>, system: String, turns: Vec<Turn>, with_skills: bool) -> Self {
+    pub fn start(ai: Arc<dyn Ai>, system: String, turns: Vec<Turn>, photo: Option<Vec<u8>>, with_skills: bool) -> Self {
         let (tell, news) = channel();
         let (model, asked) = (ai.model().to_owned(), turns.clone());
         std::thread::spawn(move || {
-            let whole = ai.ask_aloud(&system, &asked, None, &mut |so_far| {
+            let whole = ai.ask_aloud(&system, &asked, photo.as_deref(), &mut |so_far| {
                 let _ = tell.send(News::SoFar(so_far.into()));
             });
             let _ = tell.send(News::Whole(whole));
@@ -33,9 +34,9 @@ impl Ahead {
         self.model == model && self.turns == turns && self.with_skills == with_skills
     }
 
-    pub fn finish(self, hear: &mut dyn FnMut(&str)) -> Result<String> {
+    pub fn finish(self, errand: &Errand, hear: &mut dyn FnMut(&str)) -> Result<String> {
         loop {
-            match self.news.recv()? {
+            match errand.next(&self.news)? {
                 News::SoFar(so_far) => hear(&so_far),
                 News::Whole(whole) => return whole,
             }

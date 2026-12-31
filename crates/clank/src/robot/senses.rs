@@ -201,6 +201,11 @@ impl Senses {
         lock(&self.people).meet(name)
     }
 
+    pub(super) fn stop_meeting(&self) {
+        lock(&self.people).stop_meeting();
+        *lock(&self.introduced) = None;
+    }
+
     pub(super) fn introduce(&self, name: &str) -> Result<Receiver<Met>> {
         self.meet(name)?;
         let (sender, news) = channel();

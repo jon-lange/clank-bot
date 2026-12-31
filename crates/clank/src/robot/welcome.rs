@@ -61,7 +61,7 @@ impl Robot {
     }
 
     fn ask(&mut self, question: &str) -> Result<Option<String>> {
-        self.shared.change(|view| view.mood = Mood::Curious);
+        self.shared.settle(|view| view.mood = Mood::Curious)?;
         self.speak(question, question);
         self.mind.interrupted = false;
         if self.shared.leaving() || lock(&self.shared.view).muted {
@@ -69,13 +69,14 @@ impl Robot {
         }
         self.shared.stop.store(false, Ordering::Relaxed);
         self.watch(true);
-        self.shared.change(|view| view.phase = Phase::Listening);
+        self.begin(Phase::Listening);
         let sound = self.listen(PATIENCE, false)?;
         if sound.is_empty() || self.shared.stop.load(Ordering::Relaxed) || lock(&self.shared.view).muted {
             return Ok(None);
         }
-        self.shared.change(|view| view.phase = Phase::Thinking);
+        self.shared.begin_thinking()?;
         let said = self.transcribe(&sound)?;
+        self.brain.errand.check()?;
         self.mind.talked = Some(Instant::now());
         Ok(Some(said).filter(|said| !said.trim().is_empty()))
     }
@@ -136,8 +137,12 @@ Then I know you, and strangers learn nothing about you."
         let news = self.eyes.senses.introduce(name)?;
         self.speak(LOOK_AT_ME, LOOK_AT_ME);
         self.shared.stop.store(false, Ordering::Relaxed);
-        self.shared.change(|view| view.phase = Phase::Looking);
+        self.begin(Phase::Looking);
         let met = self.hear_from(&news);
+        if self.brain.errand.is_dropped() {
+            self.eyes.senses.stop_meeting();
+        }
+        self.brain.errand.check()?;
         match &met {
             Some(Met::Friend(name)) => {
                 let words = format!("Got it. I know you now, {name}.");
@@ -176,7 +181,7 @@ Then I know you, and strangers learn nothing about you."
         if skips(&said) {
             return Ok(true);
         }
-        let words = match self.brain.weather.move_to(&town_in(&said)) {
+        let words = match self.brain.move_to(&town_in(&said)) {
             Ok(()) => self.brain.weather.sentence(),
             Err(problem) => excuse(&problem),
         };

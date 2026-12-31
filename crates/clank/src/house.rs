@@ -4,6 +4,7 @@ use crate::sent::{Kind, To};
 use crate::{Plain, web};
 use anyhow::Result;
 use serde_json::{Value, json};
+use std::sync::Arc;
 
 const KINDS: [&str; 5] = ["light", "switch", "fan", "scene", "input_boolean"];
 
@@ -25,12 +26,13 @@ impl Device {
     }
 }
 
-type Send = Box<dyn Fn(&str, &str, &Value) -> Result<u16> + std::marker::Send + Sync>;
+type Send = dyn Fn(&str, &str, &Value) -> Result<u16> + std::marker::Send + Sync;
 
+#[derive(Clone)]
 pub struct House {
     link: Option<HouseLink>,
     devices: Vec<Device>,
-    send: Send,
+    send: Arc<Send>,
 }
 
 impl House {
@@ -44,7 +46,7 @@ impl House {
         )
     }
 
-    pub fn through(link: Option<HouseLink>, send: Send) -> Self {
+    pub fn through(link: Option<HouseLink>, send: Box<Send>) -> Self {
         let listed = link.iter().flat_map(|link| &link.devices);
         let known = listed.filter_map(|id| {
             let device = Device::read(id);
@@ -53,7 +55,7 @@ impl House {
             }
             device
         });
-        Self { devices: known.collect(), link, send }
+        Self { devices: known.collect(), link, send: send.into() }
     }
 
     pub fn names(&self) -> Vec<&str> {
@@ -105,7 +107,7 @@ pub mod tests {
     use super::*;
     use crate::config::Key;
     use crate::lock;
-    use std::sync::{Arc, Mutex};
+    use std::sync::Mutex;
 
     pub type Sent = Arc<Mutex<Vec<(String, Value)>>>;
 

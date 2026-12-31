@@ -31,9 +31,9 @@ impl Turn {
     }
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-struct Saved {
+pub struct Saved {
     facts: Vec<String>,
     turns: Vec<Turn>,
 }
@@ -54,6 +54,17 @@ impl Memory {
 
     pub fn turns(&self) -> &[Turn] {
         &self.saved.turns
+    }
+
+    pub fn saved(&self) -> &Saved {
+        &self.saved
+    }
+
+    pub fn go_back(&mut self, before: Saved) -> Result<()> {
+        if self.saved == before {
+            return Ok(());
+        }
+        store::update(&self.path, &mut self.saved, |saved| *saved = before)
     }
 
     pub fn keep(

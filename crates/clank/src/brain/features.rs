@@ -137,6 +137,10 @@ impl Brain {
         self.features.read_back.is_some()
     }
 
+    pub(super) fn drop_the_read_back(&mut self) {
+        self.features.read_back = None;
+    }
+
     pub(super) fn settles_a_feature(&self, said: &str) -> bool {
         (self.reads_a_task_back() && agrees_outright(said)) || stops_the_coder(said)
     }

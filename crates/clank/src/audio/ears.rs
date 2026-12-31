@@ -251,7 +251,7 @@ impl Ears for Listener {
                     guess.work(scope.spawn(move || model.words(&so_far)));
                 }
             }
-            meter.set(0.0, false);
+            meter.heard_all();
             drop(microphone);
             Ok(guess.last())
         })?;

@@ -7,6 +7,7 @@ pub mod checkup;
 pub mod coder;
 pub mod config;
 pub mod dials;
+pub mod errand;
 pub mod face;
 pub mod faults;
 pub mod fetch;

@@ -30,7 +30,8 @@ pub(super) struct Mouth<'a> {
 }
 
 impl Mouth<'_> {
-    pub(super) fn say(self, mut parts: impl Iterator<Item = String> + Send) -> (Result<()>, bool) {
+    pub(super) fn say(self, parts: impl Iterator<Item = String> + Send) -> (Result<()>, bool) {
+        let mut parts = parts.take_while(|_| !self.shared.stop.load(Ordering::Relaxed));
         let Some(first) = parts.next() else { return (Ok(()), false) };
         let mut parts = std::iter::once(first).chain(parts);
         let Self { voice, ears, shared, volume, wake } = self;
@@ -124,11 +125,9 @@ impl Robot {
         let (brain, eyes, shared, notice) = (&mut self.brain, &mut self.eyes, &self.shared, self.notice);
         let (voice, ears) = (self.voice.as_mut(), self.ears.as_mut());
         let mouth = Mouth { voice, ears, shared, volume, wake: self.wake };
-        let show = |reply: &Reply| {
-            shared.change(|view| {
-                (view.phase, view.mood) = (Phase::Speaking, reply.mood);
-                view.caption.clone_from(&reply.text);
-            });
+        let show = |reply: &Reply, view: &mut View| {
+            (view.phase, view.mood) = (Phase::Speaking, reply.mood);
+            view.caption.clone_from(&reply.text);
         };
         let (reply, (spoken, called)) = std::thread::scope(|scope| {
             let (parts, queue) = channel();
@@ -139,26 +138,31 @@ impl Robot {
                 }
             };
             let photo = || {
-                shared.change(|view| view.phase = Phase::Looking);
-                let photo = shared.faults.check(Step::Watching, eyes.photo())?;
+                shared.present(|view| view.phase = Phase::Looking)?;
+                let photo = eyes.photo(|| !lock(&shared.view).muted);
+                let photo = shared.faults.check(Step::Watching, photo)?;
                 let shown = picture(&photo).map(Arc::new);
-                shared.change(|view| (view.phase, view.photo) = (Phase::Thinking, shown));
+                shared.present(|view| (view.phase, view.photo) = (Phase::Thinking, shown))?;
                 to_jpeg(&photo)
             };
             let reply = brain.answer_aloud(said, photo, &mut |first| {
-                show(first);
-                say(&first.spoken);
+                if shared.present(|view| show(first, view)).is_ok() {
+                    say(&first.spoken);
+                }
             });
-            let reply = reply.map(|mut reply| {
+            let reply = reply.and_then(|mut reply| {
                 if reply.silent {
-                    return reply;
+                    return Ok(reply);
                 }
                 let may_watch = notice && brain.dials.watching() && !lock(&shared.view).muted;
+                brain.errand.check()?;
                 act_on_sight(&mut reply, may_watch, eyes);
-                show(&reply);
-                shared.change(|view| view.line = reply.call.clone().or(view.line.take()));
+                shared.settle(|view| {
+                    show(&reply, view);
+                    view.line = reply.call.clone().or(view.line.take());
+                })?;
                 say(&reply.unsaid);
-                reply
+                Ok(reply)
             });
             drop(parts);
             (reply, speaking.join().unwrap_or((Ok(()), false)))

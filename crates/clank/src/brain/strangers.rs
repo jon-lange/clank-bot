@@ -132,6 +132,7 @@ impl Brain {
         let answer = Turn::new(Role::Assistant, format!("[{}] {}{}", reply.mood.word(), reply.text, reply.endings));
         let turns =
             [Turn::new(Role::User, said), answer].map(|turn| Turn::new(turn.role, without_secrets(&turn.content)));
+        self.note_what_was();
         if self.with_stranger {
             self.stranger_spoke = Some(Instant::now());
             self.stranger_talk.extend(turns);
@@ -151,6 +152,7 @@ impl Brain {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
     ) -> Result<()> {
+        self.note_what_was();
         let saved = self.memory.keep(turns, facts);
         self.faults.blame(Step::Memory, saved)?;
         self.faults.works_again(Step::Memory);

@@ -1,10 +1,11 @@
 use crate::audio::sound::Meter;
 use crate::bots::{Bots, Job, Status, now};
 use crate::dials::Clock;
+use crate::errand::Errand;
 use crate::faults::Faults;
 use crate::lock;
 use crate::sent;
-use crate::state::{Card, Phase, Rest, Sender, View};
+use crate::state::{Card, Mood, Phase, Rest, Sender, View};
 use crate::weather::Weather;
 use anyhow::Result;
 use jiff::ZonedDateTime;
@@ -55,6 +56,7 @@ pub struct Shared {
     events: mpsc::Sender<Event>,
     pub(super) view: Mutex<View>,
     pub(super) stop: AtomicBool,
+    errand: Mutex<Errand>,
     leaving: AtomicBool,
     waiting: AtomicUsize,
     person: Mutex<Option<(f32, f32)>>,
@@ -85,6 +87,7 @@ impl Shared {
             events,
             view: Mutex::default(),
             stop: AtomicBool::new(false),
+            errand: Mutex::default(),
             leaving: AtomicBool::new(false),
             waiting: AtomicUsize::new(0),
             person: Mutex::default(),
@@ -177,9 +180,55 @@ impl Shared {
         }
     }
 
+    pub(super) fn begin(&self, phase: Phase) -> Errand {
+        let mut view = lock(&self.view);
+        view.phase = phase;
+        self.meter.listen();
+        let errand = Errand::open();
+        lock(&self.errand).clone_from(&errand);
+        errand
+    }
+
+    pub(super) fn begin_thinking(&self) -> Result<()> {
+        self.present(|view| {
+            view.phase = Phase::Thinking;
+            self.stop.store(self.leaving(), Ordering::Relaxed);
+        })
+    }
+
+    pub(super) fn present(&self, change: impl FnOnce(&mut View)) -> Result<()> {
+        let mut view = lock(&self.view);
+        lock(&self.errand).check()?;
+        change(&mut view);
+        Ok(())
+    }
+
+    pub(super) fn settle(&self, change: impl FnOnce(&mut View)) -> Result<()> {
+        let mut view = lock(&self.view);
+        lock(&self.errand).settle()?;
+        change(&mut view);
+        Ok(())
+    }
+
+    pub(super) fn rest(&self) {
+        let mut view = lock(&self.view);
+        view.phase = Phase::Idle;
+        *lock(&self.errand) = Errand::default();
+    }
+
+    fn hush(&self, view: &mut View) {
+        self.stop.store(true, Ordering::Relaxed);
+        let still_listens = view.phase == Phase::Listening && !self.meter.has_heard_all();
+        if !still_listens && lock(&self.errand).give_up() {
+            (view.phase, view.mood, view.photo) = (Phase::Idle, Mood::Neutral, None);
+            view.caption.clear();
+        }
+    }
+
     pub(super) fn hushed(&self) {
-        if matches!(self.phase(), Phase::Speaking | Phase::Listening) {
-            self.stop.store(true, Ordering::Relaxed);
+        let mut view = lock(&self.view);
+        if view.phase != Phase::Idle {
+            self.hush(&mut view);
         }
     }
 
@@ -219,14 +268,11 @@ impl Shared {
     }
 
     pub fn press_talk(&self) {
-        let (phase, muted) = {
-            let view = lock(&self.view);
-            (view.phase, view.muted)
-        };
-        match phase {
-            Phase::Speaking | Phase::Listening => self.stop.store(true, Ordering::Relaxed),
-            Phase::Idle if !muted => self.tell(Event::Talk),
-            _ => {}
+        let mut view = lock(&self.view);
+        match view.phase {
+            Phase::Idle if view.muted => {}
+            Phase::Idle => self.tell(Event::Talk),
+            _ => self.hush(&mut view),
         }
     }
 

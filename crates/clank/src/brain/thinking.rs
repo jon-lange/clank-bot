@@ -119,7 +119,20 @@ fn checked(said: &str, first: Reply, clean: Reply) -> Reply {
 
 impl Brain {
     fn first_answer(&self, ask: impl FnMut(&Choice) -> Result<String>) -> Result<String> {
-        self.faults.check(Step::Thinking, self.ais.first_answer(ask))
+        self.faults.check(Step::Thinking, self.ais.first_answer(&self.errand, ask))
+    }
+
+    fn ask(
+        &self,
+        one: &Choice,
+        system: String,
+        turns: &[Turn],
+        photo: Option<&[u8]>,
+        hear: &mut dyn FnMut(&str),
+    ) -> Result<String> {
+        self.errand.check()?;
+        let asked = Ahead::start(one.ai.clone(), system, turns.to_vec(), photo.map(<[u8]>::to_vec), false);
+        asked.finish(&self.errand, hear)
     }
 
     fn plan(&self, said: &str) -> (bool, Vec<Turn>) {
@@ -142,7 +155,13 @@ impl Brain {
     pub(super) fn begin(&self, said: &str) -> Option<Ahead> {
         let ai = self.ais.now().ok()?;
         let (with_skills, turns) = self.plan(said);
-        Some(Ahead::start(ai.ai.clone(), self.first_system(&ZonedDateTime::now(), ai, with_skills), turns, with_skills))
+        Some(Ahead::start(
+            ai.ai.clone(),
+            self.first_system(&ZonedDateTime::now(), ai, with_skills),
+            turns,
+            None,
+            with_skills,
+        ))
     }
 
     pub(super) fn think(
@@ -170,8 +189,9 @@ impl Brain {
         };
         let is_checked = acts(&reply) || !reply.facts.iter().all(|fact| told_us(said, fact));
         if with_skills && !reply.silent && is_checked {
-            let raw =
-                self.first_answer(|one| one.ai.ask(&self.system(&now, one, true), &without_skills(&turns), None))?;
+            let raw = self.first_answer(|one| {
+                self.ask(one, self.system(&now, one, true), &without_skills(&turns), None, &mut |_| {})
+            })?;
             let mut clean = aloud.whole(&raw);
             clean.look |= must_look;
             reply = checked(said, reply, clean);
@@ -213,8 +233,8 @@ impl Brain {
     ) -> Result<Reply> {
         let raw =
             self.first_answer(|one| match ahead.take_if(|begun| begun.answers(one.ai.model(), turns, with_skills)) {
-                Some(begun) => begun.finish(&mut |so_far| aloud.listen(so_far)),
-                None => one.ai.ask_aloud(&self.first_system(now, one, with_skills), turns, None, &mut |so_far| {
+                Some(begun) => begun.finish(&self.errand, &mut |so_far| aloud.listen(so_far)),
+                None => self.ask(one, self.first_system(now, one, with_skills), turns, None, &mut |so_far| {
                     aloud.listen(so_far);
                 }),
             })?;
@@ -256,7 +276,7 @@ impl Brain {
         aloud: &mut Aloud,
     ) -> Result<Reply> {
         let raw = self.first_answer(|one| {
-            one.ai.ask_aloud(&self.system(now, one, false), turns, photo, &mut |so_far| aloud.listen(so_far))
+            self.ask(one, self.system(now, one, false), turns, photo, &mut |so_far| aloud.listen(so_far))
         })?;
         Ok(aloud.whole(&raw))
     }

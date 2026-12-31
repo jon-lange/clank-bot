@@ -355,7 +355,7 @@ fn a_broken_ai_never_locks_him_out() {
     clank.handle(Event::Talk);
     assert!(lock(&heard)[0].contains("I'm not switching"), "{:?}", lock(&heard));
     assert_eq!(clank.brain.ais.now().unwrap().name, "Grok");
-    clank.brain.ais.switch("gpt").unwrap();
+    clank.brain.ais.switch(&crate::errand::Errand::default(), "gpt").unwrap();
     std::fs::write(folder.path().join("b.json"), r#"{"chosen": "Claude", "instead_of": "Grok"}"#).unwrap();
     clank.brain.ais = open("b.json");
     clank.ears = Box::new(Lines { lines: vec!["hello"], recorded: Arc::default() });

@@ -17,7 +17,7 @@ const TOO_OLD: Duration = Duration::from_secs(7200);
 const IN_FAHRENHEIT: [&str; 5] = ["US", "BS", "BZ", "KY", "PW"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-struct Place {
+pub struct Place {
     name: String,
     latitude: f64,
     longitude: f64,
@@ -114,13 +114,16 @@ impl Weather {
     }
 
     pub fn move_to(&self, town: &str) -> Result<()> {
-        let place = self.find(town)?;
+        self.settle_in(self.find(town)?)
+    }
+
+    pub fn settle_in(&self, place: Place) -> Result<()> {
         store::update(&self.path, &mut *lock(&self.place), |known| *known = Some(place))?;
         *lock(&self.seen) = None;
         self.refresh()
     }
 
-    fn find(&self, town: &str) -> Result<Place> {
+    pub fn find(&self, town: &str) -> Result<Place> {
         let (name, region) = town.split_once(',').unwrap_or((town, ""));
         let (name, region) = (name.trim(), region.trim().to_lowercase());
         let asked = [("name", name.to_owned()), ("count", "10".into())];

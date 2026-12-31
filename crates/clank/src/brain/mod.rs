@@ -1,6 +1,7 @@
 pub mod ahead;
 pub mod ai;
 mod company;
+mod deeds;
 mod features;
 mod harm;
 pub(crate) mod introductions;
@@ -22,7 +23,8 @@ use crate::brain::topics::{
 };
 use crate::character::Character;
 use crate::dials::Dials;
-use crate::faults::{Faults, Step};
+use crate::errand::Errand;
+use crate::faults::Faults;
 use crate::friends::{Banter, Friends};
 use crate::gadgets::Gadgets;
 use crate::house::House;
@@ -265,6 +267,8 @@ pub fn parse(raw: &str) -> Reply {
 
 pub struct Brain {
     pub ais: Ais,
+    pub errand: Errand,
+    before: Option<deeds::Before>,
     ahead: Option<Ahead>,
     aside: Vec<Turn>,
     with_stranger: bool,
@@ -293,6 +297,8 @@ impl Brain {
     pub fn new(ais: Ais, bots: Arc<Bots>, character: Character, data: &Path) -> Result<Self> {
         Ok(Self {
             ais,
+            errand: Errand::default(),
+            before: None,
             ahead: None,
             aside: Vec::new(),
             with_stranger: false,
@@ -383,6 +389,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         mut look: impl FnMut() -> Result<Vec<u8>>,
         hear: &mut dyn FnMut(&Reply),
     ) -> Result<Reply> {
+        self.errand.check()?;
         let now = ZonedDateTime::now();
         self.see_who_it_is();
         self.follow_the_feature(said);
@@ -403,38 +410,11 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         }
         reply.never_silent(looked);
         self.ask_another(&self.with_what_they_take(said), &mut reply);
+        self.errand.check()?;
         self.keep(said, &reply)?;
-        let sent = reply.job.as_ref().map(|(bot, task)| self.bots.send(bot, task).map(drop));
-        let replied = reply.answers.as_ref().map(|(job, words)| self.bots.reply(job, words));
-        let called = reply.call.as_ref().filter(|name| self.ais.find(name).is_none());
-        let called = called.map(|name| self.bots.known(name).map(drop));
-        if reply.call.is_some() {
-            self.aside.clear();
-        }
-        let switched = reply.ai.as_ref().map(|name| self.ais.switch(name));
-        if called.as_ref().is_some_and(Result::is_err) {
-            reply.call = None;
-        }
-        let moved = reply.place.as_ref().map(|town| self.weather.move_to(town));
-        self.tell_the_weather(matches!(moved, Some(Ok(()))), &mut reply);
-        let cancelled = reply.cancelled.iter().map(|label| self.timers.cancel(label));
-        let cancelled: Vec<_> = cancelled.collect();
-        let set = reply.timers.iter().map(|(when, label)| self.timers.add(when, label, &now));
-        let watched = reply.watch.map(|on| self.dials.watch(on));
-        let at_home = reply.house.iter().map(|(name, value)| self.house.set(name, value));
-        let at_home = self.faults.check_all(Step::SmartHome, at_home);
-        let turned = reply.dials.iter().map(|(dial, value)| self.dials.set(dial, value));
-        let done = [sent, replied, called, switched, watched, moved]
-            .into_iter()
-            .flatten()
-            .chain(cancelled)
-            .chain(set)
-            .chain(turned)
-            .chain(at_home);
-        for problem in done.collect::<Vec<_>>().into_iter().filter_map(Result::err) {
-            reply.say(&excuse(&problem));
-        }
+        self.carry_out(&now, &mut reply);
         self.use_gadgets(said, &mut reply);
+        self.errand.check()?;
         Ok(reply)
     }
 

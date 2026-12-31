@@ -15,6 +15,7 @@ use crate::audio::name::without_name;
 use crate::audio::voice::Voice;
 use crate::brain::Brain;
 use crate::brain::topics::{asks_for_a_tour, is_yes, trick_in};
+use crate::errand::Errand;
 use crate::faults::{STEADY, Step};
 use crate::lock;
 pub use crate::robot::eyes::Eyes;
@@ -248,7 +249,8 @@ impl Robot {
             let done = self.converse(Start::Called);
             self.excuse(done);
         }
-        self.shared.change(|view| view.phase = Phase::Idle);
+        self.shared.rest();
+        self.brain.take_on(Errand::default());
         self.mind.rested = Some(Instant::now());
         if !stranger && self.shared.bots.owners.is_stranger() {
             self.shared.change(|view| view.caption.clear());
@@ -339,6 +341,7 @@ impl Robot {
                 };
             }
         });
+        self.begin(Phase::Listening);
         if matches!(start, Start::Pressed | Start::OnlyName) {
             self.chime(true);
         }
@@ -354,10 +357,10 @@ impl Robot {
         if matches!(start, Start::Chat) && !nodded && (sound.is_empty() || self.shared.stop.load(Ordering::Relaxed)) {
             return Ok(None);
         }
-        self.shared.stop.store(false, Ordering::Relaxed);
-        self.shared.change(|view| view.phase = Phase::Thinking);
+        self.shared.begin_thinking()?;
         let began = Instant::now();
         let heard = if nodded { "Yes.".into() } else { self.transcribe(&sound)? };
+        self.brain.errand.check()?;
         println!("heard in {:.2}s", began.elapsed().as_secs_f32());
         let name = &self.brain.character.name;
         let said = if matches!(start, Start::Called) { without_name(&heard, name) } else { heard.as_str() };
@@ -369,16 +372,16 @@ impl Robot {
             _ => {}
         }
         if said.is_empty() {
-            self.shared.change(|view| (view.caption, view.mood) = ("I didn't catch that.".into(), Mood::Curious));
+            self.shared.settle(|view| (view.caption, view.mood) = ("I didn't catch that.".into(), Mood::Curious))?;
             return Ok(None);
         }
         self.mind.talked = Some(Instant::now());
-        self.shared.change(|view| {
+        self.shared.present(|view| {
             view.caption = format!("You: {said}");
             (view.card, view.photo) = (None, None);
-        });
+        })?;
         if std::mem::take(&mut self.mind.asked_to_turn_off) && is_yes(said) {
-            self.shared.change(|view| view.mood = Mood::Neutral);
+            self.shared.settle(|view| view.mood = Mood::Neutral)?;
             return self.turn_off().map(|()| None);
         }
         let waiting = self.route(said, matches!(start, Start::Called))?;
@@ -390,17 +393,17 @@ impl Robot {
         let name = &self.brain.character.name;
         match line {
             Some(_) if is_goodbye(said, name) => {
-                self.shared.change(|view| (view.line, view.mood) = (None, Mood::Happy));
+                self.shared.settle(|view| (view.line, view.mood) = (None, Mood::Happy))?;
                 self.speak(BACK_AGAIN, BACK_AGAIN);
             }
             Some(line) if !called && !is_for_him(said, name) => {
                 if !self.brain.is_ai(&line) {
-                    let job = self.brain.bots.talk(&line, said)?;
+                    let job = self.brain.pass_on(&line, said)?;
                     self.mind.expect(Some(job));
                     return Ok(true);
                 }
                 let words = self.shared.faults.check(Step::Thinking, self.brain.talk_to(&line, said))?;
-                self.shared.change(|view| view.mood = Mood::Neutral);
+                self.shared.settle(|view| view.mood = Mood::Neutral)?;
                 self.speak(&words, &words);
             }
             _ if asks_for_a_tour(said) && !self.shared.bots.owners.is_stranger() => self.welcome()?,
@@ -410,6 +413,10 @@ impl Robot {
             },
         }
         Ok(false)
+    }
+
+    fn begin(&mut self, phase: Phase) {
+        self.brain.take_on(self.shared.begin(phase));
     }
 
     fn may_chat(&self) -> bool {
@@ -467,6 +474,8 @@ mod attack_tests;
 mod greeting_tests;
 #[cfg(test)]
 mod guilt_tests;
+#[cfg(test)]
+mod palm_tests;
 #[cfg(test)]
 mod power_tests;
 #[cfg(test)]

@@ -1,6 +1,7 @@
 use crate::Plain;
 use crate::brain::memory::{Role, Turn};
 use crate::config::{Config, Key, Provider};
+use crate::errand::Errand;
 use crate::faults::Step;
 use crate::sent::{Kind, Parcel, To};
 use crate::{speech, store, web};
@@ -237,8 +238,8 @@ fn usual_name(wanted: &str) -> &str {
     }
 }
 
-fn is_ready(choice: &Choice) -> Result<String> {
-    choice.ai.ask("Answer with one word.", &[Turn::new(Role::User, "Ready?")], None)
+fn is_ready(ai: &dyn Ai) -> Result<String> {
+    ai.ask("Answer with one word.", &[Turn::new(Role::User, "Ready?")], None)
 }
 
 fn without_thoughts(answer: &str) -> &str {
@@ -268,11 +269,12 @@ impl Ais {
         chosen.or(self.all.first()).ok_or_else(|| Plain::error("I have no AI yet. Add a key to my settings."))
     }
 
-    pub fn first_answer(&self, mut ask: impl FnMut(&Choice) -> Result<String>) -> Result<String> {
+    pub fn first_answer(&self, errand: &Errand, mut ask: impl FnMut(&Choice) -> Result<String>) -> Result<String> {
         let now = self.now()?;
         let mut answer = ask(now);
         for other in self.all.iter().filter(|other| other.name != now.name) {
             let Err(problem) = &answer else { break };
+            errand.check()?;
             eprintln!("{}: {} can't answer ({problem}), so {} is asked.", Step::Thinking, now.name, other.name);
             answer = ask(other).or(answer);
         }
@@ -290,29 +292,30 @@ impl Ais {
         self.all.iter().map(|choice| choice.name.as_str()).collect::<Vec<_>>().join(", ")
     }
 
-    pub fn switch(&mut self, name: &str) -> Result<()> {
+    pub fn switch(&mut self, errand: &Errand, name: &str) -> Result<()> {
         let choice = self.known(name)?;
-        let chosen = choice.name.clone();
-        if let Err(problem) = is_ready(choice) {
+        let (chosen, ai) = (choice.name.clone(), choice.ai.clone());
+        if let Err(problem) = errand.wait_for(move || is_ready(&*ai)) {
             return Err(Plain::error(format!("But {chosen} doesn't work right now, so I'm not switching. {problem}")));
         }
         let saved = Saved { chosen, instead_of: self.usual.clone() };
-        store::update(&self.path, &mut self.saved, |now| *now = saved)
+        errand.act(|| store::update(&self.path, &mut self.saved, |now| *now = saved))
     }
 
     fn known(&self, name: &str) -> Result<&Choice> {
         self.find(name).ok_or_else(|| Plain::error(format!("I can't reach {name}. I can use: {}.", self.names())))
     }
 
-    pub fn guest(&self, name: &str, talk: &[Turn]) -> Result<String> {
+    pub fn guest(&self, errand: &Errand, name: &str, talk: &[Turn]) -> Result<String> {
         let choice = self.known(name)?;
-        let words = speech::plain(&choice.ai.ask(GUEST_RULES, talk, None)?);
+        let (ai, talk) = (choice.ai.clone(), talk.to_vec());
+        let words = speech::plain(&errand.wait_for(move || ai.ask(GUEST_RULES, &talk, None))?);
         if words.is_empty() { Err(Plain::error(format!("{} had nothing to say.", choice.name))) } else { Ok(words) }
     }
 
     pub fn try_all(&self) -> Vec<(String, Result<String>)> {
         let ask = |choice: &Choice| {
-            (choice.name.clone(), is_ready(choice).map(|_| format!("{} answered", choice.ai.model())))
+            (choice.name.clone(), is_ready(&*choice.ai).map(|_| format!("{} answered", choice.ai.model())))
         };
         self.all.iter().map(ask).collect()
     }

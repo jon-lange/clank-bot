@@ -56,10 +56,11 @@ back at you. It passes after a few seconds, or when you touch his screen.
 | Do this | What happens |
 |---|---|
 | Wave | He wakes up and listens |
-| Hold up an open palm | He stops talking |
+| Hold up an open palm | He stops talking. While he is still thinking, he drops your question: he says nothing about it, forgets it, and leaves undone whatever he had not started yet. The same happens if you stop him in his first sentence, while the rest of his answer is still on its way: a timer he just promised may not be set, so ask again. To stop him again, lower your hand first |
 | Thumbs up, while he listens | Yes |
 
-He sees your hands only while he can see your face.
+He sees your hands only while he can see your face. While he takes a photo, for about a second, he can't see your palm: press the
+button or touch the screen instead. A message to a Bot or an order to a lamp that is already on its way can't be called back.
 
 ## What he can and can't recognize
 
@@ -93,14 +94,14 @@ it judges the mouths even in silence.
 
 | On the robot | What it does |
 |---|---|
-| Press the button | Talk. Press again to finish early, or to interrupt |
+| Press the button | Talk. Press again to finish early, to interrupt, or to drop your question while he thinks, as with a palm |
 | Hold the button | Microphone and watching off or on |
 | Touch the screen | Put a card or a guilty look away. Otherwise the same as the button |
 | Hold a finger on the screen for two seconds | **Turn off** and **Cancel** appear. It works without microphone, internet or AI, and closes by itself after ten seconds. Only his own screen has it, not a phone that shows his face |
 
 | On a Mac | What it does |
 |---|---|
-| Space, or click | Talk. Press again to finish early, or to interrupt |
+| Space, or click | Talk. Press again to finish early, to interrupt, or to drop your question while he thinks, as with a palm |
 | Hold the mouse button for two seconds | **Turn off** and **Cancel** appear. This closes Clank, and the Mac stays on |
 | M | Microphone and watching off or on |
 | Arrows | Move the head |

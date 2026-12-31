@@ -8,7 +8,7 @@ const UP_IT_GOES: &str = "Up it goes.";
 impl Robot {
     pub(super) fn perform(&mut self, trick: Trick, said: &str) -> Result<()> {
         self.brain.drop_offer();
-        self.shared.change(|view| view.mood = Mood::Neutral);
+        self.shared.settle(|view| view.mood = Mood::Neutral)?;
         match trick {
             Trick::Faces | Trick::Pong | Trick::Corner => self.speak("", "Watch."),
             Trick::Staring => self.speak("", "Go."),

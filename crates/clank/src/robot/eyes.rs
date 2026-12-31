@@ -2,11 +2,12 @@ use crate::faults::{STEADY, Step};
 use crate::robot::senses::Senses;
 use crate::robot::shared::Shared;
 use crate::sight::camera::Camera;
+use crate::sight::hands::Gestures;
 use crate::sight::watch::{Knowledge, Watcher, Watching};
 use anyhow::Result;
 use image::RgbImage;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 const TRY_AGAIN: Duration = Duration::from_secs(60);
@@ -16,6 +17,7 @@ pub struct Eyes {
     pub senses: Arc<Senses>,
     finds_talker: bool,
     knowledge: Arc<OnceLock<Knowledge>>,
+    gestures: Arc<Mutex<Gestures>>,
     watching: Option<Watching>,
     since: Option<Instant>,
     blind: Option<Instant>,
@@ -24,7 +26,8 @@ pub struct Eyes {
 impl Eyes {
     pub fn new(camera: Box<dyn Camera>, shared: Arc<Shared>, data: &Path, finds_talker: bool) -> Result<Self> {
         let senses = Arc::new(Senses::new(shared, data)?);
-        Ok(Self { camera, senses, finds_talker, knowledge: Arc::default(), watching: None, since: None, blind: None })
+        let (knowledge, gestures) = (Arc::default(), Arc::default());
+        Ok(Self { camera, senses, finds_talker, knowledge, gestures, watching: None, since: None, blind: None })
     }
 
     pub fn learn(&self, folder: PathBuf) {
@@ -67,6 +70,7 @@ impl Eyes {
         self.senses.watching(true);
         let (knowledge, people) = (self.knowledge.clone(), self.senses.people.clone());
         let watcher = Watcher::new(knowledge, people, self.senses.clone(), self.finds_talker);
+        let watcher = watcher.map(|watcher| watcher.remembering(self.gestures.clone()));
         match watcher.and_then(|watcher| Ok(Watching::start(self.camera.watch()?, watcher))) {
             Ok(watching) => (self.watching, self.since, self.blind) = (Some(watching), Some(Instant::now()), None),
             Err(problem) => {
@@ -79,9 +83,14 @@ impl Eyes {
         }
     }
 
-    pub(super) fn photo(&mut self) -> Result<RgbImage> {
+    pub(super) fn photo(&mut self, may_watch: impl FnOnce() -> bool) -> Result<RgbImage> {
+        let watched = self.watching.is_some();
         self.close();
-        self.camera.photo()
+        let photo = self.camera.photo();
+        if watched && may_watch() {
+            self.open();
+        }
+        photo
     }
 }
 

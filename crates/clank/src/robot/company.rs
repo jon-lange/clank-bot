@@ -28,16 +28,19 @@ impl Robot {
         let line = line.ok_or_else(|| Plain::error(format!("But I don't know a robot called {friend}.")))?;
         let (mut heard, mut talk): (Option<String>, _) = (None, Vec::new());
         for round in 1..=ROUNDS {
+            self.begin(Phase::Thinking);
             if self.had_enough() {
                 break;
             }
-            self.shared.change(|view| view.phase = Phase::Thinking);
             let mine = match &heard {
                 None => self.brain.open_chat(friend, topic),
                 Some(words) => self.brain.chat_back(friend, words, round == ROUNDS),
             };
+            if self.brain.errand.is_dropped() {
+                break;
+            }
             let mine = self.shared.faults.check(Step::Thinking, mine)?;
-            self.shared.change(|view| view.mood = mine.mood);
+            let _ = self.shared.present(|view| view.mood = mine.mood);
             self.speak(&mine.text, &mine.spoken);
             if self.had_enough() {
                 break;
@@ -95,12 +98,13 @@ impl Robot {
         if visit.came.elapsed() > TOO_LATE || lock(&self.shared.view).muted {
             return Ok(());
         }
-        self.shared.change(|view| {
-            (view.phase, view.mood) = (Phase::Thinking, Mood::Curious);
+        self.begin(Phase::Thinking);
+        self.shared.present(|view| {
+            view.mood = Mood::Curious;
             view.caption = format!("{}: {}", visit.from, visit.words);
-        });
+        })?;
         let mine = self.brain.chat_back(&visit.from, &visit.words, false)?;
-        self.shared.change(|view| view.mood = mine.mood);
+        self.shared.settle(|view| view.mood = mine.mood)?;
         self.speak(&mine.text, &mine.spoken);
         if !self.had_enough() {
             let _ = visit.answer.send(mine.text);

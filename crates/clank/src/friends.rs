@@ -53,7 +53,7 @@ and say only that you are calling them. The chat is then held for you."
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Banter {
     with: String,
     last: Option<Instant>,

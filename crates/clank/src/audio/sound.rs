@@ -17,12 +17,26 @@ const ROOMY: u32 = 4096;
 pub struct Meter {
     level: AtomicU32,
     voice: AtomicBool,
+    heard_all: AtomicBool,
 }
 
 impl Meter {
     pub fn set(&self, level: f32, voice: bool) {
         self.level.store(level.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
         self.voice.store(voice, Ordering::Relaxed);
+    }
+
+    pub fn listen(&self) {
+        self.heard_all.store(false, Ordering::Relaxed);
+    }
+
+    pub fn has_heard_all(&self) -> bool {
+        self.heard_all.load(Ordering::Relaxed)
+    }
+
+    pub fn heard_all(&self) {
+        self.set(0.0, false);
+        self.heard_all.store(true, Ordering::Relaxed);
     }
 
     pub fn hears_a_voice(&self) -> bool {

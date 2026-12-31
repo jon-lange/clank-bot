@@ -28,6 +28,9 @@ impl Robot {
 
     pub(super) fn excuse(&mut self, done: Result<()>) {
         let Err(problem) = done else { return };
+        if self.brain.errand.is_dropped() {
+            return self.brain.take_back();
+        }
         eprintln!("Clank had a problem: {problem:#}");
         let words = problem.downcast_ref::<Plain>().map(Plain::to_string);
         let words = words.unwrap_or_else(|| "Something went wrong. Please try again.".into());
@@ -85,7 +88,9 @@ impl Robot {
         if self.shared.leaving() {
             return;
         }
-        self.shared.change(|view| (view.phase, view.caption) = (Phase::Speaking, shown.into()));
+        if self.shared.settle(|view| (view.phase, view.caption) = (Phase::Speaking, shown.into())).is_err() {
+            return;
+        }
         let (volume, shared) = (self.brain.dials.volume(), &self.shared);
         let (voice, ears) = (self.voice.as_mut(), self.ears.as_mut());
         let mouth = Mouth { voice, ears, shared, volume, wake: self.wake };

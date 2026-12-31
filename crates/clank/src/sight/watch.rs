@@ -79,7 +79,7 @@ pub struct Watcher {
     witness: Arc<dyn Witness>,
     rhythm: Rhythm,
     nearest: Option<Face>,
-    gestures: Gestures,
+    gestures: Arc<Mutex<Gestures>>,
     motion: Motion,
     prints: Option<Prints>,
     named: Option<Option<String>>,
@@ -101,13 +101,17 @@ impl Watcher {
             witness,
             rhythm: Rhythm::default(),
             nearest: None,
-            gestures: Gestures::default(),
+            gestures: Arc::default(),
             motion: Motion::default(),
             prints: None,
             named: None,
             sure: false,
             talker: finds_talker.then(Talker::default),
         })
+    }
+
+    pub fn remembering(self, gestures: Arc<Mutex<Gestures>>) -> Self {
+        Self { gestures, ..self }
     }
 
     pub fn look(&mut self, picture: &RgbImage, now: Instant) -> Result<()> {
@@ -135,7 +139,7 @@ impl Watcher {
             if let Some(hand) = hand {
                 self.witness.saw(Sight::Hand(hand));
             }
-            if let Some(gesture) = self.gestures.look(hand, now) {
+            if let Some(gesture) = lock(&self.gestures).look(hand, now) {
                 self.witness.saw(Sight::Gesture(gesture));
             }
         }
