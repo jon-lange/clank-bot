@@ -234,6 +234,16 @@ are extra.
 **Can he drive around?** No. He turns and nods his head. [Wheels](https://github.com/jon-lange/clank-bot/issues/11) and
 [arms](https://github.com/jon-lange/clank-bot/issues/12) are on the wish list.
 
+## Powered by Clank
+
+People give his software other bodies, and new characters move in.
+
+- **[Wisp](https://github.com/JayGe/clank-bot-retro/tree/wisp-crt-retro)** by JayGe lives in an old black and white tube TV.
+  Wisp worries about being switched off, and hides from the TV licensing van.
+
+Made one? Keep your own name, call it "powered by Clank", and
+[show us](https://github.com/jon-lange/clank-bot/issues). We'll add it here.
+
 ## Join in
 
 You don't need to have built one. Write a character or a skill, design a body, or fix something that bothers you:
