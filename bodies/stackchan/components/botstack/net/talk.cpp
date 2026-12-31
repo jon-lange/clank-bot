@@ -7,6 +7,10 @@ Touched Talk::touch(bool speaker_busy, int64_t now_us) {
         return Touched::Nothing;
     }
     const bool interrupts = phase_ == Phase::Speaking || (speaker_busy && phase_ != Phase::Idle);
+    if (!interrupts && now_us - touched_at_ < kOneTouchUs) {
+        return Touched::Same;
+    }
+    touched_at_ = now_us;
     if (permission_ == Permission::Given && !interrupts) {
         permission_ = Permission::None;
         microphone_ = false;

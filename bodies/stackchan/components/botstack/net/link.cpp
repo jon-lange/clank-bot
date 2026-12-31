@@ -195,6 +195,8 @@ void Link::handle_touch(bool speaker_busy) {
         case Touched::Nothing:
             screen_.play(bloub::Animation::Alert);
             break;
+        case Touched::Same:
+            break;
         case Touched::Start:
             send_text(R"({"type":"talk","action":"start"})");
             break;

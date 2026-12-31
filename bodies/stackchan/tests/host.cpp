@@ -66,10 +66,23 @@ static void a_touch_opens_it_for_one_talk() {
 
 static void a_second_touch_ends_it() {
     Talk talk = talking();
-    check(talk.touch(false, 2) == Touched::Stop, "a touch while listening stops");
+    check(talk.touch(false, Talk::kOneTouchUs) == Touched::Stop, "a touch while listening stops");
     check(!talk.microphone(), "stopping closes the microphone at once");
-    talk.computer_says(Phase::Listening, true, 3);
+    talk.computer_says(Phase::Listening, true, Talk::kOneTouchUs + 1);
     check(!talk.microphone(), "a late message cannot open it again");
+}
+
+static void petting_his_head_is_one_touch() {
+    Talk talk = ready();
+    check(talk.touch(false, 0) == Touched::Start, "the first contact starts a talk");
+    check(talk.touch(false, 30'000) == Touched::Same, "a contact before his answer asked twice");
+    talk.computer_says(Phase::Listening, true, 60'000);
+    check(talk.touch(false, 200'000) == Touched::Same && talk.microphone(), "the second contact ended the talk");
+    talk.computer_says(Phase::Speaking, false, 250'000);
+    check(talk.touch(true, 300'000) == Touched::Interrupt, "he can always be silenced at once");
+    talk.computer_says(Phase::Idle, false, 350'000);
+    check(talk.touch(false, 400'000) == Touched::Same, "the same contact began a new talk");
+    check(talk.touch(false, 300'000 + Talk::kOneTouchUs) == Touched::Start, "a later touch starts one");
 }
 
 static void a_touch_interrupts_speech() {
@@ -241,6 +254,7 @@ int main(int, char** arguments) {
     the_computer_cannot_open_the_microphone();
     a_touch_opens_it_for_one_talk();
     a_second_touch_ends_it();
+    petting_his_head_is_one_touch();
     a_touch_interrupts_speech();
     an_old_touch_is_no_permission();
     a_lost_link_closes_it();

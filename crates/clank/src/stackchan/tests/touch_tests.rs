@@ -45,6 +45,18 @@ fn a_touch_during_a_question_of_the_first_tour_ends_it_without_an_error() {
 }
 
 #[test]
+fn he_does_not_believe_that_a_body_without_power_heard_him() {
+    let home = Home::new(&[], 0.2);
+    let _unplugged = home.body();
+    home.robot.card(Sender::Bot, "Finance", "The rent is due.", true);
+    let began = Instant::now();
+    while !home.robot.view().caption.contains("lost the link") {
+        assert!(began.elapsed() < Duration::from_secs(15), "he thinks it was heard: {:?}", home.robot.view().caption);
+        wait(Duration::from_millis(20));
+    }
+}
+
+#[test]
 fn a_pause_of_a_second_and_a_half_in_the_network_is_not_heard() {
     let home = Home::new(&["hello", "thanks"], 6.0);
     let relay = TcpListener::bind("127.0.0.1:0").unwrap();

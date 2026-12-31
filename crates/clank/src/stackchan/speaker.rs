@@ -84,8 +84,9 @@ impl Playing for FarPlaying {
         }
         if stop.load(Ordering::Relaxed) {
             self.end(Speech::Cancel);
+            return Ok(());
         }
-        Ok(())
+        self.line.was_played(self.seat)
     }
 }
 

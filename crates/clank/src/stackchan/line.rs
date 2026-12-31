@@ -112,6 +112,11 @@ impl Line {
         state.voice.push_back(Out::Speech(how));
     }
 
+    pub fn was_played(&self, seat: u64) -> Result<()> {
+        let state = lock(&self.state);
+        if state.seat == seat && state.played { Ok(()) } else { Err(Plain::refusal(LOST)) }
+    }
+
     pub fn wait(&self, seat: u64, until: Instant, stop: &AtomicBool, enough: impl Fn(bool) -> bool) -> Result<()> {
         let mut state = lock(&self.state);
         loop {
