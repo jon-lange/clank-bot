@@ -114,7 +114,13 @@ void Link::control_task(void* arg) {
     while (true) {
         // Poll faster while waiting for the speaker to drain.
         TickType_t wait = pdMS_TO_TICKS(self->played_pending_ ? 20 : 200);
-        if (xQueueReceive(self->events_.load(), &event, wait) == pdTRUE) {
+        const bool received = xQueueReceive(self->events_.load(), &event, wait) == pdTRUE;
+        if (self->talk_.tick(now_us())) {
+            ESP_LOGW(TAG, "the microphone was open too long");
+            self->obey_talk();
+            self->send_text(R"({"type":"talk","action":"stop"})");
+        }
+        if (received) {
             self->handle(event);
         }
         const int64_t now = now_us();

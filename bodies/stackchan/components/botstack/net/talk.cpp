@@ -17,6 +17,7 @@ Touched Talk::touch(bool speaker_busy, int64_t landed_us) {
         return Touched::Same;
     }
     asked_at_ = landed_us;
+    open_for_ = 0;
     if (permission_ == Permission::Given && !interrupts) {
         permission_ = Permission::None;
         microphone_ = false;
@@ -35,7 +36,25 @@ void Talk::connected() {
 
 void Talk::lost() { *this = Talk(); }
 
+bool Talk::tick(int64_t now_us) {
+    if (microphone()) {
+        open_for_ += now_us - ticked_at_;
+    }
+    ticked_at_ = now_us;
+    if (permission_ != Permission::Given || (open_for_ < kLongestListeningUs && now_us - asked_at_ < kLongestTalkUs)) {
+        return false;
+    }
+    permission_ = Permission::None;
+    const bool was_open = microphone_;
+    microphone_ = false;
+    return was_open;
+}
+
 void Talk::computer_says(Phase phase, bool microphone, int64_t now_us) {
+    tick(now_us);
+    if (phase == Phase::Speaking && phase_ != Phase::Speaking) {
+        open_for_ = 0;
+    }
     phase_ = phase;
     const bool too_late = now_us - asked_at_ > kAnswerWithinUs;
     if (permission_ == Permission::Asked && too_late) {

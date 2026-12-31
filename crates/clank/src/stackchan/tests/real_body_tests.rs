@@ -9,6 +9,7 @@ const BODIES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../bodies/stackcha
 const PATIENCE: Duration = Duration::from_secs(20);
 const AT_ONCE: Duration = Duration::from_millis(600);
 const ANOTHER_TOUCH: Duration = Duration::from_millis(450);
+const A_MINUTE: Duration = Duration::from_secs(60);
 
 struct RealBody {
     program: Child,
@@ -152,16 +153,21 @@ fn real_body_stops_him_with_a_touch_and_the_next_touch_starts_a_talk() {
 
 #[test]
 #[ignore = "needs Docker and the body's software: run bodies/stackchan/talk.sh"]
-fn real_body_takes_a_stroke_for_one_touch() {
-    let home = Home::new(&["hello", "thanks"], 0.1);
+fn real_body_takes_a_stroke_for_one_touch_and_closes_a_microphone_that_stays_open_too_long() {
+    let home = Home::new(&[WITHOUT_END, "hello"], 0.1);
     let mut body = RealBody::paired(&home.pairs, &home.address);
     body.until("face idle");
     body.stay(AT_ONCE);
     body.touch();
     body.until("microphone on");
     body.touch();
-    body.until("face thinking");
-    body.until("face speaking");
+    let began = Instant::now();
+    body.within(A_MINUTE + PATIENCE, "microphone off");
+    assert!(began.elapsed() > A_MINUTE - AT_ONCE, "closed after {:?}", began.elapsed());
+    home.rests();
+    assert!(!body.stay(AT_ONCE).iter().any(|line| line == "microphone on"));
+    body.touch();
+    body.until("microphone on");
 }
 
 #[test]

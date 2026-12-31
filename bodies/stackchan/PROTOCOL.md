@@ -54,7 +54,7 @@ while `mic` is false. Each side ignores what it doesn't know.
 | Type | Fields | When |
 |---|---|---|
 | `hello` | `protocol`, `firmware`: `clank-stackchan`, `build`, `mic`, `speaker`, `features` | First |
-| `talk` | `action`: `start` or `stop` | Someone touched the screen or the head |
+| `talk` | `action`: `start` or `stop` | Someone touched the screen or the head. Also `stop` when the body closed a microphone that was open too long |
 | `interrupt` | | Someone touched it while he spoke. The body is already silent. Like `stop`, it ends the talk |
 | `played` | | The speaker finished after `speech` `end` or `cancel`. Clank waits for it after `end`. If it doesn't come within 10 seconds of the last sound, he says that he lost his body |
 
@@ -85,6 +85,10 @@ switch the microphone and the motors off.
 5. A finger that comes back within 0.4 seconds after it lifted is still the same touch, so petting his head starts a talk
    and doesn't end it. Whoever taps on without such a pause ends the talk after 3 seconds. A touch that silences him
    always counts, at once.
-6. **Microphone on** is on the screen whenever the chip is on, or did not confirm that it is off.
+6. The body doesn't rely on the computer to end a talk. It closes the microphone itself once it was open for 60 seconds
+   without Clank speaking in between, pauses not counted. An hour after the last touch that counted, it closes the
+   microphone in any case. Then only a new touch opens it, whatever the computer says and however often. Clank listens
+   for 20 seconds at most, and answers at most 21 times in one talk, so a normal talk never gets there.
+7. **Microphone on** is on the screen whenever the chip is on, or did not confirm that it is off.
 
 Clank keeps `mic` false while he speaks, so only a touch interrupts him.

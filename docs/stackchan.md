@@ -13,6 +13,9 @@ microphone and speaker.
 - Petting his head or a double tap is one touch. To stop him from listening, lift your finger for half a second first.
 - The microphone is open only while he listens, in a talk that a touch on the body started. He doesn't listen for
   "Hey Clank" here, so only a touch interrupts him.
+- The body also closes the microphone by itself, even if your computer hangs or asks for more: after it was open for a
+  minute without him speaking, and an hour after your last touch in any case. Then only a new touch opens it. He listens
+  for 20 seconds at most, so you never notice this in a normal talk.
 - He never uses your computer's own microphone, speaker or camera in this mode. If the body is away, he waits for it.
 - There is no camera and nothing moves. If he knows your face from another body, he can't recognize you here, and
   treats everyone as a stranger.

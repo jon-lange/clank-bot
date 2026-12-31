@@ -108,6 +108,62 @@ static void tapping_without_a_pause_still_ends_the_talk() {
     check(talk.touch(false, now + 200'000) == Touched::Same, "the next tap began another talk");
 }
 
+static int64_t open_until_the_body_closes_it(Talk& talk, int64_t now, int64_t give_up) {
+    while (talk.microphone() && now < give_up) {
+        now += 200'000;
+        talk.computer_says(Phase::Listening, true, now);
+    }
+    return now;
+}
+
+static void a_computer_that_never_stops_listening_is_cut_off() {
+    Talk talk = talking();
+    const int64_t closed = open_until_the_body_closes_it(talk, 0, 4 * Talk::kLongestListeningUs);
+    check(!talk.microphone() && closed <= Talk::kLongestListeningUs + 200'000, "it listened without an end");
+    check(closed >= Talk::kLongestListeningUs, "it was closed too soon");
+    for (Phase phase : {Phase::Listening, Phase::Thinking, Phase::Speaking, Phase::Idle, Phase::Listening}) {
+        talk.computer_says(phase, true, closed + 1'000'000);
+        check(!talk.microphone(), "the computer opened it again by itself");
+    }
+    check(talk.touch(false, closed + 2'000'000) == Touched::Start, "a new touch asks again");
+    talk.computer_says(Phase::Listening, true, closed + 2'100'000);
+    check(talk.microphone(), "a new touch opens it again");
+}
+
+static void a_silent_computer_is_cut_off_too_and_is_told_once() {
+    Talk talk = talking();
+    check(!talk.tick(Talk::kLongestListeningUs - 1'000'000) && talk.microphone(), "it was closed too soon");
+    check(talk.tick(Talk::kLongestListeningUs + 1) && !talk.microphone(), "nobody closed it");
+    check(!talk.tick(Talk::kLongestListeningUs + 2), "the computer is told twice");
+}
+
+static void closing_it_for_a_moment_does_not_win_more_time() {
+    Talk talk = talking();
+    int64_t now = 0, open = 0;
+    while (open < 2 * Talk::kLongestListeningUs) {
+        talk.computer_says(Phase::Listening, true, now += 1'000'000);
+        if (!talk.microphone()) {
+            break;
+        }
+        talk.computer_says(Phase::Thinking, false, now += 5'000'000);
+        open += 5'000'000;
+    }
+    check(open <= Talk::kLongestListeningUs + 5'000'000, "listening in pieces has no limit");
+}
+
+static void a_whole_talk_ends_even_if_he_keeps_speaking() {
+    Talk talk = talking();
+    int64_t now = 0;
+    while (now < 2 * Talk::kLongestTalkUs) {
+        talk.computer_says(Phase::Speaking, false, now += 10'000'000);
+        talk.computer_says(Phase::Listening, true, now += 10'000'000);
+        if (!talk.microphone()) {
+            break;
+        }
+    }
+    check(now >= Talk::kLongestTalkUs && now <= Talk::kLongestTalkUs + 20'000'000, "a talk has no end");
+}
+
 static void a_touch_interrupts_speech() {
     Talk talk = talking();
     talk.computer_says(Phase::Speaking, false, 2);
@@ -254,6 +310,21 @@ static void every_mood_of_clank_has_a_face(const std::string& body) {
     check(face::expression_for("excite") == nullptr, "an unknown mood is ignored");
 }
 
+static double number_after(const std::string& text, const std::string& name) {
+    const size_t at = text.find(name);
+    check(at != std::string::npos, name.c_str());
+    return at == std::string::npos ? 1e9 : std::stod(text.substr(at + name.size()));
+}
+
+static void the_limits_leave_room_for_his_longest_talk(const std::string& body) {
+    const std::string clank = body + "/../../crates/clank/src/";
+    const double longest = number_after(file(clank + "audio/ears.rs"), "const LONGEST: f32 = ");
+    const double turns = 1 + number_after(file(clank + "robot/mind.rs"), "const MOST_TURNS: usize = ");
+    const double minute_for_an_answer = 60;
+    check(Talk::kLongestListeningUs / 1e6 >= 3 * longest, "Clank may listen longer than the body allows");
+    check(Talk::kLongestTalkUs / 1e6 >= 2 * turns * (longest + minute_for_an_answer), "his longest talk is cut off");
+}
+
 static void the_motors_only_ever_lose_power() {
     for (int before = 0; before < 256; before++) {
         std::map<uint8_t, uint8_t> chip = {{0x03, before}, {0x05, before}, {0x09, before}, {0x0B, before}};
@@ -280,6 +351,10 @@ int main(int, char** arguments) {
     petting_his_head_is_one_touch();
     a_slow_stroke_is_one_touch_until_the_hand_is_gone();
     tapping_without_a_pause_still_ends_the_talk();
+    a_computer_that_never_stops_listening_is_cut_off();
+    a_silent_computer_is_cut_off_too_and_is_told_once();
+    closing_it_for_a_moment_does_not_win_more_time();
+    a_whole_talk_ends_even_if_he_keeps_speaking();
     a_touch_interrupts_speech();
     an_old_touch_is_no_permission();
     a_lost_link_closes_it();
@@ -290,6 +365,7 @@ int main(int, char** arguments) {
     the_sign_never_hides_an_open_microphone();
     captions_use_letters_the_screen_has();
     every_mood_of_clank_has_a_face(arguments[1]);
+    the_limits_leave_room_for_his_longest_talk(arguments[1]);
     the_motors_only_ever_lose_power();
     std::printf(wrong ? "%d wrong\n" : "the body's logic holds\n", wrong);
     return wrong != 0;

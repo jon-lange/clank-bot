@@ -16,7 +16,8 @@
 // Anything else is ignored.
 //
 // A touch: idle -> `talk start`; listening or thinking -> `talk stop`;
-// speaking -> `interrupt` and the speaker stops at once.
+// speaking -> `interrupt` and the speaker stops at once. When talk.h closes a
+// microphone that was open too long, the computer gets `talk stop` too.
 #pragma once
 
 #include <atomic>

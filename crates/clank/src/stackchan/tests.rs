@@ -25,6 +25,7 @@ mod real_body_tests;
 mod touch_tests;
 
 const ENOUGH: usize = 9600;
+const WITHOUT_END: &str = "he listens without end";
 
 type Heard = Arc<Mutex<Vec<f32>>>;
 
@@ -48,7 +49,8 @@ impl Ears for Script {
     fn record(&mut self, _: f32, stop: &AtomicBool, _: &Meter) -> Result<Vec<f32>> {
         let microphone = self.room.open()?;
         let mut sound = Vec::new();
-        while sound.len() < ENOUGH && !stop.load(Ordering::Relaxed) {
+        let endless = self.lines.first() == Some(&WITHOUT_END);
+        while (endless || sound.len() < ENOUGH) && !stop.load(Ordering::Relaxed) {
             sound.extend(microphone.next()?);
         }
         lock(&self.heard).push(loudness(&sound));
