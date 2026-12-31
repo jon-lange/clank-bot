@@ -46,7 +46,11 @@ impl Read for Wire {
                 return Err(Error::new(ErrorKind::TimedOut, "the body went silent"));
             }
             match self.stream.read(into) {
-                Err(problem) if problem.kind() == ErrorKind::WouldBlock && self.patient => {}
+                Err(problem) if matches!(problem.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                    if !self.patient {
+                        return Err(ErrorKind::WouldBlock.into());
+                    }
+                }
                 other => return other,
             }
         }

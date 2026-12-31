@@ -164,7 +164,8 @@ impl PretendBody {
             Ok(Message::Text(text)) => self.follow(serde_json::from_str(&text)?)?,
             Ok(Message::Binary(packet)) if self.speaking => self.play(&packet)?,
             Ok(Message::Close(_)) => anyhow::bail!("Clank closed the link"),
-            Err(tungstenite::Error::Io(problem)) if problem.kind() == ErrorKind::WouldBlock => {}
+            Err(tungstenite::Error::Io(problem))
+                if matches!(problem.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
             Err(problem) => return Err(problem).context("the link is gone"),
             Ok(_) => {}
         }
