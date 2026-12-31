@@ -36,15 +36,19 @@ step "Start him with a new settings file"
 clank=$!
 within 30 "$program" notify "Upright" "Hello from Linux" || fail "Clank did not start"
 green_at() { import -window root "$room/face.png" && [ "$(convert "$room/face.png" -format "%[fx:p{$1,$1}.g>0.5&&p{$1,$1}.r<0.6]" info:)" = 1 ]; }
+camera_off() {
+  ! grep Watching "$room/clank.log" || fail "he tried to use the camera"
+  ! ls -l "/proc/$clank/fd" | grep /dev/video || fail "the camera is on"
+}
 shown() { green_at 70 || green_at 650; }
 within 60 shown || echo "His card is not on the screen."
-! grep Watching "$room/clank.log" || fail "he tried to use the camera"
-! ls -l "/proc/$clank/fd" | grep /dev/video || fail "the camera is on"
+camera_off
 green_at 70 || fail "his face is not the right way up"
 
 step "Say his name and wait for his answer"
 espeak-ng -s 140 -w "$room/words.wav" "Hey Clank, what is the time?"
 answered() { paplay -d room "$room/words.wav"; sleep 8; grep -q "answered and spoken" "$room/clank.log"; }
 within 4 answered || fail "he did not answer"
+camera_off
 ! grep "Speaking failed" "$room/clank.log" || fail "his voice had trouble"
 step "Everything worked"

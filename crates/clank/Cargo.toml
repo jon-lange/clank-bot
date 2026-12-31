@@ -7,10 +7,6 @@ repository.workspace = true
 publish = false
 default-run = "clank"
 
-[features]
-default = ["webcam"]
-webcam = ["dep:nokhwa"]
-
 [dependencies]
 ab_glyph = "0.2"
 anyhow = "1"
@@ -25,7 +21,6 @@ hound = "3"
 jiff = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 minifb = { version = "0.29", default-features = false, features = ["x11"] }
-nokhwa = { version = "0.10", features = ["input-native", "output-threaded"], optional = true }
 sha2 = "0.10"
 qrcode = { version = "0.14", default-features = false }
 rmcp = { version = "3", features = ["server", "client", "macros", "transport-streamable-http-server", "transport-streamable-http-client-reqwest", "reqwest"] }
@@ -42,6 +37,9 @@ tract-onnx = "0.23"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time", "signal"] }
 ureq = { version = "3", features = ["json"] }
 tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+
+[target.'cfg(any(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+nokhwa = { version = "0.10", features = ["input-native", "output-threaded"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 bluer = { version = "0.17", features = ["bluetoothd"] }

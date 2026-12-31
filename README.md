@@ -22,7 +22,7 @@ You need [Rust](https://rustup.rs). On Linux, first paste the line for your syst
 
 | System | Paste this |
 |---|---|
-| **Ubuntu, Debian** | `sudo apt install git curl build-essential nasm pkg-config libclang-dev libasound2-dev libudev-dev libdbus-1-dev libxcursor1 libasound2-plugins espeak-ng` |
+| **Ubuntu, Debian** | `sudo apt update && sudo apt install git curl build-essential nasm pkg-config libclang-dev libasound2-dev libudev-dev libdbus-1-dev libxcursor1 libasound2-plugins espeak-ng` |
 | **Fedora** | `sudo dnf install git gcc-c++ nasm pkgconf clang-devel alsa-lib-devel systemd-devel dbus-devel libXcursor pipewire-alsa espeak-ng` |
 | **Arch** | `sudo pacman -S --needed git base-devel nasm clang alsa-lib dbus libxcursor pipewire-alsa espeak-ng` |
 

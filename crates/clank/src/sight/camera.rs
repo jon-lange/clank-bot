@@ -34,17 +34,17 @@ pub struct Lens {
     pub flipped: bool,
 }
 
-#[cfg(feature = "webcam")]
+#[cfg(any(target_os = "macos", target_arch = "x86_64"))]
 mod webcam;
 
-#[cfg(not(feature = "webcam"))]
+#[cfg(not(any(target_os = "macos", target_arch = "x86_64")))]
 mod webcam {
     use crate::Plain;
     use crate::sight::camera::Frames;
     use anyhow::Result;
     use image::RgbImage;
 
-    const LEFT_OUT: &str = "This Clank was built without webcams. Build him again with: cargo build --release";
+    const LEFT_OUT: &str = "I can use a webcam only on a Mac, or on a Linux PC with an Intel or AMD processor.";
 
     pub fn photo(_: bool) -> Result<RgbImage> {
         Err(Plain::error(LEFT_OUT))

@@ -67,7 +67,7 @@ upside_down() {
 }
 within 60 upside_down || fail "his face must be upside down, like his screen"
 step "Send a job to a pretend Bot and get its answer back"
-"$HOME/.cargo/bin/cargo" build --release --no-default-features --example pretend_bot >/tmp/build.log 2>&1 || fail "the pretend Bot did not build"
+"$HOME/.cargo/bin/cargo" build --release --example pretend_bot >/tmp/build.log 2>&1 || fail "the pretend Bot did not build"
 printf 'GROK_BOT_STAFF_URL=http://127.0.0.1:9767/routine\nGROK_BOT_STAFF_KEY=pretend\n' >>.env
 sleep infinity | target/release/examples/pretend_bot 9767 http://127.0.0.1:8766 data/link-key.txt >/tmp/bot.log 2>&1 &
 sleep 1
