@@ -1,7 +1,7 @@
 use crate::store;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 
 const MOST_TURNS: usize = 40;
@@ -117,9 +117,10 @@ impl Saved {
 
     fn note_use(&mut self, talk: &str) {
         let notes: Vec<_> = self.facts.iter().map(|note| telling_words(&note.text)).collect();
-        let mut used: BTreeSet<_> = speaking_of(&telling_words(talk), &notes).collect();
+        let telling = words_that_set_apart(&notes);
+        let mut used: BTreeSet<_> = speaking_of(&telling_words(talk), &notes, &telling).collect();
         while let Some(at) = used.pop_first() {
-            used.extend(speaking_of(&notes[at], &notes).filter(|later| *later > at));
+            used.extend(speaking_of(&notes[at], &notes, &telling).filter(|later| *later > at));
             self.is_used(self.facts[at].text.clone());
         }
     }
@@ -250,9 +251,20 @@ fn is_quoted_in(note: &str, pair: &[Turn]) -> bool {
     shared > 0 && shared >= words.len().min(2) || talk.to_lowercase().contains(&note.to_lowercase())
 }
 
-fn speaking_of<'a>(said: &'a Words, notes: &'a [Words]) -> impl Iterator<Item = usize> + 'a {
-    let sets_apart = |word: &String| notes.iter().filter(|note| note.contains(word)).count() <= MOST_ALIKE;
-    (0..notes.len()).filter(move |at| notes[*at].intersection(said).any(sets_apart))
+fn words_that_set_apart(notes: &[Words]) -> HashSet<&String> {
+    let mut counts = HashMap::new();
+    for word in notes.iter().flatten() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts.into_iter().filter(|(_, count)| *count <= MOST_ALIKE).map(|(word, _)| word).collect()
+}
+
+fn speaking_of<'a>(
+    said: &'a Words,
+    notes: &'a [Words],
+    telling: &'a HashSet<&String>,
+) -> impl Iterator<Item = usize> + 'a {
+    (0..notes.len()).filter(move |at| notes[*at].intersection(said).any(|word| telling.contains(word)))
 }
 
 fn only<T>(mut items: impl Iterator<Item = T>) -> Option<T> {

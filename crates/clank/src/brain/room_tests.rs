@@ -1,4 +1,5 @@
 use super::keep_tests::kept;
+use super::memory::{Memory, Role, Turn};
 use super::tests::{brain, no_photo};
 
 const GIN: &str = "[happy] Noted. [remember: the gin is upstairs]";
@@ -152,4 +153,16 @@ fn a_stranger_hears_and_loses_nothing_when_full() {
             assert_eq!(kept(&clank), old);
         }
     }
+}
+
+#[test]
+fn a_talk_about_every_note_is_kept_without_a_long_wait() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut memory = Memory::open(folder.path().join("memory.json")).unwrap();
+    let films = (0..300).map(|n| format!("Sam went to see film {n} with friend {} in the old town hall", n / 5));
+    memory.keep([], films).unwrap();
+    let numbers = (0..300).map(|number| number.to_string()).collect::<Vec<_>>();
+    let start = std::time::Instant::now();
+    memory.keep([Turn::new(Role::User, numbers.join(" "))], []).unwrap();
+    assert!(start.elapsed().as_secs() < 10, "{:?}", start.elapsed());
 }
