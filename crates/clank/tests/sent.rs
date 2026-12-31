@@ -2,22 +2,41 @@
 
 use axum::Router;
 use axum::http::StatusCode;
-use clank::bots::link::{Door, serve};
+use clank::bots::link::{Door, for_this_computer, serve};
 use clank::bots::{Bots, Web};
 use clank::brain::ai::Ais;
 use clank::brain::memory::{Role, Turn};
-use clank::config::{Config, Settings};
+use clank::config::{BotLink, Config, Settings};
 use clank::gadgets::Gadgets;
 use clank::house::House;
-use clank::{friends::Friends, sent};
-use std::sync::{Arc, Mutex};
+use clank::{friends::Friends, robot::Shared, sent};
+use std::path::Path;
+use std::sync::{Arc, Mutex, mpsc::channel};
 
 const MARK: &str = "marzipan";
+
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+fn a_helper_on_another_computer_asks_for_its_job(home: &Path) {
+    let links = Box::new(|| vec![BotLink::coder("Sam")]);
+    let bots = Arc::new(Bots::open(links, Box::new(Web), home.join("coder-jobs.json")).unwrap());
+    bots.meet(Some("Sam"));
+    bots.give_the_coder(MARK).unwrap();
+    let port = free_port();
+    let shared = Arc::new(Shared::new(bots, channel().0));
+    let _server = serve(vec![Door::private(port, for_this_computer(shared))]).unwrap();
+    for _ in 0..3 {
+        let mut job = ureq::get(format!("http://127.0.0.1:{port}/coder")).call().unwrap();
+        assert!(job.body_mut().read_to_string().unwrap().contains(MARK));
+    }
+}
 
 #[test]
 fn everything_he_sends_is_on_the_list_and_nothing_that_was_in_it() {
     let folder = tempfile::tempdir().unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let got = Arc::new(Mutex::new(String::new()));
     let heard = got.clone();
     let accept = move |path: axum::http::Uri, body: String| {
@@ -54,6 +73,7 @@ fn everything_he_sends_is_on_the_list_and_nothing_that_was_in_it() {
     Gadgets::from_links(&config.gadgets).look(&clank::faults::Faults::default());
     let friend = Friends::from_links(&config.friends).find(MARK).unwrap();
     let _ = friend.call("chat", serde_json::Map::new());
+    a_helper_on_another_computer_asks_for_its_job(folder.path());
     sent::finish();
 
     assert!(got.lock().unwrap().matches(MARK).count() > 8, "the pretend servers were never asked");
@@ -65,6 +85,7 @@ fn everything_he_sends_is_on_the_list_and_nothing_that_was_in_it() {
         "Order to Home Assistant, on this computer, once",
         "Hello without words to a gadget, on this computer, once",
         "Chat to another robot, on this computer, once",
+        "Request to your computer, at home, once",
     ] {
         assert!(list.contains(line), "{line} is missing from:\n{list}");
     }

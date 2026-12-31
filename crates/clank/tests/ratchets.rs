@@ -148,8 +148,7 @@ fn rank(module: &str) -> Option<usize> {
 }
 
 fn used(text: &str) -> Vec<String> {
-    let real = text.split("#[cfg(test)]").next().unwrap_or_default();
-    let paths = real.split("crate::").skip(1);
+    let paths = working_part(text).split("crate::").skip(1);
     let parts = paths.map(|rest| rest.split(|c: char| !c.is_alphanumeric() && c != ':' && c != '_').next().unwrap());
     let named = parts.map(|path| {
         let mut words = path.split("::");
@@ -178,7 +177,7 @@ fn modules_only_use_earlier_layers() {
 #[test]
 fn only_the_screen_on_the_robot_can_press_turn_off() {
     let presses = |(path, text): (String, String)| {
-        let real = text.split("#[cfg(test)]").next().unwrap_or_default().contains(".press_turn_off(");
+        let real = working_part(&text).contains(".press_turn_off(");
         (real && !path.contains("tests")).then_some(path)
     };
     let found: Vec<_> = tracked(&[".rs"]).into_iter().filter_map(presses).collect();
@@ -211,13 +210,28 @@ fn every_link_in_the_documents_leads_somewhere() {
 }
 
 fn working_part(text: &str) -> &str {
-    text.split("#[cfg(test)]").next().unwrap_or_default()
+    let mark = "#[cfg(test)]\n";
+    let opens_the_tests = |at: usize| {
+        let next = text[at + mark.len()..].lines().next().unwrap_or_default();
+        next.trim_start_matches("pub ").starts_with("mod ") && next.ends_with('{')
+    };
+    let tests = text.match_indices(mark).map(|(at, _)| at).find(|at| opens_the_tests(*at));
+    &text[..tests.unwrap_or(text.len())]
 }
 
 fn holders(marks: &[&str]) -> Vec<(String, String)> {
     let inside = |path: &str| path.starts_with("crates/clank/src/") && !path.contains("tests");
     let holds = |text: &str| marks.iter().any(|mark| working_part(text).contains(mark));
     tracked(&[".rs"]).into_iter().filter(|(path, text)| inside(path) && holds(text)).collect()
+}
+
+#[test]
+fn only_a_block_of_tests_at_the_end_is_left_out_of_what_the_ratchets_read() {
+    let work = "#[cfg(test)]\nmod tests;\n#[cfg(test)]\nfn helper() {}\nfn leak() { ureq::get(x) }\n";
+    for block in ["mod tests {", "pub mod tests {"] {
+        assert_eq!(working_part(&format!("{work}#[cfg(test)]\n{block}\n    TcpStream\n}}\n")), work);
+    }
+    assert_eq!(working_part(work), work);
 }
 
 #[test]

@@ -176,7 +176,7 @@ fn a_bug_he_does_not_take_for_software_starts_no_talk_with_the_coder() {
     let (mut clank, calls) =
         brain(&folder, &["[surprised] Extra protein.", "[happy] Cake.", "[curious] Where?", "[happy] Hm."]);
     clank.bots = Arc::new(with_a_coder(&folder).0);
-    clank.bots.coder_comes();
+    clank.bots.coder_comes(crate::sent::Reach::Here);
     let mut on_a_feature = |said: &str| {
         clank.answer(said, no_photo).unwrap();
         let prompt = lock(&calls).last().unwrap().0.clone();

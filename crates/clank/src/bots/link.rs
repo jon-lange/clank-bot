@@ -1,12 +1,12 @@
 use crate::bots::Status;
-use crate::bots::coding::CoderJob;
+use crate::bots::coding::{CoderJob, ON_THIS_COMPUTER};
 use crate::faults::Step;
 use crate::robot::Shared;
 use crate::sent::{self, Kind, Reach, To};
 use crate::state::Sender;
 use anyhow::Result;
 use axum::extract::{Request, State};
-use axum::http::{StatusCode, header::AUTHORIZATION, header::HOST, header::ORIGIN};
+use axum::http::{HeaderMap, StatusCode, header::AUTHORIZATION, header::HOST, header::ORIGIN};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::Response;
 use axum::routing::{get, post};
@@ -134,8 +134,9 @@ struct CoderNews {
     status: Status,
 }
 
-async fn coder_comes(State(robot): State<Arc<Shared>>) -> Json<Option<CoderJob>> {
-    Json(robot.bots.coder_comes())
+async fn coder_comes(State(robot): State<Arc<Shared>>, headers: HeaderMap) -> Json<Option<CoderJob>> {
+    let reach = if headers.contains_key(ON_THIS_COMPUTER) { Reach::Here } else { Reach::Home };
+    Json(robot.bots.coder_comes(reach))
 }
 
 async fn coder_tells(State(robot): State<Arc<Shared>>, Json(news): Json<CoderNews>) -> StatusCode {

@@ -100,8 +100,9 @@ fn a_list_that_cannot_be_saved_is_kept_and_tried_again() {
 fn the_list_stays_small_and_loses_no_count_within_two_weeks() {
     let every: Vec<_> = Sending::all().collect();
     let mut entries = Vec::new();
+    let start = noon(NOON);
     for minute in 0..20 * 24 * 60 {
-        let when = NOON + minute * MINUTE;
+        let when = start + minute * MINUTE;
         for one in 0..8 {
             entries.push(Entry { when, what: every[(minute as usize + one) % every.len()], count: 1 });
         }
@@ -109,7 +110,7 @@ fn the_list_stays_small_and_loses_no_count_within_two_weeks() {
             tidy(&mut entries, when);
         }
     }
-    let now = NOON + 20 * 24 * 60 * MINUTE;
+    let now = start + 20 * 24 * 60 * MINUTE;
     tidy(&mut entries, now);
     assert!(entries.len() <= MOST && serde_json::to_vec_pretty(&entries).unwrap().len() < 200_000, "{}", entries.len());
     let days: std::collections::BTreeSet<_> = entries.iter().map(|entry| local(entry.when).date()).collect();

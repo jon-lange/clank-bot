@@ -7,6 +7,7 @@ use clank::brain::memory::Turn;
 use clank::coder::Helper;
 use clank::config::{BotLink, Config, Settings};
 use clank::robot::{Event, Shared};
+use clank::sent;
 use stage::{free_port, robot};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -145,6 +146,15 @@ Nothing is merged."
     ];
     assert_eq!(clank, expected);
     assert!(change.contains("+    let name = if name.is_empty() { \"friend\" }"), "{change}");
+    let list = sent::list().unwrap();
+    for line in [
+        "Request to your computer, on this computer, ",
+        "Project to coding agent, ",
+        "News to Clank, on this computer, ",
+    ] {
+        assert!(list.contains(line), "{line} is missing from:\n{list}");
+    }
+    assert!(!list.contains("at home") && !list.contains("greet"), "{list}");
 }
 
 #[test]

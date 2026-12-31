@@ -23,9 +23,16 @@ const ONLY_FOR_PEOPLE_HE_KNOWS: &str =
 fn asks_what_was_sent(said: &str) -> bool {
     let kept = simple(said);
     let words: Vec<_> = kept.split_whitespace().skip_while(|word| POLITE.contains(word)).collect();
-    let asked = words.join(" ");
+    let asked = words.join(" ").replace(" about me", "").replace(" about us", "");
+    let asked = asked.strip_prefix("tell me ").unwrap_or(&asked);
     let leads = [
         "what have you sent",
+        "whatve you sent",
+        "what you have sent",
+        "what youve sent",
+        "what you sent",
+        "have you sent anything",
+        "did you send anything",
         "what did you send",
         "what did you share",
         "what have you shared",
@@ -33,8 +40,9 @@ fn asks_what_was_sent(said: &str) -> bool {
         "what left you",
     ];
     let more = [
-        "today", "to", "the", "internet", "cloud", "online", "out", "away", "about", "me", "us", "so", "far", "off",
-        "your", "device", "anyone", "others", "clank", "please",
+        "today", "to", "the", "internet", "cloud", "online", "out", "away", "so", "far", "off", "your", "device",
+        "anyone", "others", "clank", "please", "over", "this", "week", "and", "whom", "who", "grok", "xai", "openai",
+        "claude", "ai",
     ];
     let rest = leads.iter().find_map(|lead| asked.strip_prefix(lead));
     rest.is_some_and(|rest| rest.split_whitespace().all(|word| more.contains(&word)))

@@ -1,4 +1,5 @@
 use crate::Plain;
+use crate::bots::coding::ON_THIS_COMPUTER;
 use crate::bots::{Exchange, Status};
 use crate::sent::{self, Kind, Reach, To};
 use anyhow::{Result, ensure};
@@ -130,7 +131,11 @@ impl Robot {
 
     pub fn open_job(&mut self) -> Result<Option<Job>> {
         let address = self.address()?;
-        let mut answer = self.web.get(address).call()?;
+        let mut request = self.web.get(address);
+        if self.ssh.is_none() {
+            request = request.header(ON_THIS_COMPUTER, "yes");
+        }
+        let mut answer = request.call()?;
         ensure!(answer.status() == 200, "Clank answered {}. Update him first", answer.status());
         let job: Option<Job> = answer.body_mut().with_config().limit(MOST_BYTES).read_json()?;
         ensure!(job.as_ref().is_none_or(Job::is_sound), "Clank sent a job that is longer or stranger than he may");

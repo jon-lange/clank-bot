@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 pub const READ_BACK_FIRST: &str = "Just tell me, and I'll read it back first.";
 pub const BUSY: &str = "The coder still has a job. Ask me again when it's done, or say: stop the coder.";
+pub const ON_THIS_COMPUTER: &str = "clank-on-this-computer";
 const AWAY_AFTER: Duration = Duration::from_secs(30);
 
 #[derive(Serialize)]
@@ -45,13 +46,13 @@ impl Bots {
         lock(&self.coder_came).is_none_or(|came| came.elapsed() > AWAY_AFTER)
     }
 
-    pub fn coder_comes(&self) -> Option<CoderJob> {
+    pub fn coder_comes(&self, reach: Reach) -> Option<CoderJob> {
         *lock(&self.coder_came) = Some(Instant::now());
         let job = self.open_jobs().into_iter().find(Job::is_for_the_coder)?;
         let talk = job.talk.unwrap_or_default();
         let taken = (job.id.clone(), talk.len());
         if std::mem::replace(&mut *lock(&self.coder_took), taken.clone()) != taken {
-            sent::begins(Kind::Request.to(To::Computer), Reach::Home);
+            sent::begins(Kind::Request.to(To::Computer), reach);
         }
         Some(CoderJob { id: job.id, task: job.task, talk })
     }
@@ -132,7 +133,7 @@ pub mod tests {
     }
 
     pub fn asks(bots: &Bots, question: &str, minutes_ago: u64) -> String {
-        let id = bots.coder_comes().unwrap().id;
+        let id = bots.coder_comes(Reach::Here).unwrap().id;
         bots.set(&id, Status::Asking(question.into())).unwrap();
         bots.told(&id).unwrap();
         let asked = now() - minutes_ago * 60;
@@ -141,11 +142,11 @@ pub mod tests {
     }
 
     pub fn job(bots: &Bots) -> Option<String> {
-        bots.coder_comes().map(|job| job.task)
+        bots.coder_comes(Reach::Here).map(|job| job.task)
     }
 
     pub fn talk(bots: &Bots) -> Vec<(String, String)> {
-        let talk = bots.coder_comes().map(|job| job.talk).unwrap_or_default();
+        let talk = bots.coder_comes(Reach::Here).map(|job| job.talk).unwrap_or_default();
         talk.into_iter().map(|one| (one.asked, one.answered)).collect()
     }
 

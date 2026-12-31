@@ -13,8 +13,10 @@ target/release/clank sent
 ```
 
 The list says what kind of thing went out, to whom and when. It never holds your words, a picture, an address, or the name
-of a Bot or a person. It counts a thing when he starts to send it, even if it doesn't arrive. Older days show only the day.
-The answer comes from the list itself, without an AI. People he doesn't know don't get it.
+of a Bot or a person. It counts a thing when he starts to send it, even if it doesn't arrive. **Photo** means the picture
+together with your question, the recent conversation and his memories. Older days show only the day. When he is switched off,
+the last few seconds may be missing. The answer comes from the list itself, without an AI. People he doesn't know don't get
+it.
 
 Some things are only on the list, without a line on the screen:
 

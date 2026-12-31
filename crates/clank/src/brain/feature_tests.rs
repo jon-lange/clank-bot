@@ -14,7 +14,7 @@ const DARK_TASK: &str = "Add a dark mode to the website, with a button in the he
 fn for_sam(folder: &tempfile::TempDir, answers: &[&'static str]) -> (Brain, Calls) {
     let (mut clank, calls) = brain(folder, answers);
     clank.bots = Arc::new(with_a_coder(folder).0);
-    clank.bots.coder_comes();
+    clank.bots.coder_comes(crate::sent::Reach::Here);
     (clank, calls)
 }
 
