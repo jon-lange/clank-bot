@@ -187,6 +187,10 @@ fn a_promise_waits_until_he_knows_whether_he_asks() {
             &["A fine choice. Want me to remember that you like coffee?"][..],
         ),
         (
+            "[happy] Noted: you like coffee. A fine choice. [maybe: likes coffee]",
+            &["A fine choice. Want me to remember that you like coffee?"],
+        ),
+        (
             "[happy] A fine choice. I will remember that you like coffee. [maybe: likes coffee]",
             &["A fine choice.", "Want me to remember that you like coffee?"],
         ),
@@ -202,5 +206,41 @@ fn a_promise_waits_until_he_knows_whether_he_asks() {
         clank.handle(Event::Talk);
         assert_eq!(lock(&heard).last().unwrap(), "Got it.");
         assert_eq!(clank.brain.memory.facts(), ["likes coffee"]);
+    }
+}
+
+struct Noting(Vec<&'static str>, Arc<Mutex<Vec<&'static str>>>);
+
+impl Ears for Noting {
+    fn load(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn hears_name(&mut self) -> Result<bool> {
+        Ok(false)
+    }
+    fn rest(&mut self) {
+        lock(&self.1).push("closes");
+    }
+    fn record(&mut self, _: f32, _: &AtomicBool, _: &Meter) -> Result<Vec<f32>> {
+        lock(&self.1).push("listens");
+        Ok(vec![0.1; 16000])
+    }
+    fn transcribe(&mut self, _: &[f32]) -> Result<String> {
+        Ok(self.0.remove(0).into())
+    }
+}
+
+#[test]
+fn the_microphone_stays_open_after_only_his_name_and_closes_before_he_thinks() {
+    for (lines, done) in [
+        (&["Hey Clank.", "Hey Clank."][..], &["listens", "listens", "closes"][..]),
+        (&["Hey Clank, hello."], &["listens", "closes"]),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut clank, _events, _, _) = robot(&folder, "");
+        let noted = Arc::default();
+        clank.ears = Box::new(Noting(lines.to_vec(), Arc::clone(&noted)));
+        clank.handle(Event::Called);
+        assert_eq!(*lock(&noted), done);
     }
 }

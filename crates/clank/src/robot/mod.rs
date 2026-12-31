@@ -369,6 +369,9 @@ impl Robot {
         println!("heard in {:.2}s", began.elapsed().as_secs_f32());
         let name = &self.brain.character.name;
         let said = if matches!(start, Start::Called) { without_name(&heard, name) } else { heard.as_str() };
+        if !said.is_empty() {
+            self.ears.rest();
+        }
         match start {
             Start::Called if said.is_empty() => return Ok(Some(Start::OnlyName)),
             Start::Chat if said.is_empty() => return Ok(None),

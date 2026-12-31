@@ -161,6 +161,10 @@ impl Microphone {
         let heard = self.blocks.recv_timeout(Duration::from_secs(3));
         heard.map_err(|_| self.gone.map_or_else(|| Plain::error(NO_MICROPHONE), Plain::refusal))
     }
+
+    pub fn waiting(&self) -> Vec<f32> {
+        self.blocks.try_iter().flatten().collect()
+    }
 }
 
 fn roomy(offered: &SupportedBufferSize) -> BufferSize {

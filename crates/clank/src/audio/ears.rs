@@ -64,6 +64,14 @@ fn goes_on_after_the_name(called: bool, said: Option<&str>, name: &str) -> bool 
     called && said.is_some_and(|said| without_name(said, name).is_empty())
 }
 
+fn take_over((microphone, mut sound): (Microphone, Vec<f32>), goes_on: bool) -> (Microphone, Vec<f32>, usize) {
+    if goes_on {
+        sound.extend(microphone.waiting());
+    }
+    let judged = if goes_on { sound.len() } else { 0 };
+    (microphone, sound, judged)
+}
+
 struct Endpoint {
     patience: f32,
     time: f32,
@@ -163,6 +171,7 @@ pub struct Listener {
     spotter: Option<Spotter>,
     room: Box<dyn Room>,
     open: Option<(Microphone, Vec<f32>)>,
+    goes_on: bool,
     said: Option<String>,
 }
 
@@ -175,6 +184,7 @@ impl Listener {
             spotter: None,
             room: Box::new(ThisRoom),
             open: None,
+            goes_on: false,
             said: None,
         }
     }
@@ -215,6 +225,7 @@ impl Ears for Listener {
         if self.open.is_none() {
             self.open = Some((self.room.open()?, Vec::new()));
         }
+        self.goes_on = false;
         let (Some(spotter), Some((microphone, before))) = (&mut self.spotter, &mut self.open) else { return Ok(false) };
         let block = match microphone.next() {
             Ok(block) => block,
@@ -230,6 +241,7 @@ impl Ears for Listener {
 
     fn rest(&mut self) {
         self.open = None;
+        self.goes_on = false;
         if let Some(spotter) = &mut self.spotter {
             spotter.forget();
         }
@@ -249,14 +261,14 @@ impl Ears for Listener {
         self.said = None;
         self.load()?;
         let (Some(model), name) = (&self.model, &self.name) else { return Ok(Vec::new()) };
-        let called = self.open.is_some();
-        let (microphone, mut sound) = match self.open.take() {
-            Some(open) => open,
-            None => (self.room.open()?, Vec::new()),
+        let (called, goes_on) = (self.open.is_some(), std::mem::take(&mut self.goes_on));
+        let (microphone, mut sound, mut judged) = match self.open.take() {
+            Some(open) => take_over(open, goes_on),
+            None => (self.room.open()?, Vec::new(), 0),
         };
         let rate = microphone.rate;
         let tick = (rate as f32 * TICK) as usize;
-        let (mut judged, mut end, mut detector) = (0, Endpoint::new(patience), model.detector());
+        let (mut end, mut detector) = (Endpoint::new(patience), model.detector());
         let said = std::thread::scope(|scope| -> Result<Option<String>> {
             let mut guess = Guess::default();
             while !stop.load(Ordering::Relaxed) {
@@ -291,7 +303,7 @@ impl Ears for Listener {
         })?;
         if goes_on_after_the_name(called && !stop.load(Ordering::Relaxed), said.as_deref(), name) {
             let last = sound.len().saturating_sub((rate as f32 * MAY_TALK_AGAIN) as usize);
-            self.open = Some((microphone, sound[last..].to_vec()));
+            (self.open, self.goes_on) = (Some((microphone, sound[last..].to_vec())), true);
         }
         self.said = said;
         println!("quiet for {:.1}s, loudest voice {:.4}", end.quiet, end.loudest);
@@ -355,6 +367,17 @@ mod tests {
         assert!(goes_on(true, Some("Hey Clank.")) && goes_on(true, Some("Hey Clank!")));
         assert!(!goes_on(false, Some("Hey Clank.")), "a talk that a touch began closes the microphone each time");
         assert!(!goes_on(true, Some("Hey Clank, remember that I like coffee.")) && !goes_on(true, None));
+    }
+
+    #[test]
+    fn a_chime_between_his_name_and_the_order_is_kept_but_never_taken_for_a_voice() {
+        for (goes_on, judged) in [(true, 5), (false, 0)] {
+            let (blocks, microphone) = std::sync::mpsc::sync_channel(8);
+            blocks.send(vec![0.2; 3]).unwrap();
+            let open = (Microphone::pretend(microphone, 48000), vec![0.1; 2]);
+            let (_, sound, from) = take_over(open, goes_on);
+            assert_eq!((from, sound.starts_with(&[0.1, 0.1])), (judged, true));
+        }
     }
 
     #[test]
