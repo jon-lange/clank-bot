@@ -211,8 +211,9 @@ pub mod tests {
     use std::sync::atomic::{AtomicU16, Ordering};
 
     pub fn free_port() -> u16 {
-        static NEXT: AtomicU16 = AtomicU16::new(20_000);
-        let mut ports = std::iter::repeat_with(|| NEXT.fetch_add(1, Ordering::Relaxed));
+        static NEXT: AtomicU16 = AtomicU16::new(0);
+        let start = 20_000 + (std::process::id() % 100) as u16 * 100;
+        let mut ports = std::iter::repeat_with(|| start + NEXT.fetch_add(1, Ordering::Relaxed));
         ports.find(|port| std::net::TcpListener::bind(("127.0.0.1", *port)).is_ok()).unwrap()
     }
 
