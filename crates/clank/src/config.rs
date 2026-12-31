@@ -233,7 +233,7 @@ impl Config {
         let on = |name: &str, usual: bool| settings.get(name).map_or(usual, |value| value.eq_ignore_ascii_case("on"));
         let degrees = |name: &str| settings.get(name).and_then(|value| value.parse().ok()).unwrap_or(0.0);
         let wanted = settings.get("CLANK_AI").unwrap_or("grok").to_lowercase();
-        let stackchan = on("CLANK_STACKCHAN", false);
+        let stackchan = settings.get("CLANK_STACKCHAN").is_some_and(|value| !value.eq_ignore_ascii_case("off"));
         let own = settings.get("CLANK_OWN_URL").zip(settings.get("CLANK_OWN_MODEL")).map(|(url, model)| OwnAi {
             name: settings.get("CLANK_OWN_NAME").unwrap_or("my own AI").into(),
             url: url.into(),
@@ -363,7 +363,13 @@ mod tests {
     fn with_a_stackchan_he_never_listens_for_his_name_or_watches() {
         let set = config("CLANK_WAKE=on\nCLANK_FOLLOW=on\nCLANK_NOTICE=on\nCLANK_STACKCHAN=on\n");
         assert_eq!([set.stackchan, set.wake, set.follow, set.notice, set.chat], [true, false, false, false, true]);
-        assert!(!config("").stackchan && config("").wake);
+        for text in ["", "CLANK_STACKCHAN=\n", "CLANK_STACKCHAN=Off\n"] {
+            assert!(!config(text).stackchan && config(text).wake, "{text}");
+        }
+        for word in ["yes", "true", "1", "ON", "on # my robot", "of"] {
+            let set = config(&format!("CLANK_STACKCHAN={word}\n"));
+            assert!(set.stackchan && !set.wake, "{word} opens the computer's own microphone");
+        }
     }
 
     #[test]

@@ -18,7 +18,10 @@ case "$mode" in
     python3 robot.py image "$image"
     python3 robot.py start 1 "$made/start"
     ;;
-  pair) python3 robot.py pairing "$file" "$made/pairing" ;;
+  pair)
+    python3 robot.py pairing "$file" "$made/pairing"
+    python3 robot.py start 1 "$made/start"
+    ;;
   stackchan) python3 robot.py start 0 "$made/start" ;;
 esac
 robot --after no-reset read-flash 0x8000 0xc00 "$made/table"
@@ -30,6 +33,9 @@ case "$mode" in
     robot --after no-reset write-flash 0x510000 "$image"
     robot --after hard-reset write-flash 0xd000 "$made/start"
     ;;
-  pair) robot --after hard-reset write-flash 0x9ff000 "$made/pairing" ;;
+  pair)
+    robot --after no-reset write-flash 0x9ff000 "$made/pairing"
+    robot --after hard-reset write-flash 0xd000 "$made/start"
+    ;;
   stackchan) robot --after hard-reset write-flash 0xd000 "$made/start" ;;
 esac

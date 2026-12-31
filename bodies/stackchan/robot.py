@@ -69,7 +69,8 @@ def pairing_block(text):
 def start_from(slot):
     sequence = struct.pack("<I", slot + 1)
     crc = struct.pack("<I", binascii.crc32(sequence, 0xFFFFFFFF) & 0xFFFFFFFF)
-    return (sequence + b"\xff" * 24 + crc).ljust(0x2000, b"\xff")
+    state = b"\0" * 4 if slot else b"\xff" * 4
+    return (sequence + b"\xff" * 20 + state + crc).ljust(0x2000, b"\xff")
 
 
 def read(path):

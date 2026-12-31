@@ -131,7 +131,7 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
         Door::private(config.port, link::for_this_computer(shared.clone())),
         Door::private(config.link_port, link::for_bots(shared.clone(), &key)),
     ];
-    if config.phone_screen {
+    if config.phone_screen && !config.stackchan {
         let routes = remote::routes(shared.clone(), Face::new(character.color, config.lively), &screen_key(config)?)?;
         doors.push(Door::for_the_home(config.phone_port, routes));
     }
@@ -171,6 +171,9 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
     });
     let awake = || !working.is_finished() && !turned_off_while_stuck(&shared);
     let shown = if config.stackchan {
+        if config.phone_screen {
+            println!("His face is on the StackChan now, not on your phone.");
+        }
         stay(&character.name, awake);
         Ok(())
     } else if config.phone_screen {

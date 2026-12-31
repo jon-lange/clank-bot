@@ -14,9 +14,6 @@ namespace net {
 struct Network {
     std::string ssid;
     std::string password;
-    /// Join without encryption. Only a board that allows open networks sets
-    /// it; otherwise WPA2 is the minimum.
-    bool open = false;
 };
 
 /// The networks saved in NVS namespace "wifi" of `partition`, the StackChan
@@ -28,8 +25,7 @@ std::vector<Network> saved_networks(const char* partition = "nvs");
 /// Connect to the first of `networks` that answers. Blocks up to `timeout_ms`.
 bool wifi_connect(const std::vector<Network>& networks, int timeout_ms);
 bool wifi_connected();
-/// Station MAC, lowercase "aa:bb:cc:dd:ee:ff" (the robot's device id); on a
-/// chip without its own Wi-Fi (the P4), its base MAC.
+/// Station MAC, lowercase "aa:bb:cc:dd:ee:ff" (the robot's device id).
 std::string mac_address();
 
 }  // namespace net

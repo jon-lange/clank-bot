@@ -11,6 +11,9 @@ It starts from [my-botstack](https://github.com/fredericalix/my-botstack) by **F
 
 The first commit here holds his files unchanged. Clank's changes come after it, so the history shows who wrote what.
 
+What came from him stays under the MIT license. Clank's own files and changes are [Apache 2.0](../../LICENSE), like the rest
+of Clank.
+
 Left out: his server, the camera, the head motors, updates over Wi-Fi, the second board, his tools and his documentation.
 
 Two sound libraries from Espressif are downloaded when you build. They may be used only on Espressif chips.
@@ -22,6 +25,7 @@ Two sound libraries from Espressif are downloaded when you build. They may be us
 - **Only your own computer.** The sound is encrypted. The body trusts one certificate, made by your Clank.
 - **No camera.** There is no code for it in the firmware, and the build fails if there is.
 - **The motors stay off.** At every start it takes their power away, because M5Stack's software may have left it on.
+  If the switch doesn't answer, the screen says **Motors may have power** and it keeps trying.
 - **When the link is lost** it closes the microphone, says so, and keeps trying.
 
 [PROTOCOL.md](PROTOCOL.md) has every message, and the pairing file.
@@ -38,18 +42,27 @@ The result is `build/clank-stackchan.bin`. It contains no key, address or passwo
 
 ## Put it on a robot
 
-**No one has done this yet.** First set up Wi-Fi with M5Stack's own app, because the body uses the Wi-Fi saved there. Then
-save a copy of the whole robot. It contains your Wi-Fi password, so keep it private.
+**No one has done this yet.** First set up Wi-Fi with M5Stack's own app, because the body uses the Wi-Fi saved there. If the
+app or the robot offers an update, say no: it can fill the slot that Clank needs, and then `flash.sh` refuses to write.
+
+Save a copy of the whole robot and check it. It contains your Wi-Fi password, so keep it private. Then write Clank's body.
 
 ```bash
-esptool --chip esp32s3 --port <port> read-flash 0 0x1000000 robot-backup.bin
+esptool --chip esp32s3 --port <port> --after no-reset read-flash 0 0x1000000 robot-backup.bin
+esptool --chip esp32s3 --port <port> verify-flash 0 robot-backup.bin
 ./flash.sh clank <port>
 ./flash.sh pair <port> <pairing file>
 ```
 
 M5Stack's software stays in the first slot. `flash.sh` reads the robot first, and writes nothing if anything is
-different from what it knows. To go back, hold the screen for 3 seconds, or run `./flash.sh stackchan <port>`. An update
-from M5Stack's app may replace Clank's body.
+different from what it knows. An update from M5Stack's app may replace Clank's body later.
+
+To go back to M5Stack's software, run `./flash.sh stackchan <port>`. If Clank's body crashes at its first start, the robot
+should go back by itself; only an emulator has shown that so far. To put the full copy back, over everything on the robot:
+
+```bash
+esptool --chip esp32s3 --port <port> write-flash 0 robot-backup.bin
+```
 
 ## Test it without a robot
 

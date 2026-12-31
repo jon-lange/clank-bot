@@ -50,7 +50,9 @@ uint64_t sum_squares(const int16_t* pcm, size_t n) {
 }  // namespace
 
 bool Audio::start(int volume) {
-    if (!codec_.init(volume)) {
+    const bool ready = codec_.init(volume);
+    // Also when the rest failed: another firmware may have left it on.
+    if (!close_microphone() || !ready) {
         return false;
     }
     mic_ = psram_stream(kMicQueueBytes);
@@ -260,6 +262,15 @@ void Audio::playback_task(void* arg) {
 
 size_t Audio::read_mic(int16_t* dst, size_t max_samples, TickType_t wait) {
     return xStreamBufferReceive(mic_, dst, max_samples * sizeof(int16_t), wait) / sizeof(int16_t);
+}
+
+bool Audio::close_microphone() {
+    const bool off = codec_.close_microphone();
+    microphone_open_.store(!off);
+    if (!off) {
+        ESP_LOGE(TAG, "the microphone chip did not confirm that it is off");
+    }
+    return off;
 }
 
 void Audio::set_microphone(bool wanted) {

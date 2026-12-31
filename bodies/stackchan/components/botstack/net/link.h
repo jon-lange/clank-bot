@@ -12,7 +12,7 @@
 // The computer drives the robot: `state` sets the face and closes the
 // microphone, or opens it when talk.h allows that: only in a talk that a touch
 // on this body started. `speech` frames the voice packets (`cancel` stops them
-// at once), `mood`, `caption`, `sign` and `animation` change the screen.
+// at once), `mood`, `caption`, `sign` and `sending` change the screen.
 // Anything else is ignored.
 //
 // A touch: idle -> `talk start`; listening or thinking -> `talk stop`;
@@ -54,7 +54,6 @@ private:
     static void control_task(void* self);
     static void mic_task(void* self);
     static void voice_task(void* self);
-    void send_status();
 
     void post(const Event& event);
     void handle(const Event& event);
@@ -81,7 +80,6 @@ private:
     std::mutex client_lock_;  // the mic task sends while the control task may close
     std::atomic<QueueHandle_t> events_{nullptr};
     QueueHandle_t voice_ = nullptr;
-    int64_t status_at_ = 0;  // next `status`, microseconds; 0 = none
     std::atomic<bool> mic_on_{false};
     std::atomic<bool> online_{false};      // the computer said hello
     std::atomic<face::Trouble> trouble_{face::Trouble::Lost};  // why there is no link

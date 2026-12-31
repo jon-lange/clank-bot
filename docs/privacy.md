@@ -4,7 +4,7 @@
 
 Each time he sends something of yours, a small line at the bottom of his screen names it for about three seconds, such as
 **Words to Grok**, **Photo to Grok**, **Voice text to xAI** or **Job to a Bot**. If it stays on your own network, the line
-says **at home**.
+says **at home**. On a StackChan the line is at the top.
 
 He also keeps a list for two weeks. Ask "what have you sent today?", or run this on his computer:
 
@@ -51,7 +51,7 @@ Cloudflare. The coding helper keeps its own list: run `clank sent` on the comput
 | Skills | The AI is told the name and description of each one, and gets the whole text of one while he uses it. [A skill](skills.md) does nothing by itself, and never sees your keys | Delete its folder in `skills/`, on the robot too |
 | Chats with another Clank | What the two say goes to the other robot, over your network and not encrypted, and to the AI each of them uses. Nothing he remembers is added. He keeps what the two said with his memories, so you can ask about it | `CLANK_VISITORS=off`, and remove the friend from `.env` |
 | His face on a phone | Off unless you switch it on. Then anyone on your Wi-Fi who has the secret address sees what is on his face. It isn't encrypted, so use it only on a network you trust | `CLANK_PHONE_SCREEN=off` |
-| A [StackChan](stackchan.md) as his body | Off unless you set it up. Then your voice, his voice, his mood and the words on his face cross your home network, encrypted, between the StackChan and your own computer. The StackChan's microphone is open only while he listens, after you touched it. It has no camera here, and your computer's own microphone and camera stay unused | `clank stackchan cancel NAME`, or leave out `CLANK_STACKCHAN` |
+| A [StackChan](stackchan.md) as his body | Off unless you set it up. Then your voice, his voice, his mood and the words on his face cross your home network, encrypted, between the StackChan and your own computer. The StackChan's microphone is open only while he listens, after you touched it. It has no camera here, and your computer's own microphone and camera stay unused | `clank stackchan cancel NAME`, or `CLANK_STACKCHAN=off` |
 | iPhone notifications | Straight from the phone to the screen, after you pair it. Never saved or sent to an AI | **Forget This Device** on the iPhone |
 | What he needs to understand speech | On the first start he downloads two files, 34 MB together, from Hugging Face. Nothing about you is sent. After that he turns speech into text without internet | Not possible: he needs them to hear you |
 | What he needs to recognize things | On the first start he downloads four files, 83 MB together, from Hugging Face. Nothing about you is sent | `CLANK_NOTICE=off` |

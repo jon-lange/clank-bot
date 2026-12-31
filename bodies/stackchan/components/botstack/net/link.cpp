@@ -11,9 +11,7 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_system.h"
 #include "esp_timer.h"
-#include "esp_wifi.h"
 #include "net/wifi.h"
 
 namespace net {
@@ -32,7 +30,6 @@ constexpr int kVoiceQueue = 48;  // packets of 60 ms: more than the computer sen
 constexpr uint32_t kControlStack = 12288;
 constexpr uint32_t kMicStack = 40960;  // measured: 25.7 kB (Opus encode + TLS write)
 constexpr uint32_t kVoiceStack = 32768;
-constexpr int64_t kStatusUs = 60'000'000;
 
 void log_stack_use(const char* name, uint32_t size, int& reported, int packets) {
     if (reported < 0 && packets >= 20) {
@@ -47,22 +44,6 @@ struct Packet {
 };
 
 int64_t now_us() { return esp_timer_get_time(); }
-
-const char* reset_reason_name(esp_reset_reason_t reason) {
-    switch (reason) {
-        case ESP_RST_POWERON: return "poweron";
-        case ESP_RST_EXT: return "external";
-        case ESP_RST_SW: return "software";
-        case ESP_RST_PANIC: return "panic";
-        case ESP_RST_INT_WDT: return "int_wdt";
-        case ESP_RST_TASK_WDT: return "task_wdt";
-        case ESP_RST_WDT: return "wdt";
-        case ESP_RST_DEEPSLEEP: return "deepsleep";
-        case ESP_RST_BROWNOUT: return "brownout";
-        case ESP_RST_SDIO: return "sdio";
-        default: return "unknown";
-    }
-}
 
 /// This firmware's build: the first 8 bytes of its ELF SHA-256 in hex.
 std::string own_build() {
@@ -147,10 +128,6 @@ void Link::control_task(void* arg) {
             ESP_LOGW(TAG, "nothing heard from the computer");
             self->disconnect();
         }
-        if (self->status_at_ != 0 && now > self->status_at_) {
-            self->status_at_ = now + kStatusUs;
-            self->send_status();
-        }
         if (self->reconnect_at_ != 0 && now > self->reconnect_at_) {
             self->connect();
         }
@@ -178,8 +155,6 @@ void Link::handle(const Event& event) {
                 screen_.set_trouble(face::Trouble::None);
                 obey_talk();
             }
-            send_status();
-            status_at_ = now_us() + kStatusUs;
             break;
         case Kind::State:
             if (online_.load()) {
@@ -231,25 +206,6 @@ void Link::handle_touch(bool speaker_busy) {
             send_text(R"({"type":"interrupt"})");
             break;
     }
-}
-
-/// The robot's health for the computer.
-void Link::send_status() {
-    wifi_ap_record_t ap = {};
-    const int rssi = esp_wifi_sta_get_ap_info(&ap) == ESP_OK ? ap.rssi : 0;
-    cJSON* message = cJSON_CreateObject();
-    cJSON_AddStringToObject(message, "type", "status");
-    cJSON_AddNumberToObject(message, "rssi", rssi);
-    cJSON_AddNumberToObject(message, "heap_internal", (double)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-    cJSON_AddNumberToObject(message, "heap_psram", (double)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
-    cJSON_AddNumberToObject(message, "uptime_s", (double)(now_us() / 1000000));
-    cJSON_AddStringToObject(message, "reset_reason", reset_reason_name(esp_reset_reason()));
-    cJSON_AddStringToObject(message, "head", "none");
-    cJSON_AddStringToObject(message, "camera", "none");
-    char* text = cJSON_PrintUnformatted(message);
-    send_text(text);
-    cJSON_free(text);
-    cJSON_Delete(message);
 }
 
 /// Makes the microphone and the face follow talk_.
@@ -320,9 +276,9 @@ void Link::disconnect() {
     obey_talk();
     stop_voice();
     screen_.set_caption("");
+    screen_.set_sending("");
     played_pending_ = false;
     hello_deadline_ = 0;
-    status_at_ = 0;
     esp_websocket_client_handle_t client = nullptr;
     {
         std::lock_guard<std::mutex> lock(client_lock_);
@@ -466,11 +422,8 @@ void Link::on_text(const std::string& text) {
         screen_.set_caption(string_of(message, "text"));
     } else if (kind == "sign") {
         post({Kind::Muted, Phase::Lost, value == "muted"});
-    } else if (kind == "animation") {
-        const bloub::Animation animation = bloub::find_animation(value.c_str());
-        if (animation != bloub::Animation::None) {
-            screen_.play(animation);
-        }
+    } else if (kind == "sending") {
+        screen_.set_sending(string_of(message, "text"));
     }
     cJSON_Delete(message);
 }

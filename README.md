@@ -300,3 +300,5 @@ their licenses are beside them in `crates/clank/assets`. Emoji come from Noto Em
 [TinyASR](https://github.com/dkaraush/tinyasr), Apache 2.0, turns speech into text. A trimmed copy is in `vendor/tinyasr`.
 He downloads its model, and [Silero VAD](https://github.com/snakers4/silero-vad), MIT, which tells a voice from other sounds.
 He also downloads SFace, two MediaPipe hand models and YOLOX from [OpenCV](https://huggingface.co/opencv), all Apache 2.0.
+The [StackChan body](bodies/stackchan) and `vendor/botstack-audio` start from my-botstack by Frédéric Alix, and the body's face
+from bloub by Jérémy Perret, both MIT.

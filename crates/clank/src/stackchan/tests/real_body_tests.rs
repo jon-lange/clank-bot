@@ -118,6 +118,7 @@ fn real_body_has_a_whole_talk_with_sound_both_ways_and_follows_his_face() {
     assert!(heard.len() == 3 && heard.iter().all(|level| *level > 0.1), "his ears got {heard:?}");
     let has = |line: &str| body.seen.iter().any(|seen| seen == line);
     assert!(has("mood smug") && has("caption Indeed."), "{:?}", body.seen);
+    assert!(has("sending Voice to his StackChan, at home"), "{:?}", body.seen);
     assert!(!body.seen.iter().any(|line| line.starts_with("unknown")), "{:?}", body.seen);
 }
 

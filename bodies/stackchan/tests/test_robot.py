@@ -31,6 +31,9 @@ PAIRING = b"clank-body 1\nwss://192.0.2.1:7777/botstack/v1\n" + b"a" * 64 + b"\n
 PAIRING += b"-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
 
 
+NEW_IN_THE_SECOND_SLOT = struct.pack("<I", 2) + b"\xff" * 20 + b"\0" * 4 + b"\x74\x37\xf6\x55"
+
+
 def software(name):
     head = bytearray(b"\0" * 4096)
     head[0], head[12] = 0xE9, 9
@@ -86,7 +89,7 @@ class Flash(unittest.TestCase):
             done, changed = self.run_on("clank", "pretend", second=second)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertLessEqual(set(changed), {0xD000, 0x510000})
-            self.assertEqual(self.after[0xD000:0xF000], robot.start_from(1))
+            self.assertEqual(self.after[0xD000:0xD020], NEW_IN_THE_SECOND_SLOT)
             self.assertEqual(robot.software(self.after[0x510000:]), robot.OURS)
 
     def test_going_back_changes_only_the_start_choice(self):
@@ -96,7 +99,8 @@ class Flash(unittest.TestCase):
 
     def test_pairing_goes_to_the_end_of_our_own_slot(self):
         done, changed = self.run_on("pair", "pretend", str(self.root / "pairing"), second=software(robot.OURS))
-        self.assertEqual((done.returncode, changed), (0, [0x9FF000]), done.stderr)
+        self.assertEqual((done.returncode, changed), (0, [0xD000, 0x9FF000]), done.stderr)
+        self.assertEqual(self.after[0xD000:0xD020], NEW_IN_THE_SECOND_SLOT)
         self.assertEqual(self.after[0x9FF000:0xA00000], PAIRING.ljust(4096, b"\xff"))
         self.assertNotIn("a" * 64, done.stdout + done.stderr)
 

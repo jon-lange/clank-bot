@@ -119,7 +119,9 @@ void Screen::set_mood(const std::string& mood) {
 
 void Screen::set_caption(const std::string& text) { tell("caption " + readable(text)); }
 
-void Screen::set_trouble(Trouble trouble) { tell(std::string("trouble ") + sign_text(trouble, false, false)); }
+void Screen::set_sending(const std::string& text) { tell("sending " + text); }
+
+void Screen::set_trouble(Trouble trouble) { tell("trouble " + sign_text({.trouble = trouble})); }
 
 void Screen::set_muted(bool muted) { tell(muted ? "muted" : "not muted"); }
 

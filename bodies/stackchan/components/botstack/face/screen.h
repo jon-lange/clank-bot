@@ -21,9 +21,12 @@ public:
     void set_trouble(Trouble trouble);
     void set_muted(bool muted);
     void set_microphone(bool open);
-    void show_now(const char* text);
+    void set_motors(bool powered);
+    void set_sending(const std::string& text);
 
 private:
+    template <typename T>
+    void set(T& shown, const T& now);
     static void refresh(lv_timer_t* timer);
 
     bloub::Face face_;
@@ -31,9 +34,7 @@ private:
     lv_obj_t* caption_ = nullptr;
     std::mutex lock_;
     std::string text_;
-    Trouble trouble_ = Trouble::None;
-    bool muted_ = false;
-    bool microphone_ = false;
+    Signs signs_;
     bool changed_ = true;
 };
 

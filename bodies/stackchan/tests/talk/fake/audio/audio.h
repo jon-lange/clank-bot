@@ -7,6 +7,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#define xTaskCreatePinnedToCoreWithCaps(run, name, stack, self, priority, handle, core, memory) \
+    xTaskCreate(run, name, stack, self, 6, handle)
+
 namespace audio {
 
 constexpr int kMicRate = 16000;

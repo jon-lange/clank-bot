@@ -176,14 +176,15 @@ static void silence_gives_no_delay() {
 
 static void the_sign_never_hides_an_open_microphone() {
     using face::Trouble;
-    for (Trouble trouble : {Trouble::None, Trouble::NoWifi, Trouble::NotPaired, Trouble::Refused, Trouble::Busy, Trouble::Lost}) {
-        for (bool muted : {false, true}) {
-            check(face::sign_text(trouble, true, muted) == std::string("Microphone on"), "an open microphone was hidden");
-        }
-        check(trouble == Trouble::None || *face::sign_text(trouble, false, true), "trouble was hidden");
+    using face::sign_text;
+    for (Trouble trouble : {Trouble::NoWifi, Trouble::NotPaired, Trouble::Refused, Trouble::Busy, Trouble::Lost, Trouble::NoSound}) {
+        const std::string words = sign_text({.trouble = trouble});
+        check(!words.empty(), "trouble has words");
+        check(sign_text({.microphone = true, .trouble = trouble}) == "Microphone on. " + words, "one of the two was hidden");
     }
-    check(face::sign_text(Trouble::None, false, true) == std::string("Muted"), "muted is shown");
-    check(face::sign_text(Trouble::None, false, false) == std::string(), "nothing to say");
+    check(sign_text({}).empty(), "nothing to say");
+    check(sign_text({.motors = true}) == "Motors may have power", "the motor switch did not answer");
+    check(sign_text({.muted = true, .sending = "Words to Grok"}) == "Muted. Words to Grok", "what leaves is shown");
 }
 
 static void captions_use_letters_the_screen_has() {

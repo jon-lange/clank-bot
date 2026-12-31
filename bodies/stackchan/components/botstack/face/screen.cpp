@@ -32,6 +32,7 @@ void Screen::build(lv_obj_t* root) {
     lv_obj_set_style_bg_color(root, lv_obj_get_style_bg_color(stage, LV_PART_MAIN), 0);
 
     sign_ = text_label(root, &lv_font_montserrat_14);
+    lv_obj_set_width(sign_, lv_obj_get_width(root) - 2 * kMargin);
     lv_obj_align(sign_, LV_ALIGN_TOP_LEFT, kMargin, kMargin);
     caption_ = text_label(root, &lv_font_montserrat_20);
     lv_obj_set_size(caption_, lv_obj_get_width(root) - 2 * kMargin, kCaptionHeight);
@@ -48,9 +49,9 @@ void Screen::refresh(lv_timer_t* timer) {
         return;
     }
     self->changed_ = false;
-    lv_label_set_text(self->sign_, sign_text(self->trouble_, self->microphone_, self->muted_));
+    lv_label_set_text(self->sign_, sign_text(self->signs_).c_str());
     lv_label_set_text(self->caption_, self->text_.c_str());
-    self->face_.set_microphone(self->microphone_);
+    self->face_.set_microphone(self->signs_.microphone);
 }
 
 void Screen::set_mood(const std::string& mood) {
@@ -59,37 +60,24 @@ void Screen::set_mood(const std::string& mood) {
     }
 }
 
-void Screen::set_caption(const std::string& text) {
-    const std::string shown = readable(text);
+template <typename T>
+void Screen::set(T& shown, const T& now) {
     std::lock_guard<std::mutex> lock(lock_);
-    changed_ = changed_ || shown != text_;
-    text_ = shown;
+    changed_ = changed_ || now != shown;
+    shown = now;
 }
 
 void Screen::set_trouble(Trouble trouble) {
     if (trouble != Trouble::None) {
         set_mood("sad");
     }
-    std::lock_guard<std::mutex> lock(lock_);
-    changed_ = changed_ || trouble != trouble_;
-    trouble_ = trouble;
+    set(signs_.trouble, trouble);
 }
 
-void Screen::set_muted(bool muted) {
-    std::lock_guard<std::mutex> lock(lock_);
-    changed_ = changed_ || muted != muted_;
-    muted_ = muted;
-}
-
-void Screen::set_microphone(bool open) {
-    std::lock_guard<std::mutex> lock(lock_);
-    changed_ = changed_ || open != microphone_;
-    microphone_ = open;
-}
-
-void Screen::show_now(const char* text) {
-    lv_label_set_text(caption_, text);
-    lv_refr_now(nullptr);
-}
+void Screen::set_caption(const std::string& text) { set(text_, readable(text)); }
+void Screen::set_muted(bool muted) { set(signs_.muted, muted); }
+void Screen::set_microphone(bool open) { set(signs_.microphone, open); }
+void Screen::set_motors(bool powered) { set(signs_.motors, powered); }
+void Screen::set_sending(const std::string& text) { set(signs_.sending, text); }
 
 }  // namespace face

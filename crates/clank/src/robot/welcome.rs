@@ -67,7 +67,7 @@ impl Robot {
         self.shared.settle(|view| view.mood = Mood::Curious)?;
         self.speak(question, question);
         self.mind.interrupted = false;
-        if self.shared.leaving() || lock(&self.shared.view).muted {
+        if self.shared.leaving() || lock(&self.shared.view).muted || !self.ears.may_listen() {
             return Ok(None);
         }
         self.shared.stop.store(false, Ordering::Relaxed);
@@ -212,7 +212,7 @@ Then I know you, and strangers learn nothing about you."
         let start = if self.wake {
             format!("Say \"Hey {me}\", then just talk. Say my name again to interrupt me, and")
         } else {
-            "Touch me, then talk. Touch me again to interrupt me, and say".into()
+            "Touch me or press my button, then talk. Do it again to interrupt me, and say".into()
         };
         let bot = self.brain.bots.names().into_iter().find(|bot| bot != CODER);
         let bot =

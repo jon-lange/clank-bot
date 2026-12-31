@@ -47,10 +47,12 @@ pub struct PretendBody {
     pub microphone: bool,
     speaking: bool,
     owes_played: bool,
+    speaks_since: Instant,
     plays_until: Instant,
     next_packet: Instant,
     pub news: Vec<(Instant, Value)>,
     pub voice: Vec<i16>,
+    pub longest_gap: Duration,
     pub asked_at: Vec<Instant>,
     pub answered_at: Vec<Instant>,
 }
@@ -82,10 +84,12 @@ impl PretendBody {
             microphone: false,
             speaking: false,
             owes_played: false,
+            speaks_since: now,
             plays_until: now,
             next_packet: now,
             news: Vec::new(),
             voice: Vec::new(),
+            longest_gap: Duration::ZERO,
             asked_at: Vec::new(),
             answered_at: Vec::new(),
         };
@@ -178,7 +182,11 @@ impl PretendBody {
         let mut sound = vec![0i16; 5760];
         let count = self.decoder.decode(packet, &mut sound, false)?;
         self.voice.extend(&sound[..count]);
-        self.plays_until = self.plays_until.max(Instant::now()) + PACKET;
+        let now = Instant::now();
+        if self.plays_until > self.speaks_since {
+            self.longest_gap = self.longest_gap.max(now.saturating_duration_since(self.plays_until));
+        }
+        self.plays_until = self.plays_until.max(now) + PACKET;
         if self.answered_at.len() < self.asked_at.len() {
             self.answered_at.push(Instant::now());
         }
@@ -214,6 +222,7 @@ impl PretendBody {
             }
             (Some("speech"), _, Some("start")) => {
                 (self.speaking, self.owes_played, self.plays_until) = (true, false, Instant::now());
+                self.speaks_since = self.plays_until;
             }
             (Some("speech"), _, Some("end")) => (self.speaking, self.owes_played) = (false, true),
             (Some("speech"), _, Some("cancel")) => {

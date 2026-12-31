@@ -99,17 +99,20 @@ struct Shown {
     mood: Value,
     caption: Value,
     sign: Value,
+    sending: Value,
 }
 
 impl Shown {
     fn of(view: &View, microphone: bool) -> Self {
+        let microphone = microphone && !view.muted && view.phase == Phase::Listening;
         let state = match view.phase {
             Phase::Looking => Phase::Thinking,
             phase => phase,
         };
         let mood = if view.rest == Rest::Awake { view.mood } else { Mood::Sleepy };
+        let fault = view.guilt.filter(|_| view.is_guilty()).map(|step| format!("{step} failed"));
         let words = view.card.as_ref().map_or_else(
-            || view.caption.clone(),
+            || fault.unwrap_or_else(|| view.caption.clone()),
             |card| if card.text.is_empty() { card.title.clone() } else { format!("{}. {}", card.title, card.text) },
         );
         let caption: String = words.chars().take(MOST_LETTERS).collect();
@@ -119,15 +122,16 @@ impl Shown {
             _ => "none",
         };
         Self {
-            state: json!({"type": "state", "value": state.word(), "mic": microphone && !view.muted}),
+            state: json!({"type": "state", "value": state.word(), "mic": microphone}),
             mood: json!({"type": "mood", "value": mood.word()}),
             caption: json!({"type": "caption", "text": caption}),
             sign: json!({"type": "sign", "value": sign}),
+            sending: json!({"type": "sending", "text": view.sending.map(|one| one.to_string()).unwrap_or_default()}),
         }
     }
 
-    fn parts(self) -> [Value; 4] {
-        [self.state, self.mood, self.caption, self.sign]
+    fn parts(self) -> [Value; 5] {
+        [self.state, self.mood, self.caption, self.sign, self.sending]
     }
 }
 
@@ -158,6 +162,9 @@ impl Visit<'_> {
                 Ok(Some(message))
             }
             Err(tungstenite::Error::Io(problem)) if problem.kind() == ErrorKind::WouldBlock => Ok(None),
+            Err(tungstenite::Error::Io(problem)) if problem.kind() == ErrorKind::UnexpectedEof => {
+                anyhow::bail!("it is switched off or restarts")
+            }
             Err(problem) => Err(problem.into()),
         }
     }
@@ -217,12 +224,13 @@ impl Visit<'_> {
         match (news["type"].as_str(), news["action"].as_str()) {
             (Some("talk"), Some("start")) => {
                 self.seat.touched();
+                robot.change(|view| view.guilt = None);
                 if !robot.touch() {
                     self.seat.let_go();
                 }
             }
             (Some("talk"), Some("stop")) | (Some("interrupt"), _) => {
-                robot.hushed();
+                robot.stop_talk();
                 self.seat.let_go();
             }
             (Some("played"), _) => self.seat.played(),
@@ -319,6 +327,7 @@ impl House {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sent::Sending;
     use crate::state::{Card, Sender};
 
     #[test]
@@ -328,7 +337,15 @@ mod tests {
         let now = shown(&view, false);
         assert_eq!((&now.state["value"], &now.mood["value"]), (&json!("thinking"), &json!("smug")));
         assert_eq!((&now.caption["text"], &now.sign["value"]), (&json!("Hi."), &json!("none")));
+        assert_eq!(shown(&view, true).state["mic"], false, "the microphone opens only while he listens");
+        view.phase = Phase::Listening;
         assert_eq!(shown(&view, true).sign["value"], "listening");
+        assert_eq!(now.sending["text"], "");
+        view.sending = Sending::all().next();
+        view.guilt = Some(Step::Weather);
+        view.phase = Phase::Idle;
+        let now = shown(&view, false);
+        assert_eq!((&now.sending["text"], &now.caption["text"]), (&json!("Words to Grok"), &json!("Weather failed")));
         (view.muted, view.rest) = (true, Rest::Asked);
         view.card = Some(Card { title: "Tea".into(), text: "é".repeat(900), from: Sender::Clank });
         let now = shown(&view, true);

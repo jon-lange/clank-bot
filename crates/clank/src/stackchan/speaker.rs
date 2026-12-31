@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const PACKET: Duration = Duration::from_millis(FRAME_MS as u64);
-const AHEAD: Duration = Duration::from_millis(4 * FRAME_MS as u64);
+const AHEAD: Duration = Duration::from_millis(16 * FRAME_MS as u64);
 const TO_FINISH: Duration = Duration::from_secs(10);
 
 pub struct FarSpeaker(pub Arc<Line>);

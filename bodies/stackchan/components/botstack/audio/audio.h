@@ -42,6 +42,10 @@ public:
     /// Open or close the microphone. Returns at once; the capture task does it
     /// within a few milliseconds. microphone_open() tells the truth.
     void set_microphone(bool wanted);
+    /// Switch the microphone chip off now. False when it did not confirm that.
+    /// Only while the capture task does not run: start() does it, and whoever
+    /// sees start() fail should go on trying.
+    bool close_microphone();
     /// The microphone chip has power, or did not confirm that it has none.
     bool microphone_open() const { return microphone_open_.load(); }
 

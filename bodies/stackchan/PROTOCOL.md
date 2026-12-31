@@ -57,7 +57,6 @@ while `mic` is false. Each side ignores what it doesn't know.
 | `talk` | `action`: `start` or `stop` | Someone touched the screen or the head |
 | `interrupt` | | Someone touched it while he spoke. The body is already silent. Like `stop`, it ends the talk |
 | `played` | | The speaker finished after `speech` `end` or `cancel`. Clank waits for it after `end` |
-| `status` | `rssi`, `heap_internal`, `heap_psram`, `uptime_s`, `reset_reason`, `head`: `none`, `camera`: `none` | After `hello`, then every minute. Clank doesn't use it yet |
 
 ## From the computer
 
@@ -65,13 +64,15 @@ while `mic` is false. Each side ignores what it doesn't know.
 |---|---|---|
 | `hello` | `protocol`: `botstack/v1` | Is ready |
 | `state` | `value`: `idle`, `listening`, `thinking` or `speaking`. `mic`: true or false | Shows it. Opens or closes the microphone, by the rules below. No `mic` means closed |
-| `speech` | `action`: `start`, `end` or `cancel` | Packets play after `start`. `cancel` is silent at once |
+| `speech` | `action`: `start`, `end` or `cancel` | Packets play after `start`. `cancel` is silent at once. Clank sends about a second ahead, so a short pause in the Wi-Fi isn't heard |
 | `mood` | `value`: one of Clank's own names, like `happy` | Changes the face |
 | `caption` | `text` | At most 200 letters. Shows about two lines of 25. Empty clears it |
 | `sign` | `value` | `muted` closes the microphone and shows **Muted**. `listening` and `none` end that |
-| `animation` | `value`: `notify`, `wink`, `alert`, `exclaim`, `sleep`, `wake` or `wide` | Plays it once. Clank doesn't send it yet |
+| `sending` | `text`, such as `Words to Grok` | Shows it at the top, next to the other signs. Empty clears it |
 
-The body shows by itself that it listens or that the link is lost, from its real microphone and its real link.
+The body shows by itself that it listens or that the link is lost, from its real microphone and its real link. It also
+says **Sound doesn't start** and **Motors may have power** when one of its own chips doesn't answer, and keeps trying to
+switch the microphone and the motors off.
 
 ## When the microphone opens
 
@@ -79,7 +80,7 @@ The body shows by itself that it listens or that the link is lost, from its real
 2. After a touch, the computer has 10 seconds to answer with a `state` other than `idle`. From then on `mic` true opens the
    microphone. Clank himself starts no talk for a touch older than 5 seconds.
 3. The talk ends at `idle`, at a touch that stops it, or when the link is lost. The microphone closes. The next one needs
-   a new touch.
+   a new touch. Clank doesn't answer what he heard before a touch stopped him.
 4. Without such a talk, `mic` true does nothing.
 5. **Microphone on** is on the screen whenever the chip is on, or did not confirm that it is off.
 

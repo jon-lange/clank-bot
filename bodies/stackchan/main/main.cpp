@@ -4,9 +4,8 @@
 // after a touch. The thinking happens on the owner's computer (../PROTOCOL.md).
 //
 // The USB flash puts it in ota_1, next to the StackChan firmware in ota_0
-// (same partition table; NVS and assets are only read). A 3 s press on the
-// screen goes back to StackChan. Wi-Fi uses the networks the StackChan
-// firmware saved. The camera has no code here, and the motors get no power.
+// (same partition table; NVS and assets are only read), and also goes back.
+// Wi-Fi uses the networks the StackChan firmware saved. The camera has no code here, and the motors get no power.
 
 #include "audio/audio.h"
 #include "bsp/m5stack_core_s3.h"
@@ -27,22 +26,20 @@
 #include "net/wifi.h"
 #include "nvs_flash.h"
 
-#include <algorithm>
-#include <cstring>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace {
 
 const char* TAG = "clank";
 
-constexpr uint32_t kBackToStackChanMs = 3000;
+constexpr uint32_t kHoldMs = 1000;  // longer is not a touch, so it opens nothing
+constexpr uint32_t kTryAgainMs = 2000;
 constexpr uint32_t kHealthMs = 60000;
 
 // esp_codec_dev volume: 0.5 dB per step, 100 = 0 dB. 70 was too quiet across a room.
 constexpr int kVolume = 90;
-constexpr const char* kFeatures = R"(["status","head_touch","mood","caption","sign","screen:rect-320x240"])";
+constexpr const char* kFeatures = R"(["head_touch","mood","caption","sign","sending","screen:rect-320x240"])";
 
 face::Screen screen;
 M5Codec codec;
@@ -94,56 +91,6 @@ void health(void*) {
     }
 }
 
-#if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
-/// With run-time stats on (sdkconfig, for diagnosis): every 5 s, the idle
-/// share of each core and the busiest tasks.
-void load(void*) {
-    constexpr int kMax = 40;
-    auto* now = (TaskStatus_t*)heap_caps_calloc(kMax, sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
-    auto* before = (TaskStatus_t*)heap_caps_calloc(kMax, sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
-    UBaseType_t before_n = 0;
-    int64_t before_us = esp_timer_get_time();
-    struct Use {
-        const char* name;
-        float share;
-    };
-    std::vector<Use> uses;
-    while (true) {
-        vTaskDelay(pdMS_TO_TICKS(5000));
-        configRUN_TIME_COUNTER_TYPE total = 0;
-        const UBaseType_t n = uxTaskGetSystemState(now, kMax, &total);
-        const int64_t now_us = esp_timer_get_time();
-        const float span = (float)(now_us - before_us);
-        float idle[2] = {0, 0};
-        uses.clear();
-        for (UBaseType_t i = 0; i < n; ++i) {
-            configRUN_TIME_COUNTER_TYPE delta = now[i].ulRunTimeCounter;
-            for (UBaseType_t j = 0; j < before_n; ++j) {
-                if (before[j].xHandle == now[i].xHandle) {
-                    delta = now[i].ulRunTimeCounter - before[j].ulRunTimeCounter;
-                }
-            }
-            const float share = 100.0f * delta / span;
-            if (std::strncmp(now[i].pcTaskName, "IDLE", 4) == 0) {
-                idle[now[i].pcTaskName[4] == '1' ? 1 : 0] = share;
-            } else {
-                uses.push_back({now[i].pcTaskName, share});
-            }
-        }
-        std::sort(uses.begin(), uses.end(), [](const Use& a, const Use& b) { return a.share > b.share; });
-        char line[200];
-        int at = std::snprintf(line, sizeof(line), "load: idle core0 %.0f%% core1 %.0f%% |", idle[0], idle[1]);
-        for (size_t i = 0; i < uses.size() && i < 6 && at < (int)sizeof(line); ++i) {
-            at += std::snprintf(line + at, sizeof(line) - at, " %s %.0f%%", uses[i].name, uses[i].share);
-        }
-        ESP_LOGI(TAG, "%s", line);
-        std::swap(now, before);
-        before_n = n;
-        before_us = now_us;
-    }
-}
-#endif
-
 /// The pairing that flash.sh wrote at the very end of this firmware's slot.
 std::optional<net::Pairing> stored_pairing() {
     const esp_partition_t* slot = esp_ota_get_running_partition();
@@ -174,7 +121,7 @@ void network(void*) {
 }
 
 /// The StackChan firmware leaves the motors on, also through a restart.
-void cut_motors() {
+bool cut_motors() {
     i2c_device_config_t config = {};
     config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
     config.device_address = head::kExpanderAddress;
@@ -182,7 +129,7 @@ void cut_motors() {
     i2c_master_dev_handle_t expander = nullptr;
     if (bsp_i2c_init() != ESP_OK || i2c_master_bus_add_device(bsp_i2c_get_handle(), &config, &expander) != ESP_OK) {
         ESP_LOGE(TAG, "cannot reach the motor switch");
-        return;
+        return false;
     }
     const auto read = [expander](uint8_t reg, uint8_t& value) {
         return i2c_master_transmit_receive(expander, &reg, 1, &value, 1, 100) == ESP_OK;
@@ -199,20 +146,32 @@ void cut_motors() {
     const bool cut = version != 0 && version != 0xFF && head::cut_motor_power(read, write);
     ESP_LOGI(TAG, "motor power: %s", cut ? "off" : "the switch does not answer");
     i2c_master_bus_rm_device(expander);
+    return cut;
 }
 
-void back_to_stackchan(lv_event_t*) {
-    const esp_partition_t* stackchan =
-        esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
-    if (stackchan == nullptr || esp_ota_set_boot_partition(stackchan) != ESP_OK) {
-        ESP_LOGE(TAG, "cannot select the StackChan firmware");
-        screen.show_now("StackChan not found");
-        return;
+void cut_motors_later(void*) {
+    do {
+        vTaskDelay(pdMS_TO_TICKS(kTryAgainMs));
+    } while (!cut_motors());
+    screen.set_motors(false);
+    vTaskDelete(nullptr);
+}
+
+bool start_screen() {
+    if (bsp_display_start() == nullptr) {
+        return false;
     }
-    ESP_LOGW(TAG, "back to the StackChan firmware");
-    screen.show_now("StackChan...");
-    vTaskDelay(pdMS_TO_TICKS(300));
-    esp_restart();
+    bsp_display_backlight_on();
+    bsp_display_lock(0);
+    lv_obj_t* root = lv_screen_active();
+    screen.build(root);
+    lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(root, on_touch, LV_EVENT_SHORT_CLICKED, nullptr);
+    if (lv_indev_t* touch = bsp_display_get_input_dev()) {
+        lv_indev_set_long_press_time(touch, kHoldMs);
+    }
+    bsp_display_unlock();
+    return true;
 }
 
 }  // namespace
@@ -227,42 +186,35 @@ extern "C" void app_main(void) {
     const esp_partition_t* running = esp_ota_get_running_partition();
     ESP_LOGI(TAG, "Clank's body running from %s, reset: %s", running ? running->label : "?", reset_reason());
 
-    cut_motors();
-    lv_display_t* display = bsp_display_start();
-    if (display == nullptr) {
+    const bool cut = cut_motors();
+    const bool shows = start_screen();
+    // Also without a screen: this closes a microphone that was left open.
+    const bool sounds = sound.start(kVolume);
+    if (!shows) {
         ESP_LOGE(TAG, "display start failed");
         return;
     }
-    bsp_display_backlight_on();
-
-    bsp_display_lock(0);
-    lv_obj_t* root = lv_screen_active();
-    screen.build(root);
-
-    lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(root, on_touch, LV_EVENT_SHORT_CLICKED, nullptr);
-    lv_obj_add_event_cb(root, back_to_stackchan, LV_EVENT_LONG_PRESSED, nullptr);
-    if (lv_indev_t* touch = bsp_display_get_input_dev()) {
-        lv_indev_set_long_press_time(touch, kBackToStackChanMs);
+    xTaskCreate(follow_sound, "follow", 3072, nullptr, 2, nullptr);
+    if (!cut) {
+        screen.set_motors(true);
+        xTaskCreate(cut_motors_later, "motors", 3072, nullptr, 2, nullptr);
     }
-    bsp_display_unlock();
-
-    // Selected by the StackChan firmware, this one would otherwise run once.
-    esp_ota_mark_app_valid_cancel_rollback();
-    if (!sound.start(kVolume)) {
+    if (!sounds) {
         ESP_LOGE(TAG, "audio start failed");
+        screen.set_trouble(face::Trouble::NoSound);
+        while (sound.microphone_open() && !sound.close_microphone()) {
+            vTaskDelay(pdMS_TO_TICKS(kTryAgainMs));
+        }
         return;
     }
     // Touching the top of the head does what touching the screen does.
     if (!head_touch.start([] { computer.touch(); })) {
         ESP_LOGE(TAG, "head touch unavailable");
     }
-    xTaskCreate(follow_sound, "follow", 3072, nullptr, 2, nullptr);
     xTaskCreate(network, "network", 6144, nullptr, 4, nullptr);
     xTaskCreatePinnedToCoreWithCaps(health, "health", 3072, nullptr, 1, nullptr, 0, MALLOC_CAP_SPIRAM);
-#if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
-    xTaskCreatePinnedToCoreWithCaps(load, "load", 4096, nullptr, 1, nullptr, 0, MALLOC_CAP_SPIRAM);
-#endif
+    // Only now: after a crash before this, the bootloader goes back to the StackChan firmware.
+    esp_ota_mark_app_valid_cancel_rollback();
     ESP_LOGI(TAG, "face running; free internal %u, PSRAM %u",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));

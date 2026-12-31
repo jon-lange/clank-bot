@@ -22,6 +22,7 @@ use tungstenite::Message;
 #[path = "../../tests/pretend_body/mod.rs"]
 mod pretend;
 mod real_body_tests;
+mod touch_tests;
 
 const ENOUGH: usize = 9600;
 

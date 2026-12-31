@@ -219,18 +219,33 @@ impl Shared {
     }
 
     fn hush(&self, view: &mut View) {
-        self.stop.store(true, Ordering::Relaxed);
         let still_listens = view.phase == Phase::Listening && !self.meter.has_heard_all();
-        if !still_listens && lock(&self.errand).give_up() {
+        if still_listens {
+            self.stop.store(true, Ordering::Relaxed);
+        } else {
+            self.give_up(view);
+        }
+    }
+
+    fn give_up(&self, view: &mut View) {
+        self.stop.store(true, Ordering::Relaxed);
+        if lock(&self.errand).give_up() {
             (view.phase, view.mood, view.photo) = (Phase::Idle, Mood::Neutral, None);
             view.caption.clear();
         }
     }
 
-    pub fn hushed(&self) {
+    pub(super) fn hushed(&self) {
         let mut view = lock(&self.view);
         if view.phase != Phase::Idle {
             self.hush(&mut view);
+        }
+    }
+
+    pub fn stop_talk(&self) {
+        let mut view = lock(&self.view);
+        if view.phase != Phase::Idle {
+            self.give_up(&mut view);
         }
     }
 

@@ -44,6 +44,19 @@ std::string drawable(char32_t letter) {
     }
 }
 
+const char* trouble_text(Trouble trouble) {
+    switch (trouble) {
+        case Trouble::NoWifi: return "No Wi-Fi";
+        case Trouble::NotPaired: return "Not paired yet";
+        case Trouble::Refused: return "Your computer doesn't know me";
+        case Trouble::Busy: return "Another robot is connected";
+        case Trouble::Lost: return "Can't reach your computer";
+        case Trouble::NoSound: return "Sound doesn't start";
+        case Trouble::None: break;
+    }
+    return "";
+}
+
 }  // namespace
 
 const char* expression_for(const std::string& mood) {
@@ -63,19 +76,15 @@ std::string readable(const std::string& utf8) {
     return text;
 }
 
-const char* sign_text(Trouble trouble, bool microphone_open, bool muted) {
-    if (microphone_open) {
-        return "Microphone on";
+std::string sign_text(const Signs& signs) {
+    std::string all;
+    for (const std::string& one : {std::string(signs.microphone ? "Microphone on" : ""),
+                                   std::string(signs.motors ? "Motors may have power" : ""),
+                                   std::string(trouble_text(signs.trouble)), std::string(signs.muted ? "Muted" : ""),
+                                   readable(signs.sending)}) {
+        all += (all.empty() || one.empty() ? "" : ". ") + one;
     }
-    switch (trouble) {
-        case Trouble::NoWifi: return "No Wi-Fi";
-        case Trouble::NotPaired: return "Not paired yet";
-        case Trouble::Refused: return "Your computer doesn't know me";
-        case Trouble::Busy: return "Another robot is connected";
-        case Trouble::Lost: return "Can't reach your computer";
-        case Trouble::None: break;
-    }
-    return muted ? "Muted" : "";
+    return all;
 }
 
 }  // namespace face

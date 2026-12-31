@@ -99,11 +99,7 @@ bool M5Codec::init(int volume) {
         return false;
     }
     set_volume(volume);
-    if (!close_microphone()) {
-        ESP_LOGE(TAG, "the microphone chip did not confirm that it is off");
-        return false;
-    }
-    ESP_LOGI(TAG, "speaker on at %d Hz, microphone off", kCodecRate);
+    ESP_LOGI(TAG, "speaker on at %d Hz", kCodecRate);
     return true;
 }
 
@@ -121,6 +117,9 @@ bool M5Codec::open_microphone() {
 }
 
 bool M5Codec::close_microphone() {
+    if (microphone_ == nullptr || input_ == nullptr) {
+        return false;
+    }
     esp_codec_dev_close(input_);
     // Does something only when the close above could not reach the chip.
     bool off = microphone_->enable(microphone_, false) == ESP_CODEC_DEV_OK;

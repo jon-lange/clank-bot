@@ -13,7 +13,6 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "nvs.h"
-#include "soc/soc_caps.h"
 
 namespace net {
 namespace {
@@ -88,7 +87,7 @@ bool wifi_connect(const std::vector<Network>& networks, int timeout_ms) {
             std::memcpy(config.sta.ssid, network.ssid.data(), std::min(network.ssid.size(), sizeof(config.sta.ssid)));
             std::memcpy(config.sta.password, network.password.data(),
                         std::min(network.password.size(), sizeof(config.sta.password)));
-            config.sta.threshold.authmode = network.open ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+            config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
             ESP_LOGI(TAG, "connecting to \"%s\"", network.ssid.c_str());
             want_reconnect = false;
             xEventGroupClearBits(events, kConnected | kFailed);
@@ -116,13 +115,7 @@ bool wifi_connected() { return events != nullptr && (xEventGroupGetBits(events) 
 
 std::string mac_address() {
     uint8_t mac[6] = {};
-#if SOC_WIFI_SUPPORTED
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-#else
-    // A chip without its own Wi-Fi (the P4, whose radio is the C6): the
-    // chip's base MAC from eFuse, readable before Wi-Fi is up.
-    esp_read_mac(mac, ESP_MAC_BASE);
-#endif
     char text[18];
     snprintf(text, sizeof(text), "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     return text;

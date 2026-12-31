@@ -8,12 +8,16 @@ microphone and speaker.
 
 ## What it does
 
-- You touch the body and talk. Touch it while he speaks and he stops.
+- You touch the body and talk. Touch it while he speaks and he stops. Touch it while he listens and he stops too, without
+  an answer. If you had already paused, your first words may be on their way to the AI.
 - The microphone is open only while he listens, in a talk that a touch on the body started. He doesn't listen for
   "Hey Clank" here, so only a touch interrupts him.
 - He never uses your computer's own microphone, speaker or camera in this mode. If the body is away, he waits for it.
 - There is no camera and nothing moves. If he knows your face from another body, he can't recognize you here, and
   treats everyone as a stranger.
+- The body shows what he sends, such as **Words to Grok**, at the top of its screen.
+- To switch him off, press Control-C where he runs. There is no mute button here: holding a finger on the screen does nothing, and between
+  talks nothing listens. His face on a phone is off in this mode.
 
 ## Set it up
 
@@ -34,11 +38,14 @@ Then add this to `.env` and start him as usual:
 CLANK_STACKCHAN=on
 ```
 
+A Mac that goes to sleep takes him along. To keep it awake, start him with `caffeinate -i target/release/clank`.
+
 To lock a body out, also while it is connected: `clank stackchan cancel desk`. `clank stackchan` lists the bodies.
 Pairing a body again gives it a new key, and the old one stops working.
 
 If your computer gets another address on your network, pair the body again. `CLANK_STACKCHAN_PORT` changes the port,
-which is 8769. One body can be connected at a time.
+which is 8769. One body can be connected at a time. Someone on your Wi-Fi can keep the body out by opening many connections,
+but can't hear or say anything.
 
 ## How the two talk
 
