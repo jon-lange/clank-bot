@@ -84,7 +84,7 @@ private:
     int64_t status_at_ = 0;  // next `status`, microseconds; 0 = none
     std::atomic<bool> mic_on_{false};
     std::atomic<bool> online_{false};      // the computer said hello
-    std::atomic<bool> refused_{false};     // it does not accept this robot's key
+    std::atomic<face::Trouble> trouble_{face::Trouble::Lost};  // why there is no link
     std::atomic<bool> voice_open_{false};  // between `speech start` and its end or a touch
     std::atomic<bool> decoding_{false};    // the voice task holds a packet
     bool played_pending_ = false;          // `speech end` came; say `played` once drained

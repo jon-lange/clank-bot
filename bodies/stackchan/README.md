@@ -55,4 +55,9 @@ from M5Stack's app may replace Clank's body.
 
 ```bash
 ./test.sh
+./talk.sh
 ```
+
+The first tests the rules by themselves. The second runs this body's own link code in Docker and lets it talk to
+[Clank](../../docs/stackchan.md): encryption, keys, touches, sound packets and the face. Microphone, speaker, screen and
+Wi-Fi are pretend ones.

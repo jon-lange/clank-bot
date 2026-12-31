@@ -5,7 +5,7 @@
 
 namespace face {
 
-enum class Trouble : uint8_t { None, NoWifi, NotPaired, Refused, Lost };
+enum class Trouble : uint8_t { None, NoWifi, NotPaired, Refused, Busy, Lost };
 
 const char* expression_for(const std::string& mood);
 std::string readable(const std::string& utf8);

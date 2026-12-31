@@ -21,6 +21,7 @@ use tungstenite::Message;
 
 #[path = "../../tests/pretend_body/mod.rs"]
 mod pretend;
+mod real_body_tests;
 
 const ENOUGH: usize = 9600;
 
@@ -109,7 +110,7 @@ impl Home {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap().to_string();
         let shared = clank.shared.clone();
-        let (room, out) = open(pairs.clone(), listener, shared.clone(), "Clank").unwrap();
+        let (room, out) = open(pairs.clone(), listener, shared.clone()).unwrap();
         let heard = Heard::default();
         clank.ears = Box::new(Script { room, open: None, lines: lines.to_vec(), heard: heard.clone() });
         clank.voice = Box::new(Tone { out, seconds });
@@ -266,6 +267,18 @@ fn a_touch_stops_his_voice_at_once_and_ends_the_talk() {
     body.until("rest", PretendBody::is_idle).unwrap();
     body.stay(Duration::from_millis(300)).unwrap();
     assert_eq!((body.voice.len(), lock(&home.heard).len()), (said, 1));
+}
+
+#[test]
+fn a_touch_right_after_an_interruption_starts_a_new_talk() {
+    let home = Home::new(&["hello", "never"], 0.2);
+    let mut body = home.body();
+    body.touch().unwrap();
+    body.until("thinking", |body| body.last("state").is_some_and(|state| state["value"] == "thinking")).unwrap();
+    body.tell(&json!({"type": "interrupt"})).unwrap();
+    body.until("rest", PretendBody::is_idle).unwrap();
+    body.touch().unwrap();
+    body.until("microphone", |body| body.microphone).unwrap();
 }
 
 #[test]

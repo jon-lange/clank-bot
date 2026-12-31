@@ -176,7 +176,7 @@ static void silence_gives_no_delay() {
 
 static void the_sign_never_hides_an_open_microphone() {
     using face::Trouble;
-    for (Trouble trouble : {Trouble::None, Trouble::NoWifi, Trouble::NotPaired, Trouble::Refused, Trouble::Lost}) {
+    for (Trouble trouble : {Trouble::None, Trouble::NoWifi, Trouble::NotPaired, Trouble::Refused, Trouble::Busy, Trouble::Lost}) {
         for (bool muted : {false, true}) {
             check(face::sign_text(trouble, true, muted) == std::string("Microphone on"), "an open microphone was hidden");
         }

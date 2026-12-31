@@ -1,7 +1,7 @@
 # A StackChan as his body
 
-**New, and never tried on a robot.** So far only a pretend body on the same computer has talked to this. The software
-for the robot itself is a separate piece of work.
+**New, and never tried on a robot.** The [software for the robot](../bodies/stackchan/README.md) and Clank talk to each
+other on a computer. Nobody has heard, seen or touched it on a StackChan yet.
 
 Clank keeps running on your computer. A small [StackChan](https://github.com/m5stack/StackChan) becomes his face,
 microphone and speaker.
@@ -25,7 +25,8 @@ target/release/clank stackchan pair desk
 ```
 
 The second command writes a small file and shows where it is. It holds the address, the body's secret key and Clank's
-certificate. It goes to the body over the USB cable. Give it to nobody else.
+certificate. [`flash.sh pair`](../bodies/stackchan/README.md#put-it-on-a-robot) copies it to the body over the USB cable.
+Give it to nobody else.
 
 Then add this to `.env` and start him as usual:
 
@@ -41,23 +42,8 @@ which is 8769. One body can be connected at a time.
 
 ## How the two talk
 
-This is `botstack/v1` from my-botstack: a WebSocket at `/botstack/v1`, short JSON messages, and Opus sound in packets
-of 60 ms, 16 kHz to Clank and 24 kHz back. Clank changed these things:
-
-- **Encryption.** The link is always TLS. The body trusts only the one certificate that Clank made, for the fixed name
-  `clank.local-body`. The address isn't checked, because it can change.
-- **Keys.** Each body has its own random key of 32 bytes, sent as `Authorization: Bearer KEY`. A wrong or cancelled key
-  gets 401. A second body gets 409. If the same body connects again, the new link replaces the old one.
-- **The pairing file.** Line 1 is `clank-body 1`, line 2 the address, line 3 the key, and the certificate follows. It
-  must stay under 4096 bytes.
-- **The microphone.** After `{"type":"talk","action":"start"}`, Clank answers with
-  `{"type":"state","value":"listening","mic":true}`. The body ignores `mic` outside a talk it asked for. Clank drops
-  sound that comes while `mic` is false.
-- **The face.** `{"type":"mood","value":"happy"}` uses Clank's own mood names. `{"type":"caption","text":"..."}` has up
-  to 300 letters. `{"type":"sign","value":"listening"}` can also be `muted` or `none`. The body shows by itself that the
-  link is lost.
-- **Limits.** A message over 4096 bytes ends the link. So do 20 seconds of silence, so the body should ping more often.
-  Unknown messages are ignored.
+The link is always encrypted. The body trusts only the one certificate that Clank made, and Clank only a body whose key he
+knows. [PROTOCOL.md](../bodies/stackchan/PROTOCOL.md) has every message and limit.
 
 A lost link ends the talk, and the body has to be touched again. Timers and messages can't be heard while it is away.
 
@@ -73,4 +59,4 @@ cargo run --release --features stackchan --example pretend_body -- 127.0.0.1:876
 
 The link and the sound shaping come from [my-botstack](https://github.com/fredericalix/my-botstack) by **Frédéric
 Alix**, under the MIT license. His sound code is in [`vendor/botstack-audio`](../vendor/botstack-audio/README.md), and
-the pretend body is modeled on his `fake_robot.rs`.
+the pretend body is modeled on his `fake_robot.rs`. The robot's software starts from his too.

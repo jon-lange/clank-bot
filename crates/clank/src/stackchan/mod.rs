@@ -19,22 +19,17 @@ pub fn pairs(config: &Config) -> Pairs {
     Pairs::new(config.data("stackchan"))
 }
 
-pub fn open(
-    pairs: Pairs,
-    listener: TcpListener,
-    robot: Arc<Shared>,
-    name: &str,
-) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
+pub fn open(pairs: Pairs, listener: TcpListener, robot: Arc<Shared>) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
     let line = Arc::new(Line::default());
-    House { pairs, line: line.clone(), robot, name: name.into() }.open(listener)?;
+    House { pairs, line: line.clone(), robot }.open(listener)?;
     Ok((Box::new(FarRoom(line.clone())), Box::new(FarSpeaker(line))))
 }
 
-pub fn parts(config: &Config, robot: Arc<Shared>, name: &str) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
+pub fn parts(config: &Config, robot: Arc<Shared>) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
     let port = config.stackchan_port;
     let listener = TcpListener::bind(("0.0.0.0", port))
         .map_err(|problem| anyhow::anyhow!("port {port} is busy. Is Clank already running? ({problem})"))?;
-    open(pairs(config), listener, robot, name)
+    open(pairs(config), listener, robot)
 }
 
 pub fn run(config: &Config, words: &[&str]) -> Result<()> {

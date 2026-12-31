@@ -71,6 +71,7 @@ const char* sign_text(Trouble trouble, bool microphone_open, bool muted) {
         case Trouble::NoWifi: return "No Wi-Fi";
         case Trouble::NotPaired: return "Not paired yet";
         case Trouble::Refused: return "Your computer doesn't know me";
+        case Trouble::Busy: return "Another robot is connected";
         case Trouble::Lost: return "Can't reach your computer";
         case Trouble::None: break;
     }

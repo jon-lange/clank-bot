@@ -75,7 +75,7 @@ fn head(config: &Config, character: &Character, shared: &Arc<Shared>) -> Result<
     if !config.stackchan {
         return Ok((Box::new(ears), Box::new(voice)));
     }
-    let (room, out) = body::parts(config, shared.clone(), &character.name)?;
+    let (room, out) = body::parts(config, shared.clone())?;
     Ok((Box::new(ears.within(room)), Box::new(voice.through(out))))
 }
 
@@ -90,7 +90,7 @@ mod body {
 
     const LEFT_OUT: &str = "This Clank was built without StackChan. docs/stackchan.md shows how to build it in.";
 
-    pub fn parts(_: &Config, _: Arc<Shared>, _: &str) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
+    pub fn parts(_: &Config, _: Arc<Shared>) -> Result<(Box<dyn Room>, Box<dyn Loudspeaker>)> {
         Err(Plain::error(LEFT_OUT))
     }
 

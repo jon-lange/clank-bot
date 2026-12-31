@@ -6,7 +6,7 @@ use crate::stackchan::line::{Line, Out, Seat, Speech};
 use crate::stackchan::pair::Pairs;
 use crate::state::{Mood, Phase, Rest, View};
 use anyhow::{Context, Result};
-use botstack_audio::{DOWNLINK_RATE, FRAME_MS, Uplink};
+use botstack_audio::Uplink;
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use serde_json::{Value, json};
 use std::io::{Error, ErrorKind, Read, Write};
@@ -21,7 +21,7 @@ use tungstenite::{Message, WebSocket};
 
 pub const PATH: &str = "/botstack/v1";
 pub const PROTOCOL: &str = "botstack/v1";
-const TO_COME_IN: Duration = Duration::from_secs(5);
+const TO_COME_IN: Duration = Duration::from_secs(6);
 const SILENT_FOR: Duration = Duration::from_secs(20);
 const TO_WRITE: Duration = Duration::from_secs(5);
 const TICK: Duration = Duration::from_millis(10);
@@ -30,7 +30,7 @@ const CHECK_THE_KEY: Duration = Duration::from_secs(1);
 const BREATHE: Duration = Duration::from_secs(1);
 const COUNTED_EVERY: Duration = Duration::from_secs(600);
 const LARGEST: usize = 4096;
-const MOST_LETTERS: usize = 300;
+const MOST_LETTERS: usize = 200;
 const MOST_VISITORS: usize = 8;
 
 struct Wire {
@@ -167,9 +167,7 @@ impl Visit<'_> {
         let hello: Value = serde_json::from_str(&text)?;
         let right = hello["type"] == "hello" && hello["protocol"] == PROTOCOL;
         anyhow::ensure!(right, "it speaks another language than {PROTOCOL}");
-        let voice = json!({"codec": "opus", "rate": DOWNLINK_RATE, "frame_ms": FRAME_MS});
-        let name = &self.house.name;
-        self.tell(&json!({"type": "hello", "protocol": PROTOCOL, "voice": voice, "name": name, "approved": true}))
+        self.tell(&json!({"type": "hello", "protocol": PROTOCOL}))
     }
 
     fn show(&mut self) -> Result<()> {
@@ -223,11 +221,10 @@ impl Visit<'_> {
                     self.seat.let_go();
                 }
             }
-            (Some("talk"), Some("stop")) => {
+            (Some("talk"), Some("stop")) | (Some("interrupt"), _) => {
                 robot.hushed();
                 self.seat.let_go();
             }
-            (Some("interrupt"), _) => robot.hushed(),
             (Some("played"), _) => self.seat.played(),
             _ => {}
         }
@@ -264,7 +261,6 @@ pub struct House {
     pub pairs: Pairs,
     pub line: Arc<Line>,
     pub robot: Arc<Shared>,
-    pub name: String,
 }
 
 impl House {

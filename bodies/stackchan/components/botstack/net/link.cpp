@@ -306,7 +306,7 @@ void Link::connect() {
     }
     text_buffer_.clear();
     frame_opcode_ = 0;
-    refused_.store(false);
+    trouble_.store(face::Trouble::Lost);
     hello_deadline_ = now_us() + kHelloTimeoutUs;
     if (esp_websocket_client_start(client) != ESP_OK) {
         disconnect();
@@ -335,7 +335,7 @@ void Link::disconnect() {
     }
     xQueueReset(events_.load());  // what the old connection still had to say
     // Here: the refusal of the upgrade has been reported by now.
-    screen_.set_trouble(refused_.load() ? face::Trouble::Refused : face::Trouble::Lost);
+    screen_.set_trouble(trouble_.load());
     ESP_LOGI(TAG, "reconnecting in %d ms", backoff_ms_);
     reconnect_at_ = now_us() + (int64_t)backoff_ms_ * 1000;
     backoff_ms_ = std::min(backoff_ms_ * 2, kBackoffMaxMs);
@@ -411,13 +411,16 @@ void Link::on_ws(void* arg, esp_event_base_t, int32_t id, void* event_data) {
             }
             break;
         }
-        case WEBSOCKET_EVENT_ERROR:
-            // A refused key shows as the upgrade's HTTP status.
-            if (data->error_handle.esp_ws_handshake_status_code == 401 ||
-                data->error_handle.esp_ws_handshake_status_code == 403) {
-                self->refused_.store(true);
+        case WEBSOCKET_EVENT_ERROR: {
+            // The HTTP status of the upgrade: a refused key, or another body is in.
+            const int status = data->error_handle.esp_ws_handshake_status_code;
+            if (status == 401 || status == 403) {
+                self->trouble_.store(face::Trouble::Refused);
+            } else if (status == 409) {
+                self->trouble_.store(face::Trouble::Busy);
             }
             break;
+        }
         default:
             break;
     }
