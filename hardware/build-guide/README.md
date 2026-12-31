@@ -387,7 +387,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 >
 > Watch the cables while he turns. Nothing may pull tight.
 >
-> Bent plugs? Then skip the ear and use the closed cap in step 22. With the ear, always fit the ear first and pull the plugs before you take it off. Leave the cables loose: the plugs swing about 8 cm to each side when he turns.
+> Always fit the ear first and pull the plugs before you take it off. Leave the cables loose: the plugs swing about 8 cm to each side when he turns.
 >
 > USB microphone and speaker for now? They take both sockets. Plug the motor board and one of them into a small USB hub outside.
 

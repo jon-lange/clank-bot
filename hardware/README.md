@@ -88,7 +88,7 @@ the computer model.
 | Thin **stranded** wire, 26 or 28 gauge, four colors | 1 set | Button and signal wires. Not for 6 V |
 | White craft glue | 1 | The white lines and rings. Super glue also works, but its fumes can leave a white haze on the lens and the glass |
 | Thin double-sided tape | a little | Holds the screen rings while you build |
-| USB data cables with a bent USB-A plug | 2, only for the closed left cap | Not needed with the [USB ear](#usb-ear). One to Micro USB for the motor board, one to USB-C for the sound board. Hold the plug with the USB symbol facing you and the tip up: the cable must leave to the left. There is only 13 mm of room under the side cap, so a separate adapter does not fit |
+| USB data cables with a bent USB-A plug | Don't buy these yet | The closed left cap leaves 13 mm for a plug. The bent ones we found are 14 to 16 mm deep. Use ordinary cables and the [USB ear](#usb-ear) until a deeper cap is ready |
 | 22 gauge **stranded** wire, about 25 ft | 1 roll | 6 V and minus, also up the neck. Solid wire can break where the head moves |
 | Heat-shrink tubing, 1/8 and 3/16 inch | 1 pack each | Every joint. With one color of wire, mark minus with black |
 
@@ -216,7 +216,7 @@ robot that took the 2.4 mm ring.
 
 ### USB ear
 
-The closed left cap has room only for bent USB plugs. The USB ear takes its place and lets ordinary straight plugs out there,
+The closed left cap has no room for USB plugs yet. The USB ear takes its place and lets ordinary straight plugs out there,
 on the left when you look at his face. It uses the same opening, so you can swap the caps later.
 
 ![The USB ear, drawn in blue on the older, lower head, with two straight plugs](pictures/usb_ear.png)
