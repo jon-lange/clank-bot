@@ -44,6 +44,8 @@ grep -q 'dtparam=audio=on' /boot/firmware/config.txt.before-clank || fail "the o
 sudo -n -l | grep -q "systemctl poweroff" || fail "he could not turn himself off"
 service=/etc/systemd/system/clank.service
 ! grep -q 'CLANK_' "$service" || fail "the service still has blanks in it"
+pointer="$(sed -n 's/^Environment=XCURSOR_PATH=//p' "$service")"
+[ -s "$pointer/default/cursors/left_ptr" ] || fail "a mouse pointer would sit on his face"
 grep -q 'systemctl enable clank.service' /tmp/asked.txt || fail "Clank would not start with the Pi"
 
 step "Start him the way the Pi does"

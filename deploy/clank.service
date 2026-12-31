@@ -16,7 +16,7 @@ StandardInput=tty-fail
 StandardOutput=journal
 StandardError=journal
 Environment=WLR_LIBINPUT_NO_DEVICES=1
-Environment=XCURSOR_SIZE=1
+Environment=XCURSOR_PATH=CLANK_FOLDER/deploy/no-pointer
 ExecStart=/usr/bin/cage -s -- CLANK_FOLDER/target/release/clank --screen
 Restart=always
 RestartSec=3
