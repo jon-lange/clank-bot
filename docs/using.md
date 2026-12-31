@@ -114,6 +114,10 @@ cargo run --release -- screen
 
 Scan the code with the phone. Touch the face to talk. He still hears, sees and speaks through the computer he runs on.
 
+Any other screen works too, if its computer has a browser: a small monitor, an old laptop or a tube TV on a Raspberry Pi. Open
+the same address there and make the browser full screen. His face fills the height, sits in the middle and needs no touch.
+Below about 480 pixels his eyes are clear, but his words get small.
+
 ## Notifications
 
 **From your iPhone,** over Bluetooth, with no app and no cloud. Run this on the robot and follow it:
