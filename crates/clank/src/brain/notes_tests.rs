@@ -435,19 +435,19 @@ fn speak_of_all(clank: &mut Brain) {
 
 #[test]
 fn a_note_in_use_stays_and_an_unused_one_goes_first() {
-    let (_folder, mut clank, _) = with_notes(&["[neutral] Nuts.", GIN], &["Sam is allergic to peanuts", "has a kite"]);
+    let (_folder, mut clank, _) = with_notes(&["[neutral] Stamps.", GIN], &["Sam collects stamps", "has a kite"]);
     clank.memory.keep([], trivia(0..98)).unwrap();
-    clank.answer("which snack am I allergic to?", no_photo).unwrap();
-    assert_eq!(clank.memory.facts()[..2], ["Sam is allergic to peanuts", "has a kite"], "use changed the order");
+    clank.answer("what do I collect?", no_photo).unwrap();
+    assert_eq!(clank.memory.facts()[..2], ["Sam collects stamps", "has a kite"], "use changed the order");
     gives_up(&mut clank, "has a kite");
 }
 
 #[test]
 fn an_old_note_that_is_mentioned_never_outlives_its_correction() {
-    let (old, new) = ("Sam is allergic to nuts", "Sam has outgrown the nut allergy");
+    let (old, new) = ("Sam plays the tuba", "Sam has sold the tuba");
     let (_folder, mut clank, _) = with_notes(&["[neutral] No longer.", "[neutral] Hm.", GIN], &[old, new]);
     clank.memory.keep([], trivia(0..98)).unwrap();
-    clank.answer("am I allergic to something?", no_photo).unwrap();
+    clank.answer("do I still have a tuba?", no_photo).unwrap();
     speak_of_all(&mut clank);
     gives_up(&mut clank, old);
 }

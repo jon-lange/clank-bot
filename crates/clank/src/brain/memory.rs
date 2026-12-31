@@ -164,13 +164,23 @@ impl Memory {
         owner.filter(|owner| Some(*owner) != who)
     }
 
-    pub fn in_the_way_of(&self, facts: &[String], who: Option<&str>, gone: &[String]) -> Vec<String> {
+    pub fn has_room_for(&self, facts: &[String], who: Option<&str>, gone: &[String]) -> bool {
+        self.in_the_way_of(facts, who, gone, |_| false).is_empty()
+    }
+
+    pub fn in_the_way_of(
+        &self,
+        facts: &[String],
+        who: Option<&str>,
+        gone: &[String],
+        goes_last: fn(&str) -> bool,
+    ) -> Vec<String> {
         let takes_a_place = |fact: &&String| !self.notes().iter().any(|note| note.is_replaced_by(fact, who));
         let kept = self.notes().len().saturating_sub(gone.len());
         let over = (kept + facts.iter().filter(takes_a_place).count()).saturating_sub(MOST_FACTS);
         let mut idle = self.facts();
         idle.retain(|text| !gone.contains(text) && !facts.iter().any(|fact| is_same(fact, text)));
-        idle.sort_by_key(|text| self.saved.used.iter().position(|used| used == text));
+        idle.sort_by_key(|text| (goes_last(text), self.saved.used.iter().position(|used| used == text)));
         idle.truncate(over);
         idle
     }

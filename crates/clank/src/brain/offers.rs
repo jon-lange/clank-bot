@@ -1,4 +1,5 @@
 use super::{Brain, Reply};
+use crate::brain::beside::is_about_health;
 use crate::brain::company::asks_to_take_a_photo;
 use crate::brain::harm::without_secrets;
 use crate::brain::keeping::{NOT_NOTED, consents, promises_to_remember};
@@ -67,7 +68,7 @@ impl Brain {
         let agrees_to_the_note = || is_yes(&said.to_lowercase().replace("forget", "").replace("delete", ""));
         self.offer.as_ref().filter(|offer| !self.asked_something_else(offer)).is_some_and(|offer| {
             if !offer.facts.is_empty() && has_a_word(said, &KEEPS) {
-                let has_room = self.memory.in_the_way_of(&offer.facts, offer.told_by.as_deref(), &[]).is_empty();
+                let has_room = self.memory.has_room_for(&offer.facts, offer.told_by.as_deref(), &[]);
                 return consents(said) == Some(true) && has_room;
             }
             if !offer.facts.is_empty() && offer.job.is_none() {
@@ -206,7 +207,7 @@ impl Brain {
             last_question: self.bots.last_question(),
             made: Instant::now(),
         };
-        let full = !self.memory.in_the_way_of(&reply.facts, offer.told_by.as_deref(), &reply.drops).is_empty();
+        let full = !self.memory.has_room_for(&reply.facts, offer.told_by.as_deref(), &reply.drops);
         let unsure = std::mem::take(&mut reply.unsure);
         let is_offered = |fact: &String| !may_keep || full || unsure.contains(fact);
         (offer.facts, reply.facts) = std::mem::take(&mut reply.facts).into_iter().partition(is_offered);
@@ -233,7 +234,7 @@ impl Brain {
             let task: String = task.trim_end_matches('.').chars().take(LONGEST_TASK).collect();
             let question = format!("Shall I pass this to {bot}: {task}?");
             offer.drops.clear();
-            if !self.memory.in_the_way_of(&offer.facts, offer.told_by.as_deref(), &reply.drops).is_empty() {
+            if !self.memory.has_room_for(&offer.facts, offer.told_by.as_deref(), &reply.drops) {
                 offer.facts.clear();
                 reply.say(FULL);
                 reply.say(NOT_NOTED);
@@ -264,7 +265,7 @@ impl Brain {
     fn make_room(&self, offer: &mut Offer, reply: &mut Reply) {
         let gone = [offer.drops.as_slice(), &reply.drops].concat();
         let news = [offer.facts.as_slice(), &reply.facts].concat();
-        let idle = self.memory.in_the_way_of(&news, offer.told_by.as_deref(), &gone);
+        let idle = self.memory.in_the_way_of(&news, offer.told_by.as_deref(), &gone, is_about_health);
         if !offer.facts.is_empty() && !idle.is_empty() {
             reply.say(FULL);
             offer.drops.extend(idle);

@@ -47,7 +47,7 @@ impl Robot {
         let Some(name) = self.learn_name()? else { return Ok(false) };
         if let Some(name) = &name {
             let mut fact = vec![format!("is called {name}")];
-            if !self.brain.memory.in_the_way_of(&fact, Some(name), &[]).is_empty() {
+            if !self.brain.memory.has_room_for(&fact, Some(name), &[]) {
                 fact.clear();
             }
             let turns =

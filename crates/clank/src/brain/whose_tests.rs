@@ -198,11 +198,11 @@ fn a_stranger_hears_no_note_when_his_memory_is_full() {
 #[test]
 fn he_says_whose_note_would_go() {
     let folder = tempfile::tempdir().unwrap();
-    let (mut clank, _) = brain(&folder, &[ALLERGIC, GIN]);
-    tells(&mut clank, "Sam", "Remember that I'm allergic to peanuts");
+    let (mut clank, _) = brain(&folder, &[PEANUTS, GIN]);
+    tells(&mut clank, "Sam", "Remember that I love peanuts");
     clank.memory.keep([], (1..100).map(|number| format!("Trivia number {number}"))).unwrap();
     let told = tells(&mut clank, "Kim", KEEP_GIN);
-    assert!(told.ends_with("and forget Sam's \"is allergic to peanuts\"?"), "{told}");
+    assert!(told.ends_with("and forget Sam's \"loves peanuts\"?"), "{told}");
 }
 
 #[test]
@@ -262,4 +262,59 @@ fn a_new_offer_to_someone_else_ends_the_first_and_never_mixes_the_names() {
     tells(&mut clank, "Sam", "Hello");
     assert_eq!(kept(&clank), ["has a dog"]);
     assert!(notes_sent(&calls, "has a dog")[0].contains("Sam"));
+}
+
+fn asked_for_room(notes: impl Iterator<Item = String>) -> String {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, _) = brain(&folder, &[GIN]);
+    clank.memory.keep([], notes).unwrap();
+    clank.answer(KEEP_GIN, no_photo).unwrap().text
+}
+
+#[test]
+fn what_someone_cannot_have_goes_after_every_other_note() {
+    let mut offered = Vec::new();
+    for note in [
+        "is allergic to peanuts",
+        "Bea can’t eat gluten",
+        "Milk makes Oona ill",
+        "is pregnant",
+        "Bea has diabetes",
+        "Rafe takes blood thinners",
+        "takes two pills every morning",
+        "Oona's inhaler is in the blue bag",
+        "Bea has a heart condition",
+        "Opa nimmt Medikamente",
+        "Oma no puede comer nueces",
+    ] {
+        let trivia = (1..100).map(|number| format!("Trivia number {number}"));
+        let told = asked_for_room(std::iter::once(note.to_owned()).chain(trivia));
+        if !told.ends_with("and forget \"Trivia number 1\"?") {
+            offered.push((note, told));
+        }
+    }
+    assert!(offered.is_empty(), "he offers to forget these first: {offered:#?}");
+}
+
+#[test]
+fn a_memory_full_of_allergies_still_leads_to_a_question() {
+    let told = asked_for_room((0..100).map(|number| format!("Guest {number} is allergic to nuts")));
+    assert!(told.contains("full") && told.ends_with("and forget \"Guest 0 is allergic to nuts\"?"), "{told}");
+}
+
+#[test]
+fn an_allergy_goes_when_its_owner_says_so() {
+    for (said, told) in [
+        ("Forget that I'm allergic to peanuts", "It's gone from my notes."),
+        ("Forget my allergy", "Shall I forget this: \"is allergic to peanuts\"?"),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut clank, _) = brain(&folder, &[ALLERGIC, "[neutral] Gone. [drop: is allergic to peanuts]"]);
+        tells(&mut clank, "Sam", "Remember that I'm allergic to peanuts");
+        assert_eq!(tells(&mut clank, "Sam", said), told);
+        if told.ends_with('?') {
+            tells(&mut clank, "Sam", "Yes.");
+        }
+        assert!(kept(&clank).is_empty(), "{said}");
+    }
 }
