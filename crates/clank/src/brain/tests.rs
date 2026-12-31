@@ -150,7 +150,14 @@ fn switching_ai_keeps_the_conversation_and_character() {
     let (system, turns, _) = &lock(&calls)[0];
     assert!(["I am Clank.", "is called Jo", "test-model"].iter().all(|words| system.contains(words)));
     let said: Vec<_> = turns.iter().map(|turn| turn.content.as_str()).collect();
-    assert_eq!(said, ["Remember, I'm Jo", "[smug] Greetings, Jo. [remember: is called Jo]", "who am I?"]);
+    assert_eq!(
+        said,
+        [
+            "Remember, I'm Jo",
+            "[smug] Greetings, Jo. I'll remember: \"is called Jo\". [remember: is called Jo]",
+            "who am I?"
+        ]
+    );
 }
 
 #[test]

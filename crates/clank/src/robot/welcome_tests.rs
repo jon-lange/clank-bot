@@ -173,3 +173,14 @@ fn a_name_he_could_not_keep_is_a_fault_of_his_memory() {
     clank.handle(Event::Welcome);
     assert_eq!(clank.shared.faults.next(), Some(crate::faults::Step::Memory));
 }
+
+#[test]
+fn a_full_memory_takes_no_name_on_top() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, ..) = robot(&folder, "");
+    clank.brain.memory.keep([], (0..100).map(|number| format!("Trivia number {number}"))).unwrap();
+    clank.mind.welcome = Welcome::Due;
+    says(&mut clank, &["Sean.", "Yes."]);
+    clank.handle(Event::Talk);
+    assert_eq!(clank.brain.memory.notes().len(), 100);
+}

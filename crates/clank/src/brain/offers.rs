@@ -1,7 +1,7 @@
 use super::{Brain, Reply};
 use crate::brain::company::asks_to_take_a_photo;
 use crate::brain::harm::without_secrets;
-use crate::brain::keeping::{consents, says_more_than_yes};
+use crate::brain::keeping::{NOT_NOTED, consents, promises_to_remember};
 use crate::brain::memory::is_same;
 use crate::brain::notes::{IT_IS_GONE, KEPT_THE_REST, words};
 use crate::brain::orders::asks_to_remember;
@@ -23,7 +23,9 @@ const AN_OFFER_LASTS: Duration = Duration::from_secs(60);
 const LONGEST_TASK: usize = 160;
 
 const FULL: &str = "My memory is full.";
-const ONLY_THAT: &str = "Only what I read to you. Tell me the rest again.";
+const SENT_NOTHING: &str = "I sent nothing.";
+const THE_OLD_ONE_IS_GONE: &str = "The old one is gone.";
+const KEEPS: [&str; 6] = ["remember", "save", "keep", "note", "write", "forget"];
 const REALLY_EVERYONE: &str = "Shall I really forget every face I know?";
 
 pub(super) struct Offer {
@@ -64,9 +66,12 @@ impl Brain {
         let agrees_to_everyone = || agrees(said) && asks_to_forget(said) && asks_for_everyone(said);
         let agrees_to_the_note = || is_yes(&said.to_lowercase().replace("forget", "").replace("delete", ""));
         self.offer.as_ref().filter(|offer| !self.asked_something_else(offer)).is_some_and(|offer| {
+            if !offer.facts.is_empty() && has_a_word(said, &KEEPS) {
+                let has_room = self.memory.in_the_way_of(&offer.facts, offer.told_by.as_deref(), &[]).is_empty();
+                return consents(said) == Some(true) && has_room;
+            }
             if !offer.facts.is_empty() && offer.job.is_none() {
-                let is_plain = offer.drops.is_empty() || !says_more_than_yes(said) && !has_a_word(said, &["keep"]);
-                return consents(said) == Some(true) && is_plain;
+                return consents(said) == Some(true);
             }
             let only_forgets = offer.facts.is_empty() && !offer.drops.is_empty();
             let keeps_it = only_forgets && asks_to_remember(said);
@@ -103,8 +108,15 @@ impl Brain {
         }
         if !reply.facts.is_empty() {
             reply.say("I'll remember that.");
-            if says_more_than_yes(said) && has_a_word(said, &["and"]) {
-                reply.say(ONLY_THAT);
+            if has_a_word(said, &KEEPS) {
+                if reply.job.take().is_some() {
+                    reply.say(SENT_NOTHING);
+                }
+                if !std::mem::take(&mut reply.drops).is_empty() {
+                    reply.say(KEPT_THE_REST);
+                }
+            } else if !reply.drops.is_empty() {
+                reply.say(THE_OLD_ONE_IS_GONE);
             }
         } else if !reply.drops.is_empty() {
             reply.say(IT_IS_GONE);
@@ -123,17 +135,19 @@ impl Brain {
         self.keep_company_asked_for(said, reply);
         self.keep_only_orders(said, reply);
         self.forget_only_notes_he_has(said, agreed.is_some(), looked || asks_to_take_a_photo(said), reply);
-        Self::take_back_what_nobody_asked(looked, reply);
+        Self::take_back_what_nobody_asked(said, looked, reply);
         self.meet_only_who_gave_a_name(said, reply);
         if looked || asks_to_take_a_photo(said) {
             Self::distrust_the_photo(said, looked, reply);
         }
-        self.keep_the_promise(looked || asks_to_take_a_photo(said), waiting.is_some(), said, reply);
+        let waits = waiting.as_ref().map_or(&[][..], |offer| &offer.facts);
+        self.keep_the_promise(looked || asks_to_take_a_photo(said), waits, said, reply);
         self.refuse_strangers(said, reply);
         self.read_back_for_the_coder(said, reply);
         self.forget_only_who_was_meant(said, reply);
         reply.say_which_face_goes();
         self.do_no_harm(said, reply);
+        self.ask_another(&self.with_what_they_take(said), reply);
         self.offer_what_nobody_asked_for(said, agreed, waiting, reply);
         self.admit_nothing_switched(said, reply);
         reply.drop_undone_endings();
@@ -173,6 +187,7 @@ impl Brain {
         let unsure = if let Some(offer) = agreed {
             let (picked, others): (Vec<_>, _) = offer.drops.into_iter().partition(|note| reply.drops.contains(note));
             (reply.facts, reply.told_by) = (offer.facts, offer.told_by);
+            reply.unsure.clear();
             reply.forget_notes(picked);
             if !others.is_empty() {
                 reply.say(KEPT_THE_REST);
@@ -192,8 +207,15 @@ impl Brain {
             made: Instant::now(),
         };
         let full = !self.memory.in_the_way_of(&reply.facts, offer.told_by.as_deref(), &reply.drops).is_empty();
-        if !may_keep || full {
-            offer.facts = std::mem::take(&mut reply.facts);
+        let unsure = std::mem::take(&mut reply.unsure);
+        let is_offered = |fact: &String| !may_keep || full || unsure.contains(fact);
+        (offer.facts, reply.facts) = std::mem::take(&mut reply.facts).into_iter().partition(is_offered);
+        if (reply.off || reply.sleep) && !offer.facts.is_empty() {
+            offer.facts.clear();
+            offer.drops.clear();
+            if may_keep || promises_to_remember(&reply.text) {
+                reply.say(NOT_NOTED);
+            }
         }
         reply.say_what_was_kept(said);
         let money = |(_, task): &(String, String)| is_about_money(said) || is_about_money(task);
@@ -236,8 +258,9 @@ impl Brain {
 
     fn make_room(&self, offer: &mut Offer, reply: &mut Reply) {
         let gone = [offer.drops.as_slice(), &reply.drops].concat();
-        let idle = self.memory.in_the_way_of(&offer.facts, offer.told_by.as_deref(), &gone);
-        if !idle.is_empty() {
+        let news = [offer.facts.as_slice(), &reply.facts].concat();
+        let idle = self.memory.in_the_way_of(&news, offer.told_by.as_deref(), &gone);
+        if !offer.facts.is_empty() && !idle.is_empty() {
             reply.say(FULL);
             offer.drops.extend(idle);
         }

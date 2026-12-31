@@ -335,8 +335,7 @@ impl Bots {
     }
 
     pub fn last_question(&self) -> u64 {
-        let asks = |job: &&Job| matches!(job.status, Status::Asking(_)) && !job.untold;
-        self.open_to_see().iter().filter(asks).map(|job| job.heard).max().unwrap_or(0)
+        lock(&self.jobs).iter().map(|job| job.heard).max().unwrap_or(0)
     }
 
     fn describe(&self, wanted: impl Fn(&Job, u64) -> bool) -> String {

@@ -65,3 +65,29 @@ fn a_scrap_of_sound_without_an_offer_is_still_ignored() {
     clank.handle(Event::Talk);
     assert_eq!((*lock(&asked), clank.brain.memory.turns().len()), (1, 2));
 }
+
+struct Leaving;
+
+impl Ai for Leaving {
+    fn model(&self) -> &str {
+        "leaving"
+    }
+    fn ask(&self, _: &str, turns: &[Turn], _: Option<&[u8]>) -> Result<String> {
+        let said = turns.last().map_or("", |turn| turn.content.as_str());
+        Ok(if said.contains("vegan") { "[happy] Bye. [maybe: is a vegan] [off]" } else { "[neutral] Fine." }.into())
+    }
+}
+
+#[test]
+fn an_answer_to_turning_off_is_no_yes_to_a_note() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, ..) = robot(&folder, "");
+    let ais = vec![Choice { name: "Grok".into(), ai: Arc::new(Leaving) }];
+    clank.brain.ais = Ais::open(ais, folder.path().join("leaving.json")).unwrap();
+    clank.chat = true;
+    says(&mut clank, &["Turn yourself off, I'm a vegan and I go out", "Okay."]);
+    clank.handle(Event::Talk);
+    let turns = clank.brain.memory.turns();
+    assert!(turns.iter().any(|turn| turn.content == "Okay."), "he did not hear the answer");
+    assert!(clank.brain.memory.facts().is_empty(), "{:?}", clank.brain.memory.facts());
+}

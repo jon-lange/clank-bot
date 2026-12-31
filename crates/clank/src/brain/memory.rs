@@ -59,7 +59,7 @@ pub struct Note {
 
 impl Note {
     fn is_replaced_by(&self, fact: &str, who: Option<&str>) -> bool {
-        is_same(&self.text, fact) && (self.who.is_none() || self.who.as_deref() == who)
+        is_same(&self.text, fact) && self.who.as_deref() == who
     }
 }
 

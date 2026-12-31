@@ -56,7 +56,7 @@ fn he_says_the_words_he_wants_to_remember() {
 #[test]
 fn a_natural_yes_keeps_the_note_he_offered() {
     let mut lost = Vec::new();
-    for yes in ["Yes.", "Of course.", "Go ahead.", "Yes, thank you.", "Yup.", "Okay.", "Yes, and she lives in Oslo."] {
+    for yes in ["Yes.", "Of course.", "Go ahead.", "Yes, thank you.", "Yup.", "Okay."] {
         let folder = tempfile::tempdir().unwrap();
         let (mut clank, _) = brain(&folder, &[VEGAN, FINE]);
         clank.answer("I'm a vegan", no_photo).unwrap();
@@ -344,12 +344,14 @@ fn he_asks_once_more_and_then_lets_it_go() {
 }
 
 #[test]
-fn a_yes_with_more_in_it_does_not_pretend_to_keep_the_rest() {
+fn a_yes_with_more_in_it_goes_to_the_ai_and_is_asked_again() {
     let folder = tempfile::tempdir().unwrap();
-    let (mut clank, _) = brain(&folder, &[VEGAN]);
+    let (mut clank, _) = brain(&folder, &[VEGAN, "[happy] Oslo is cold. [maybe: she lives in Oslo]"]);
     clank.answer("I'm a vegan", no_photo).unwrap();
     let told = clank.answer("Yes, and she lives in Oslo.", no_photo).unwrap().text;
-    assert_eq!(told, "Good. I'll remember that. Only what I read to you. Tell me the rest again.");
+    assert_eq!(told, "Oslo is cold. Want me to remember this: \"is a vegan\" and \"she lives in Oslo\"?");
+    clank.answer("Yes.", no_photo).unwrap();
+    assert_eq!(kept(&clank), ["is a vegan", "she lives in Oslo"]);
 }
 
 #[test]

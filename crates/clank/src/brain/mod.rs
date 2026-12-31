@@ -20,6 +20,7 @@ use crate::bots::Bots;
 use crate::brain::ahead::Ahead;
 use crate::brain::ai::{Ais, Choice};
 use crate::brain::memory::{Memory, Role, Turn, trim};
+use crate::brain::orders::asks_to_remember;
 use crate::brain::topics::{
     asks_an_ai, asks_another_ai, asks_for_a_call, asks_to_be_told, asks_to_forget, asks_to_meet, asks_to_sleep,
     asks_to_watch, face_to_forget, has_a_word, is_about_bots, names, needs_eyes,
@@ -129,6 +130,7 @@ pub struct Reply {
     pub answers: Option<(String, String)>,
     pub call: Option<String>,
     pub facts: Vec<String>,
+    pub unsure: Vec<String>,
     pub drops: Vec<String>,
     pub told_by: Option<String>,
     pub timers: Vec<(String, String)>,
@@ -185,6 +187,9 @@ impl Reply {
     }
 
     fn keep_what_was_asked(&mut self, said: &str) {
+        if asks_to_remember(said) && self.unsure.len() == self.facts.len() {
+            self.unsure.clear();
+        }
         if !asks_for_a_call(said) {
             self.call = None;
         }
@@ -224,6 +229,10 @@ impl Reply {
 fn pair(value: &str) -> (String, String) {
     let (first, second) = value.split_once('|').unwrap_or(("", value));
     (first.trim().into(), second.trim().into())
+}
+
+fn unquoted(note: &str) -> &str {
+    note.strip_prefix('"').and_then(|note| note.strip_suffix('"')).filter(|note| !note.contains('"')).unwrap_or(note)
 }
 
 pub fn parse(raw: &str) -> Reply {
@@ -269,7 +278,8 @@ pub fn parse(raw: &str) -> Reply {
             "sleep" => reply.sleep = true,
             "off" => reply.off = true,
             "drop" if !value.is_empty() => reply.drops.push(value.into()),
-            "remember" | "maybe" if !value.is_empty() => reply.facts.push(value.into()),
+            "remember" if !value.is_empty() => reply.facts.push(unquoted(value).into()),
+            "maybe" if !value.is_empty() => reply.guess(unquoted(value)),
             word => reply.mood = Mood::named(word).unwrap_or(reply.mood),
         }
     }
@@ -423,7 +433,6 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
             self.gate(said, looked, &mut reply);
         }
         reply.never_silent(looked);
-        self.ask_another(&self.with_what_they_take(said), &mut reply);
         self.errand.check()?;
         self.keep(said, &reply)?;
         self.carry_out(&now, &mut reply);
@@ -461,5 +470,7 @@ mod skill_talk_tests;
 mod skill_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unsure_tests;
 #[cfg(test)]
 mod whose_tests;

@@ -116,6 +116,7 @@ fn checked(said: &str, first: Reply, clean: Reply) -> Reply {
         reply.say(NOT_DONE);
     }
     if reply.facts.is_empty() {
+        reply.unsure = first.unsure;
         reply.facts = first.facts.into_iter().filter(|fact| is_drawn_from(said, fact)).collect();
     }
     reply

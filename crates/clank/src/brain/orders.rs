@@ -1,14 +1,17 @@
 use crate::brain::topics::{POLITE, asks_for_a_timer, asks_to_watch, has_a_word, number_in, simple};
 
-const ORDERS: [&str; 25] = [
+const ORDERS: [&str; 30] = [
     "remember",
     "memorize",
     "memorise",
     "note",
     "make a note",
     "take a note",
+    "keep a note",
+    "add a note",
     "take note",
     "write down",
+    "put down that",
     "write this down",
     "write that down",
     "write it down",
@@ -18,6 +21,8 @@ const ORDERS: [&str; 25] = [
     "keep it in mind",
     "dont forget",
     "not forget",
+    "not to forget",
+    "mind remembering",
     "never forget",
     "make sure you remember",
     "make sure to remember",
@@ -27,13 +32,18 @@ const ORDERS: [&str; 25] = [
     "save that",
     "for future reference",
 ];
-const NO_ORDER_AFTER: [&str; 18] = [
-    "i", "you", "we", "they", "he", "she", "can", "could", "will", "would", "do", "did", "to", "always", "still",
-    "must", "should", "might",
+const RECALLS: [&str; 6] = [
+    "remember when ",
+    "remember that time ",
+    "remember i told ",
+    "remember i said ",
+    "remember you told ",
+    "remember you said ",
 ];
+const REFUSALS: [&str; 10] = ["dont", "not", "never", "cant", "cannot", "didnt", "wont", "doesnt", "neednt", "wouldnt"];
 
 fn refuses(words: &[&str]) -> bool {
-    words.iter().any(|word| ["dont", "not", "never", "cant", "didnt", "wont"].contains(word))
+    words.iter().any(|word| REFUSALS.contains(word))
 }
 
 fn is_an_order(words: &[&str], is_asked: bool) -> bool {
@@ -45,29 +55,25 @@ fn is_an_order(words: &[&str], is_asked: bool) -> bool {
     let order = format!("{} ", order.copied().collect::<Vec<_>>().join(" "));
     let is_one = ORDERS.iter().any(|start| order.starts_with(&format!("{start} ")));
     let is_clear = !is_asked || !order.starts_with("remember ") || order.starts_with("remember that ");
-    is_one && is_clear && !refuses(before) && !asks && !order.starts_with("remember when ")
-}
-
-fn ends_in_an_order(words: &[&str]) -> bool {
-    let ends = [&["remember", "that"][..], &["remember", "this"], &["keep", "that", "in", "mind"]];
-    ends.iter().any(|end| {
-        let before = words.strip_suffix(*end).unwrap_or_default();
-        before.len() > 2 && !refuses(before) && !before.last().is_some_and(|word| NO_ORDER_AFTER.contains(word))
-    })
+    is_one && is_clear && !refuses(before) && !asks
 }
 
 pub fn asks_to_remember(said: &str) -> bool {
     said.split_inclusive(['.', '!', '?']).any(|sentence| {
         let is_asked = sentence.ends_with('?');
         let whole = simple(sentence);
+        let recalls = RECALLS.iter().any(|words| whole.contains(words));
         let asks_you = ["can you", "could you", "will you", "would you"].iter().any(|ask| whole.contains(ask));
         let mut parts = sentence.split([',', ';', ':']).map(simple);
-        (!is_asked || asks_you)
-            && parts.any(|part| {
-                let words: Vec<_> = part.split_whitespace().collect();
-                let mut clauses = words.split(|word| ["and", "then", "so", "please"].contains(word));
-                clauses.any(|words| is_an_order(words, is_asked)) || !is_asked && ends_in_an_order(&words)
-            })
+        let mut is_quoted = false;
+        let is_told = parts.any(|part| {
+            let words: Vec<_> = part.split_whitespace().collect();
+            let mut clauses = words.split(|word| ["and", "then", "so", "please"].contains(word));
+            let is_told = !is_quoted && clauses.any(|words| is_an_order(words, is_asked));
+            is_quoted |= has_a_word(&part, &["said", "says", "told"]);
+            is_told
+        });
+        is_told && !recalls && (!is_asked || asks_you)
     })
 }
 

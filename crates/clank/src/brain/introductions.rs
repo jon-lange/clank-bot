@@ -30,26 +30,32 @@ pub(crate) fn name_in(said: &str, alone: bool) -> Option<String> {
         &["call", "me"],
         &["as"],
     ];
-    let from = |start: usize| {
+    let from = |start: usize, may_be_another: bool| {
         let mut name = Vec::new();
         for at in start..words.len().min(start + LONGEST_NAME) {
             if !words[at].starts_with(char::is_uppercase) || NOT_NAMES.contains(&low[at].as_str()) {
                 break;
+            }
+            if words[at].ends_with("'s") {
+                return None;
             }
             name.push(words[at].clone());
             if ends(at) {
                 break;
             }
         }
-        (!name.is_empty()).then(|| name.join(" "))
+        let next = low.get(start + name.len()).map_or("", String::as_str);
+        let is_described = may_be_another && ["my", "our", "his", "her", "a", "an", "the"].contains(&next);
+        (!name.is_empty() && !is_described).then(|| name.join(" "))
     };
     let after = |lead: &[&str]| {
         let starts = low.windows(lead.len()).enumerate().filter(|(_, words)| *words == lead);
-        starts.map(|(at, _)| at + lead.len()).find_map(from)
+        let may_be_another = ["this", "it", "it's"].contains(&lead[0]);
+        starts.map(|(at, _)| at + lead.len()).find_map(|start| from(start, may_be_another))
     };
     let named = before.iter().find_map(|lead| after(lead));
     let short = alone && words.len() <= LONGEST_NAME;
-    named.or_else(|| short.then(|| (0..words.len()).find_map(from)).flatten())
+    named.or_else(|| short.then(|| (0..words.len()).find_map(|start| from(start, false))).flatten())
 }
 
 const NOT_NAMES: [&str; 28] = [
@@ -102,7 +108,7 @@ impl Brain {
             reply.say(ONLY_WHO_ASKS);
         }
         if !is_question(said) && reply.facts.is_empty() {
-            reply.facts.push(said.trim().into());
+            reply.guess(said);
         }
     }
 }

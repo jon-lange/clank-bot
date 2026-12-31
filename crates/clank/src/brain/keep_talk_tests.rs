@@ -213,7 +213,7 @@ fn an_order_that_was_followed_is_never_denied() {
 }
 
 #[test]
-fn an_order_he_only_talks_about_is_kept_in_the_persons_own_words() {
+fn an_order_he_only_talks_about_is_offered_in_the_persons_own_words() {
     let mut lost = Vec::new();
     for (said, raw) in [
         (
@@ -224,7 +224,8 @@ fn an_order_he_only_talks_about_is_kept_in_the_persons_own_words() {
     ] {
         let mut talk = talk(&[raw]);
         let told = talk.hears(said);
-        if !kept(&talk.clank).iter().any(|note| note.contains("lactose")) || !told.contains("I'll remember:") {
+        talk.hears("Yes.");
+        if !kept(&talk.clank).iter().any(|note| note.contains("lactose")) || !told.ends_with("\"?") {
             lost.push((said, told));
         }
     }

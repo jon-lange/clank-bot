@@ -1,5 +1,6 @@
 use super::{Brain, Reply};
 use crate::brain::company::without;
+use crate::brain::orders::asks_to_remember;
 use crate::brain::thinking::acts;
 
 pub(super) const NOTHING_FORGOTTEN: &str = "I haven't deleted anything. To do that, say \"forget\" and what.";
@@ -41,7 +42,7 @@ impl Reply {
 }
 
 impl Brain {
-    pub(super) fn take_back_what_nobody_asked(looked: bool, reply: &mut Reply) {
+    pub(super) fn take_back_what_nobody_asked(said: &str, looked: bool, reply: &mut Reply) {
         let mut undone = reply.drop_undone_endings();
         if std::mem::take(&mut reply.look) && !looked && reply.skill.is_none() {
             undone.push("look".into());
@@ -51,7 +52,11 @@ impl Brain {
         if undone.iter().any(forgets) && (is_left || undone.iter().all(forgets)) {
             reply.say(NOTHING_FORGOTTEN);
         } else if !undone.is_empty() && !is_left {
-            reply.say(if acts(reply) { ONLY_WHAT_WAS_ASKED } else { NOT_DONE_UNASKED });
+            reply.say(if acts(reply) || asks_to_remember(said) && !reply.facts.is_empty() {
+                ONLY_WHAT_WAS_ASKED
+            } else {
+                NOT_DONE_UNASKED
+            });
         }
     }
 }

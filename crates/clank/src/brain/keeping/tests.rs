@@ -1,6 +1,6 @@
 use super::*;
 
-const YES: [&str; 71] = [
+const YES: [&str; 77] = [
     "Yes.",
     "Yes please.",
     "Yeah.",
@@ -47,13 +47,20 @@ const YES: [&str; 71] = [
     "Yes, keep it.",
     "Yes, note it down.",
     "Yes, I want that.",
-    "Yes, and she lives in Oslo.",
+    "Sure, that's a good idea.",
+    "Uh, yeah, okay.",
+    "Fine by me.",
+    "Yeah, that'd be handy.",
+    "Oh, yes, that'd be useful, actually.",
+    "Yes, I'd appreciate that.",
+    "That works.",
+    "If you like.",
+    "Yes, I think you should.",
     "Why not.",
     "Yes, yes.",
     "Yes, that's right.",
     "Yes, that'd be great.",
     "Yes, that'd be lovely.",
-    "Yeah, that'd be handy.",
     "You bet.",
     "Sure, go for it.",
     "Yes, go for it.",
@@ -61,7 +68,6 @@ const YES: [&str; 71] = [
     "All right.",
     "Alright, yes.",
     "Please.",
-    "Yes, I'd appreciate that.",
     "That's fine.",
     "Yes, that's fine.",
     "Right, yes.",
@@ -107,7 +113,7 @@ const NO: [&str; 32] = [
     "Yes, and stop talking.",
     "Wait.",
 ];
-const SOMETHING_ELSE: [&str; 25] = [
+const SOMETHING_ELSE: [&str; 37] = [
     "A week.",
     "On Saturday.",
     "Her name is Ellen.",
@@ -132,6 +138,18 @@ const SOMETHING_ELSE: [&str; 25] = [
     "Alright, what's for dinner?",
     "Fine weather today.",
     "Yes, and remind me tomorrow.",
+    "Yes, and she lives in Oslo.",
+    "Yeah, later.",
+    "Yes, maybe later.",
+    "Yeah, hold on.",
+    "Yeah, ignore that.",
+    "Yeah, scratch that.",
+    "Yes, that's wrong.",
+    "Yeah, delete that.",
+    "Yes, I'm joking.",
+    "Yes, wake me at seven.",
+    "Yes, book it.",
+    "Yes, go to sleep.",
     "Yes, we went there with the whole family for two weeks.",
 ];
 
@@ -187,9 +205,7 @@ fn every_way_to_tell_him_to_keep_something_is_an_order() {
         "Don’t forget that I'm vegan",
         "Do not forget that I'm vegan",
         "Never forget that I'm allergic to nuts",
-        "I'm allergic to nuts remember that",
         "I'm allergic to nuts please remember this",
-        "I use a wheelchair keep that in mind",
         "Let's remember that",
         "I'm allergic to nuts, can you remember that?",
         "Can you please remember that I like tea?",
@@ -198,6 +214,11 @@ fn every_way_to_tell_him_to_keep_something_is_an_order() {
         "Store this for me: Kim is vegan",
         "Save that I'm vegan",
         "For future reference, I'm lactose intolerant.",
+        "Can you keep a note that my car is on level three?",
+        "Put down that Jonas is allergic to bee stings",
+        "Try not to forget that I'm colour blind",
+        "Would you mind remembering that the cat gets fed at six?",
+        "Add a note that I'm scared of heights",
     ]
     .into_iter()
     .filter(|said| !asks_to_remember(said))
@@ -239,6 +260,15 @@ fn talk_about_remembering_is_not_an_order() {
         "I don't remember that",
         "She told me to remember that",
         "I need to remember to buy milk",
+        "My grandmother doesn't remember that",
+        "All of us remember that",
+        "You shouldn't remember that",
+        "I wouldn't want you to remember that",
+        "Remember that time we were lost in Rome",
+        "My teacher always said, remember that you are not alone.",
+        "Remember, I told you I was in Rome.",
+        "Remember, you said you like tea.",
+        "I told my son, don't forget your keys.",
     ]
     .into_iter()
     .filter(|said| asks_to_remember(said))

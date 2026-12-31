@@ -46,7 +46,10 @@ impl Robot {
     fn tour(&mut self) -> Result<bool> {
         let Some(name) = self.learn_name()? else { return Ok(false) };
         if let Some(name) = &name {
-            let fact = vec![format!("is called {name}")];
+            let mut fact = vec![format!("is called {name}")];
+            if !self.brain.memory.in_the_way_of(&fact, Some(name), &[]).is_empty() {
+                fact.clear();
+            }
             let turns =
                 [Turn::new(Role::User, format!("My name is {name}.")), Turn::new(Role::Assistant, "[happy] Noted.")];
             self.brain.save(turns, fact, Some(name))?;
