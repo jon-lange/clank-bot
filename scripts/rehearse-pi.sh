@@ -42,6 +42,11 @@ deploy/setup.sh >/tmp/again.log 2>&1 || fail "a second setup stopped"
 grep -q 'dtparam=audio=on' /boot/firmware/config.txt.before-clank || fail "the old settings were not kept"
 [ "$(stat -c %a .env)" = 600 ] || fail "others can read .env"
 sudo -n -l | grep -q "systemctl poweroff" || fail "he could not turn himself off"
+cp .env /tmp/good.env
+echo 'export CLANK_WAKE=on' >>.env
+! deploy/setup.sh >/tmp/wrong.log 2>&1 || fail "the setup said nothing about a mistake in .env"
+grep -q "Line $(wc -l <.env) of .env" /tmp/wrong.log || fail "the mistake in .env was not named"
+cp /tmp/good.env .env
 service=/etc/systemd/system/clank.service
 ! grep -q 'CLANK_' "$service" || fail "the service still has blanks in it"
 pointer="$(sed -n 's/^Environment=XCURSOR_PATH=//p' "$service")"

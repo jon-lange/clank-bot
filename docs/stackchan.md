@@ -38,8 +38,8 @@ Then add this to `.env` and start him as usual:
 CLANK_STACKCHAN=on
 ```
 
-If `.env` can't be read, or a Clank setting in it is misspelled, he doesn't start. He names the line, so he never
-listens through your computer's own microphone because of a typing mistake.
+If `.env` can't be read, or a Clank setting in it is misspelled, he doesn't start. He names the line, and
+your computer's own microphone stays closed.
 
 A Mac that goes to sleep takes him along. To keep it awake, start him with `caffeinate -i target/release/clank`.
 
