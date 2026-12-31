@@ -1,5 +1,6 @@
 use super::{A_QUESTION_LASTS, Bots, Exchange, Job, Status, add, no_such_bot, nobody_waits, now};
 use crate::config::{BotLink, CODER};
+use crate::sent::{self, Kind, Reach, To};
 use crate::{Plain, lock};
 use anyhow::Result;
 use serde::Serialize;
@@ -47,7 +48,12 @@ impl Bots {
     pub fn coder_comes(&self) -> Option<CoderJob> {
         *lock(&self.coder_came) = Some(Instant::now());
         let job = self.open_jobs().into_iter().find(Job::is_for_the_coder)?;
-        Some(CoderJob { id: job.id, task: job.task, talk: job.talk.unwrap_or_default() })
+        let talk = job.talk.unwrap_or_default();
+        let taken = (job.id.clone(), talk.len());
+        if std::mem::replace(&mut *lock(&self.coder_took), taken.clone()) != taken {
+            sent::begins(Kind::Request.to(To::Computer), Reach::Home);
+        }
+        Some(CoderJob { id: job.id, task: job.task, talk })
     }
 
     pub fn coders_question(&self) -> Option<Job> {

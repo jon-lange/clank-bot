@@ -1,4 +1,5 @@
 use crate::config::Key;
+use crate::sent::{self, Kind, To};
 use anyhow::{Context, Result};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
@@ -11,7 +12,10 @@ use tungstenite::{Message, WebSocket};
 
 const LONGEST_SILENCE: Duration = Duration::from_secs(5);
 
-pub struct Live(WebSocket<MaybeTlsStream<TcpStream>>);
+pub struct Live {
+    socket: WebSocket<MaybeTlsStream<TcpStream>>,
+    url: String,
+}
 
 pub type Opening = JoinHandle<Result<Live>>;
 
@@ -31,22 +35,24 @@ impl Live {
         let host = request.uri().host().context("the live voice has no address")?;
         let port = request.uri().port_u16().unwrap_or(443);
         let place = (host, port).to_socket_addrs()?.next().context("the live voice was not found")?;
+        sent::note(Kind::Hello.to(To::Xai), url);
         let stream = TcpStream::connect_timeout(&place, LONGEST_SILENCE)?;
         stream.set_read_timeout(Some(LONGEST_SILENCE))?;
         stream.set_write_timeout(Some(LONGEST_SILENCE))?;
         stream.set_nodelay(true)?;
         let (socket, _) = tungstenite::client_tls(request, stream).map_err(|_| anyhow::anyhow!("it did not open"))?;
-        Ok(Self(socket))
+        Ok(Self { socket, url: url.into() })
     }
 
     pub fn say(&mut self, words: &str) -> Result<()> {
-        self.0.send(Message::text(json!({"type": "text.delta", "delta": words}).to_string()))?;
-        Ok(self.0.send(Message::text(json!({"type": "text.done"}).to_string()))?)
+        sent::note(Kind::Speech.to(To::Xai), &self.url);
+        self.socket.send(Message::text(json!({"type": "text.delta", "delta": words}).to_string()))?;
+        Ok(self.socket.send(Message::text(json!({"type": "text.done"}).to_string()))?)
     }
 
     pub fn hear(&mut self) -> Result<Option<Vec<f32>>> {
         loop {
-            let Message::Text(text) = self.0.read()? else { continue };
+            let Message::Text(text) = self.socket.read()? else { continue };
             let news: Value = serde_json::from_str(&text)?;
             match news["type"].as_str().unwrap_or_default() {
                 "audio.delta" => {
@@ -84,7 +90,9 @@ mod tests {
             r#"{"type":"something.new"}"#,
             r#"{"type":"audio.done"}"#,
         ]);
+        let before = sent::count(Kind::Speech.to(To::Xai));
         live.say("[sigh] Hi.").unwrap();
+        assert!(sent::count(Kind::Speech.to(To::Xai)) > before, "words went out and nobody noted it");
         assert_eq!(live.hear().unwrap(), Some(vec![0.5, -0.5]));
         assert_eq!(live.hear().unwrap(), None);
         let asked: Vec<Value> = server.join().unwrap().iter().map(|one| serde_json::from_str(one).unwrap()).collect();

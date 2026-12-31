@@ -1,6 +1,7 @@
 use crate::brain::memory::{Role, Turn, trim};
 use crate::config::FriendLink;
 use crate::mcp::{Line, Server};
+use crate::sent::To;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -18,7 +19,8 @@ impl Friends {
 
     pub fn from_links(links: &[FriendLink]) -> Self {
         let connect = |link: &FriendLink| {
-            let line = Server { url: link.url.clone(), key: Some(link.key.clone()), patience: PATIENCE };
+            let (url, key) = (link.url.clone(), Some(link.key.clone()));
+            let line = Server { to: To::OtherRobot, url, key, patience: PATIENCE };
             (link.name.clone(), Arc::new(line) as Arc<dyn Line>)
         };
         Self(links.iter().map(connect).collect())

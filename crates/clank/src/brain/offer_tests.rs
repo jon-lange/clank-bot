@@ -213,3 +213,23 @@ fn with_a_lamp_connected_he_admits_when_he_switched_nothing() {
     assert_eq!(told("Turn off the lamp."), "Darkness.");
     assert_eq!(lock(&sent).len(), 1);
 }
+
+#[test]
+fn he_tells_what_he_sent_without_an_ai_and_not_to_strangers() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, calls) = brain(&folder, &[]);
+    for said in
+        ["What have you sent today?", "Hey Clank, what did you send to the cloud?", "what have you sent about me"]
+    {
+        clank.think_ahead(said);
+        let reply = clank.answer(said, no_photo).unwrap();
+        assert!(reply.text.starts_with("Over the internet today: "), "{said}: {}", reply.text);
+    }
+    clank.bots.owners.guard(true);
+    let reply = clank.answer("what have you sent today", no_photo).unwrap();
+    assert!(reply.text.starts_with("I tell that only to people whose face I know."), "{}", reply.text);
+    assert!(lock(&calls).is_empty(), "an AI was asked");
+    for other in ["what have you sent Sam", "what did you send to Finance today", "send what you have"] {
+        assert!(!Brain::wants_to_know_what_was_sent(other), "{other}");
+    }
+}

@@ -45,6 +45,7 @@ impl Brain {
             || self.introduction(said).is_some()
             || self.cannot_switch(said)
             || Self::wants_a_secret_kept(said)
+            || Self::wants_to_know_what_was_sent(said)
     }
 
     fn agrees_to_the_offer(&self, said: &str) -> bool {

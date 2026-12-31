@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MAX_FILE_LINES: usize = 500;
-const LAYERS: [&str; 90] = [
+const LAYERS: [&str; 91] = [
     "faults",
+    "store",
+    "sent",
     "state",
     "speech",
     "phone",
@@ -15,7 +17,6 @@ const LAYERS: [&str; 90] = [
     "config",
     "character",
     "skills",
-    "store",
     "fetch",
     "dials",
     "timers",
@@ -205,6 +206,86 @@ fn every_link_in_the_documents_leads_somewhere() {
             let found =
                 heading.is_empty() || headings(&fs::read_to_string(&place).unwrap()).contains(&heading.to_owned());
             assert!(found, "{path} links to {link}, but that page has no such heading");
+        }
+    }
+}
+
+fn working_part(text: &str) -> &str {
+    text.split("#[cfg(test)]").next().unwrap_or_default()
+}
+
+fn holders(marks: &[&str]) -> Vec<(String, String)> {
+    let inside = |path: &str| path.starts_with("crates/clank/src/") && !path.contains("tests");
+    let holds = |text: &str| marks.iter().any(|mark| working_part(text).contains(mark));
+    tracked(&[".rs"]).into_iter().filter(|(path, text)| inside(path) && holds(text)).collect()
+}
+
+#[test]
+fn nothing_goes_out_except_where_it_is_noted_in_the_list_of_what_he_sent() {
+    let ways_out = [
+        "ureq",
+        "tungstenite",
+        "TcpStream",
+        "UdpSocket",
+        "UnixStream",
+        "tokio::net",
+        "reqwest",
+        "hyper",
+        "RoleClient",
+        "axum::Router",
+        "bluer",
+    ];
+    let src = |name: &&str| format!("crates/clank/src/{name}");
+    let known = [
+        "audio/live.rs",
+        "bots/link.rs",
+        "coder/robot.rs",
+        "face/remote.rs",
+        "fetch.rs",
+        "mcp.rs",
+        "phone/bluetooth.rs",
+        "visitors.rs",
+        "web.rs",
+    ];
+    let found = holders(&ways_out);
+    let names: Vec<_> = found.iter().map(|(path, _)| path.clone()).collect();
+    assert_eq!(names, known.iter().map(src).collect::<Vec<_>>(), "send it through web.rs, which notes what goes out");
+    let only_reads_the_phone = src(&"phone/bluetooth.rs");
+    for (path, text) in found.iter().filter(|(path, _)| *path != only_reads_the_phone) {
+        let notes = ["sent::note(", "sent::begins("].iter().any(|call| working_part(text).contains(call));
+        assert!(notes, "{path} sends something and does not call sent::note with its kind");
+    }
+    let web = &found.iter().find(|(path, _)| path.ends_with("/web.rs")).unwrap().1;
+    let sends = ["AGENT.", "ureq::get(", "ureq::post("].iter().map(|call| web.matches(call).count()).sum::<usize>();
+    assert_eq!(sends, web.matches("sent::note(").count(), "a request in web.rs is not noted");
+}
+
+#[test]
+fn no_new_program_is_started_before_someone_asked_what_it_sends() {
+    let known = [
+        "/bin/kill",
+        "/usr/bin/caffeinate",
+        "claude",
+        "cloudflared",
+        "espeak-ng",
+        "git",
+        "pbcopy",
+        "rpicam-still",
+        "rpicam-vid",
+        "say",
+        "ssh",
+        "stty",
+        "sudo",
+        "tailscale",
+        "vcgencmd",
+    ];
+    for (path, text) in holders(&["Command::new(\""]) {
+        let started = working_part(&text).split("Command::new(\"").skip(1).filter_map(|rest| rest.split('"').next());
+        for program in started {
+            assert!(
+                known.contains(&program),
+                "{path} starts {program}. If it sends something, note it with sent::begins"
+            );
         }
     }
 }

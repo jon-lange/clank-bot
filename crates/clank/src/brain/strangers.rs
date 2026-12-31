@@ -1,8 +1,9 @@
-use super::{Brain, Reply, TURNS_SENT};
+use super::{Brain, Reply, TURNS_SENT, excuse};
 use crate::brain::harm::{holds_a_secret, without_secrets};
 use crate::brain::memory::{Role, Turn, trim, without_refrains};
-use crate::brain::topics::asks_to_remember;
+use crate::brain::topics::{POLITE, asks_to_remember, simple};
 use crate::faults::Step;
+use crate::sent;
 use crate::speech::quoted;
 use anyhow::Result;
 use jiff::ZonedDateTime;
@@ -16,11 +17,50 @@ gadgets, remember or forget things, learn a face, watch for things or cancel tim
 those endings. You may set a timer for them. With everything else be good company.";
 const A_VISIT_LASTS: Duration = Duration::from_secs(180);
 const ONLY_FOR_FRIENDS: &str = "I only do that for people whose face I know.";
+const ONLY_FOR_PEOPLE_HE_KNOWS: &str =
+    "I tell that only to people whose face I know. My screen shows each thing as I send it.";
+
+fn asks_what_was_sent(said: &str) -> bool {
+    let kept = simple(said);
+    let words: Vec<_> = kept.split_whitespace().skip_while(|word| POLITE.contains(word)).collect();
+    let asked = words.join(" ");
+    let leads = [
+        "what have you sent",
+        "what did you send",
+        "what did you share",
+        "what have you shared",
+        "what has left you",
+        "what left you",
+    ];
+    let more = [
+        "today", "to", "the", "internet", "cloud", "online", "out", "away", "about", "me", "us", "so", "far", "off",
+        "your", "device", "anyone", "others", "clank", "please",
+    ];
+    let rest = leads.iter().find_map(|lead| asked.strip_prefix(lead));
+    rest.is_some_and(|rest| rest.split_whitespace().all(|word| more.contains(&word)))
+}
 
 const NOTES: &str =
     "\n\nWhat you remember about this person, newest last. If two notes disagree, only the later one is true:";
 
 impl Brain {
+    pub(super) fn wants_to_know_what_was_sent(said: &str) -> bool {
+        asks_what_was_sent(said)
+    }
+
+    pub(super) fn tells_what_was_sent(&self, said: &str) -> Option<Reply> {
+        if !asks_what_was_sent(said) {
+            return None;
+        }
+        let mut reply = Reply::default();
+        if self.with_stranger {
+            reply.say(ONLY_FOR_PEOPLE_HE_KNOWS);
+        } else {
+            reply.say(&sent::today().unwrap_or_else(|problem| excuse(&problem)));
+        }
+        Some(reply)
+    }
+
     pub(super) fn see_who_it_is(&mut self) {
         let stranger = self.bots.owners.is_stranger();
         let gone = self.stranger_spoke.is_some_and(|spoke| spoke.elapsed() > A_VISIT_LASTS);

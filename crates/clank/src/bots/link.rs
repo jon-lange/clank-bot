@@ -2,6 +2,7 @@ use crate::bots::Status;
 use crate::bots::coding::CoderJob;
 use crate::faults::Step;
 use crate::robot::Shared;
+use crate::sent::{self, Kind, Reach, To};
 use crate::state::Sender;
 use anyhow::Result;
 use axum::extract::{Request, State};
@@ -91,6 +92,7 @@ impl Tools {
 
     #[tool(description = "See what Clank is doing and how many jobs are open.")]
     async fn status(&self) -> String {
+        sent::begins(Kind::Status.to(To::Bot), Reach::Internet);
         let view = self.robot.view();
         serde_json::json!({"doing": view.phase.word(), "muted": view.muted, "open_jobs": self.robot.bots.open_jobs().len()})
             .to_string()

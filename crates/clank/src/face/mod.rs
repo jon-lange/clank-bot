@@ -22,6 +22,8 @@ const ACROSS: f32 = SCREEN.0 - 2.0 * EDGE;
 const EYES: f32 = 290.0;
 const BOTTOM: f32 = 630.0;
 const SMALL: f32 = 42.0;
+const LOWEST: f32 = 680.0;
+const TINY: f32 = 30.0;
 const BADGE: f32 = 92.0;
 
 fn words(text: &str, color: Rgb) -> impl Iterator<Item = Word> {
@@ -139,6 +141,7 @@ fn asleep(canvas: &mut Canvas, view: &View) {
         canvas.text(&view.weather, EDGE, BOTTOM, SMALL, GREY);
     }
     camera(canvas, view);
+    sending(canvas, view);
 }
 
 fn is_calm(view: &View) -> bool {
@@ -182,6 +185,15 @@ fn camera(canvas: &mut Canvas, view: &View) {
     }
 }
 
+fn sending(canvas: &mut Canvas, view: &View) {
+    let Some(sending) = view.sending else { return };
+    let (x, y) = (EDGE + 13.0, LOWEST + 16.0);
+    for (x, y, across, down) in [(x, y, 0.0, 20.0), (x - 4.0, y - 6.0, 8.0, -8.0), (x + 4.0, y - 6.0, 8.0, 8.0)] {
+        canvas.bent(&Bent { x, y, across, down, bend: 0.0, thick: 3.0, open: 1.0 }, GREY);
+    }
+    canvas.text(&sending.to_string(), EDGE + 40.0, LOWEST, TINY, GREY);
+}
+
 fn status(canvas: &mut Canvas, view: &View) {
     let calm = is_calm(view);
     let alone = calm && view.staff.is_empty();
@@ -200,10 +212,17 @@ fn status(canvas: &mut Canvas, view: &View) {
         _ => {}
     }
     camera(canvas, view);
+    sending(canvas, view);
 }
 
 fn signs(canvas: &mut Canvas, view: &View) {
-    let signs = View { phase: view.phase, muted: view.muted, watching: view.watching, ..View::default() };
+    let signs = View {
+        phase: view.phase,
+        muted: view.muted,
+        watching: view.watching,
+        sending: view.sending,
+        ..View::default()
+    };
     status(canvas, &signs);
 }
 

@@ -1,5 +1,35 @@
 # What goes where
 
+## See it yourself
+
+Each time he sends something of yours, a small line at the bottom of his screen names it for about three seconds, such as
+**Words to Grok**, **Photo to Grok**, **Voice text to xAI** or **Job to a Bot**. If it stays on your own network, the line
+says **at home**.
+
+He also keeps a list for two weeks. Ask "what have you sent today?", or run this on his computer:
+
+```bash
+target/release/clank sent
+```
+
+The list says what kind of thing went out, to whom and when. It never holds your words, a picture, an address, or the name
+of a Bot or a person. It counts a thing when he starts to send it, even if it doesn't arrive. Older days show only the day.
+The answer comes from the list itself, without an AI. People he doesn't know don't get it.
+
+Some things are only on the list, without a line on the screen:
+
+- connections without any words, called "Hello without words". He opens them early to answer faster, and to see which tools
+  your gadgets have. They can carry your key
+- the downloads of the first start
+- his face on a phone, counted once every ten minutes
+- what stays on his own computer, such as words for an AI that runs there
+
+Neither the line nor the list knows what others do afterwards: what an AI company, a Bot, a gadget or your coding agent does
+with what it got. They also leave out what other programs on his computer send, such as system updates, Tailscale or
+Cloudflare. The coding helper keeps its own list: run `clank sent` on the computer where it works.
+
+## Everything, one by one
+
 | What | Where it goes | How to stop it |
 |---|---|---|
 | The sound in the room | He listens for his name on his own computer, and forgets it after about a second | **M** or holding the button switches the microphone and the watching off. `CLANK_WAKE=off` stops it for good |
@@ -22,4 +52,6 @@
 | iPhone notifications | Straight from the phone to the screen, after you pair it. Never saved or sent to an AI | **Forget This Device** on the iPhone |
 | What he needs to understand speech | On the first start he downloads two files, 34 MB together, from Hugging Face. Nothing about you is sent. After that he turns speech into text without internet | Not possible: he needs them to hear you |
 | What he needs to recognize things | On the first start he downloads four files, 83 MB together, from Hugging Face. Nothing about you is sent | `CLANK_NOTICE=off` |
+| Your Bots | A Bot gets the job you gave it and what you two said about it before. It may also ask what he is doing, whether he is muted and how many jobs are open | Remove its lines from `.env` |
+| The list of what he sent | In `data/sent.json`, on his own computer, for two weeks. Only kinds, receivers, times and counts | Delete it while he is closed |
 | Memories, timers and Bot jobs | In `data/`, on his own computer. He refuses to keep passwords, PINs and codes that he recognizes. One that he kept before stays in `data/memory.json`, but he no longer tells it to an AI | Delete them while he is closed |

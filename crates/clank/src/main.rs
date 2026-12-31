@@ -15,10 +15,11 @@ use clank::gadgets::Gadgets;
 use clank::house::House;
 use clank::neck::motors;
 use clank::robot::{Eyes, Mind, Robot, Shared, power};
+use clank::sent::{self, Kind, To};
 use clank::sight::camera::{Camera, Lens, to_jpeg};
 use clank::skills::Skills;
 use clank::weather::Weather;
-use clank::{checkup, coder, store, visitors};
+use clank::{checkup, coder, store, visitors, web};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, mpsc::RecvTimeoutError, mpsc::channel};
@@ -44,6 +45,7 @@ clank skills                    list your skills, and say what is wrong with one
 clank friends                   show how another robot can chat with this one
 clank phone                     show your iPhone's notifications, on the robot
 clank screen                    show the address for a phone as his screen
+clank sent                      list what he sent to others: the kind, to whom and when
 clank link                      open a public address so Bots can answer, until you press Control-C
 clank coder                     run your coding agent for him, on the computer with your code";
 
@@ -200,7 +202,9 @@ fn ask(config: &Config, words: &str) -> Result<()> {
 fn notify(config: &Config, title: &str, text: &str, aloud: bool) -> Result<()> {
     let card = Note { title: title.into(), text: text.into(), aloud };
     let url = format!("http://127.0.0.1:{}/notify", config.port);
-    ureq::post(url).send_json(&card).context("Clank isn't running")?;
+    let card = serde_json::to_value(card)?;
+    let answer = web::post(Kind::Card.to(To::Clank), &url, &[], &card).context("Clank isn't running")?;
+    anyhow::ensure!(answer.status().is_success(), "Clank can't take more messages right now");
     Ok(())
 }
 
@@ -243,9 +247,21 @@ fn show_on_phone(config: &Config) -> Result<()> {
     remote::explain(config, &screen_key(config)?)
 }
 
+fn show_sent() -> Result<()> {
+    println!("{}", sent::list()?);
+    Ok(())
+}
+
 fn main() -> Result<()> {
+    let done = run();
+    sent::finish();
+    done
+}
+
+fn run() -> Result<()> {
     let home = std::env::var_os("CLANK_HOME").map_or_else(|| PathBuf::from(HOME), PathBuf::from);
     let config = Config::load(&home);
+    sent::keep_in(config.data("sent.json"));
     let words: Vec<String> = std::env::args().skip(1).collect();
     match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         [] => start(&config, true),
@@ -272,6 +288,7 @@ fn main() -> Result<()> {
             checkup::skills(&config);
             Ok(())
         }
+        ["sent"] => show_sent(),
         ["friends"] => show_friends(&config),
         ["phone"] => pair_phone(&config),
         ["screen"] => show_on_phone(&config),

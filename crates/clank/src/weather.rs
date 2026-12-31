@@ -1,4 +1,5 @@
 use crate::faults::{Faults, Step};
+use crate::sent::{Kind, To};
 use crate::{Plain, lock, store, web};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -109,7 +110,7 @@ impl Weather {
     }
 
     pub fn online(path: PathBuf) -> Result<Self> {
-        Self::open(path, Box::new(web::read))
+        Self::open(path, Box::new(|url, asked| web::read(Kind::Town.to(To::Weather), url, asked)))
     }
 
     pub fn move_to(&self, town: &str) -> Result<()> {

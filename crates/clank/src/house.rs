@@ -1,5 +1,6 @@
 use crate::config::HouseLink;
 use crate::faults::Step;
+use crate::sent::{Kind, To};
 use crate::{Plain, web};
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -36,7 +37,10 @@ impl House {
     pub fn new(link: Option<HouseLink>) -> Self {
         Self::through(
             link,
-            Box::new(|url, key, body| Ok(web::post(url, &[("Authorization", key)], body)?.status().into())),
+            Box::new(|url, key, body| {
+                let order = Kind::Order.to(To::SmartHome);
+                Ok(web::post(order, url, &[("Authorization", key)], body)?.status().into())
+            }),
         )
     }
 

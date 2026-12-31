@@ -1,4 +1,5 @@
 use crate::faults::Step;
+use crate::sent::Sending;
 use std::sync::Arc;
 use tiny_skia::Pixmap;
 
@@ -122,6 +123,7 @@ pub struct View {
     pub card: Option<Card>,
     pub muted: bool,
     pub watching: bool,
+    pub sending: Option<Sending>,
     pub company: Company,
     pub toward: Option<(f32, f32)>,
     pub still: bool,

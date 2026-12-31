@@ -1,4 +1,5 @@
 use crate::config::Key;
+use crate::sent::{self, Kind, Parcel, To};
 use crate::{Plain, web};
 use anyhow::Result;
 use rmcp::model::{CallToolRequestParams, CallToolResult, Tool};
@@ -17,6 +18,7 @@ pub trait Line: Send + Sync {
 }
 
 pub struct Server {
+    pub to: To,
     pub url: String,
     pub key: Option<Key>,
     pub patience: Duration,
@@ -33,10 +35,11 @@ fn words(answer: &CallToolResult) -> String {
 }
 
 impl Server {
-    fn visit<T>(&self, task: impl AsyncFnOnce(&Peer<RoleClient>) -> Result<T>) -> Result<T> {
+    fn visit<T>(&self, parcel: Parcel, task: impl AsyncFnOnce(&Peer<RoleClient>) -> Result<T>) -> Result<T> {
         if !web::keeps_a_key_safe(&self.url) {
             return Err(Plain::error("But that address isn't a safe one."));
         }
+        sent::note(parcel, &self.url);
         let config = StreamableHttpClientTransportConfig::with_uri(self.url.as_str())
             .max_json_response_size(LARGEST_ANSWER)
             .max_sse_event_size(LARGEST_ANSWER);
@@ -57,12 +60,13 @@ impl Server {
 
 impl Line for Server {
     fn offers(&self) -> Result<Vec<Tool>> {
-        self.visit(async |server| Ok(server.list_all_tools().await?))
+        self.visit(Kind::Hello.to(self.to), async |server| Ok(server.list_all_tools().await?))
     }
 
     fn call(&self, tool: &str, with: Map<String, Value>) -> Result<String> {
         let asked = CallToolRequestParams::new(tool.to_owned()).with_arguments(with);
-        let answer = self.visit(async |server| match server.call_tool(asked).await {
+        let kind = if self.to == To::OtherRobot { Kind::Chat } else { Kind::Request };
+        let answer = self.visit(kind.to(self.to), async |server| match server.call_tool(asked).await {
             Err(ServiceError::McpError(problem)) => Err(Plain::refusal(format!("it refused: {problem}"))),
             answer => Ok(answer?),
         })?;

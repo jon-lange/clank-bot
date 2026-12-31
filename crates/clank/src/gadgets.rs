@@ -2,6 +2,7 @@ use crate::brain::topics::POLITE;
 use crate::config::GadgetLink;
 use crate::faults::{Faults, Step};
 use crate::mcp::{Line, Server};
+use crate::sent::To;
 use crate::{Plain, lock};
 use anyhow::{Context, Result};
 use rmcp::model::Tool;
@@ -182,7 +183,7 @@ impl Gadgets {
 
     pub fn from_links(links: &[GadgetLink]) -> Self {
         let connect = |link: &GadgetLink| {
-            let line = Server { url: link.url.clone(), key: link.key.clone(), patience: PATIENCE };
+            let line = Server { to: To::Gadget, url: link.url.clone(), key: link.key.clone(), patience: PATIENCE };
             Gadget::new(&link.name, &link.tools.iter().map(String::as_str).collect::<Vec<_>>(), Box::new(line))
         };
         Self(links.iter().map(connect).collect())

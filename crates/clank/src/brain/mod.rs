@@ -388,7 +388,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         self.follow_the_feature(said);
         let accepted = self.settle_the_feature(said).or_else(|| self.accepted(said));
         let accepted = accepted.or_else(|| self.introduced(said)).or_else(|| self.nothing_connected(said));
-        let accepted = accepted.or_else(|| Self::keeps_no_secret(said));
+        let accepted = accepted.or_else(|| Self::keeps_no_secret(said)).or_else(|| self.tells_what_was_sent(said));
         let agreed = accepted.is_some();
         let (mut reply, looked) = match accepted {
             Some(accepted) => (accepted, false),

@@ -1,5 +1,7 @@
 use crate::Plain;
+use crate::config::Key;
 use crate::faults::Step;
+use crate::sent::{self, Kind, Parcel, To};
 use anyhow::Result;
 use serde_json::Value;
 use std::io::{BufRead, BufReader};
@@ -10,6 +12,7 @@ use ureq::http::Response;
 
 const LONGEST_ANSWER: Duration = Duration::from_secs(60);
 const FIRST_SIGN_OF_LIFE: Duration = Duration::from_secs(20);
+const A_KNOCK: Duration = Duration::from_secs(5);
 const KEPT_OPEN: Duration = Duration::from_secs(90);
 
 static AGENT: LazyLock<Agent> = LazyLock::new(|| {
@@ -30,24 +33,40 @@ pub fn keeps_a_key_safe(url: &str) -> bool {
     host == "localhost" || host.ends_with(".local") || numbers.is_ok_and(|ip| ip.is_private() || ip.is_loopback())
 }
 
-pub fn post(url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
+pub fn post(parcel: Parcel, url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
     let request = headers.iter().fold(AGENT.post(url), |request, (name, value)| request.header(*name, *value));
+    sent::note(parcel, url);
     Ok(request.send_json(body)?)
 }
 
-pub fn get_ready(site: &'static str) {
+pub fn deliver(parcel: Parcel, url: &str, key: &Key, body: &Value) -> Result<u16> {
+    let request = ureq::post(url).config().timeout_global(Some(FIRST_SIGN_OF_LIFE));
+    let request = request.http_status_as_error(false).max_redirects(0).build();
+    sent::note(parcel, url);
+    Ok(request.header("Authorization", key.bearer()).send_json(body)?.status().as_u16())
+}
+
+pub fn knock(url: &str) -> bool {
+    let request = ureq::post(url).config().timeout_global(Some(A_KNOCK));
+    sent::note(Kind::Hello.to(To::OwnAddress), url);
+    request.http_status_as_error(false).build().send_empty().is_ok_and(|answer| answer.status() == 401)
+}
+
+pub fn get_ready(to: To, site: &'static str) {
+    sent::note(Kind::Hello.to(to), site);
     std::thread::spawn(move || AGENT.get(site).call().and_then(|mut answer| answer.body_mut().read_to_vec()));
 }
 
-pub fn read(url: &str, asked: &[(&str, String)]) -> Result<Value> {
+pub fn read(parcel: Parcel, url: &str, asked: &[(&str, String)]) -> Result<Value> {
     let request = asked.iter().fold(AGENT.get(url), |request, (name, value)| request.query(*name, value));
+    sent::note(parcel, url);
     let mut answer = request.call()?;
     anyhow::ensure!(answer.status().is_success(), "{url} answered with status {}", answer.status());
     Ok(answer.body_mut().read_json()?)
 }
 
-pub fn ask(url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
-    let answer = post(url, headers, body).map_err(|problem| {
+pub fn ask(parcel: Parcel, url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
+    let answer = post(parcel, url, headers, body).map_err(|problem| {
         eprintln!("{}: {problem}", Step::Thinking);
         Plain::error("I can't reach my AI. Is the internet working?")
     })?;

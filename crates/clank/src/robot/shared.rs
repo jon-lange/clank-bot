@@ -3,6 +3,7 @@ use crate::bots::{Bots, Job, Status, now};
 use crate::dials::Clock;
 use crate::faults::Faults;
 use crate::lock;
+use crate::sent;
 use crate::state::{Card, Phase, Rest, Sender, View};
 use crate::weather::Weather;
 use anyhow::Result;
@@ -131,6 +132,7 @@ impl Shared {
             view.photo = None;
         }
         view.loudness = self.meter.get();
+        view.sending = sent::sign();
         view.clock = ZonedDateTime::now().strftime(self.clock.get_or_init(Clock::default).style()).to_string();
         view.weather = self.weather.get().map(|weather| weather.label()).unwrap_or_default();
         let staff = self.bots.open_to_see();

@@ -1,5 +1,6 @@
 use crate::Plain;
 use crate::bots::{Exchange, Status};
+use crate::sent::{self, Kind, Reach, To};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::os::unix::process::CommandExt;
@@ -138,6 +139,8 @@ impl Robot {
 
     pub fn tell(&mut self, id: &str, status: &Status) -> Result<bool> {
         let address = self.address()?;
+        let reach = if self.ssh.is_some() { Reach::Home } else { Reach::Here };
+        sent::begins(Kind::News.to(To::Clank), reach);
         let answer = self.web.post(address).send_json(News { id, status })?;
         ensure!(matches!(answer.status().as_u16(), 204 | 404), "Clank answered {}", answer.status());
         Ok(answer.status() == 204)

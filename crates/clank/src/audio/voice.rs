@@ -2,6 +2,7 @@ use crate::audio::live::{Live, Opening};
 use crate::audio::sound::{Meter, Playback};
 use crate::config::{Config, Key};
 use crate::faults::Step;
+use crate::sent::{Kind, To};
 use crate::speech::plain;
 use crate::web;
 use anyhow::Result;
@@ -70,28 +71,28 @@ enum Online {
 }
 
 impl Online {
-    fn request(&self, text: &str) -> (&'static str, &Key, Value) {
+    fn request(&self, text: &str) -> (To, &'static str, &Key, Value) {
         match self {
             Self::Grok { key, name } => {
                 let body = json!({
                     "text": text, "voice_id": name, "language": "en", "text_normalization": true,
                     "optimize_streaming_latency": 1, "output_format": {"codec": "pcm", "sample_rate": RATE},
                 });
-                ("https://api.x.ai/v1/tts", key, body)
+                (To::Xai, "https://api.x.ai/v1/tts", key, body)
             }
             Self::OpenAi { key } => {
                 let body = json!({
                     "model": "gpt-4o-mini-tts", "voice": "ash", "input": plain(text), "response_format": "pcm",
                     "instructions": "A small desk robot: warm, dry, quick and a little too sure of himself.",
                 });
-                ("https://api.openai.com/v1/audio/speech", key, body)
+                (To::OpenAi, "https://api.openai.com/v1/audio/speech", key, body)
             }
         }
     }
 
     fn pieces(&self, text: &str) -> Result<Pieces> {
-        let (url, key, body) = self.request(text);
-        let answer = web::post(url, &[("Authorization", &key.bearer())], &body)?;
+        let (to, url, key, body) = self.request(text);
+        let answer = web::post(Kind::Speech.to(to), url, &[("Authorization", &key.bearer())], &body)?;
         anyhow::ensure!(answer.status().is_success(), "it answered with status {}", answer.status());
         let samples = Samples { source: answer.into_body().into_reader(), odd: None };
         Ok(Box::new(samples.map(|piece| piece.map(|sound| louder(&sound)))))

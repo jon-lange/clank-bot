@@ -2,6 +2,7 @@ use crate::bots::link::behind_a_key;
 use crate::face::remote::home_address;
 use crate::lock;
 use crate::robot::{Shared, Visit};
+use crate::sent::{self, Kind, Reach, To};
 use axum::Router;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{ServerHandler, tool, tool_handler, tool_router};
@@ -65,7 +66,9 @@ impl Hall {
         let words = crate::speech::plain(&talk.words).chars().take(400).collect();
         self.robot.visit(Visit { from: simple(&talk.from), words, came: Instant::now(), answer });
         let waiting = tokio::task::spawn_blocking(move || answered.recv_timeout(ANSWER_WITHIN));
-        waiting.await.ok().and_then(Result::ok).ok_or_else(|| HUNG_UP.into())
+        let answer = waiting.await.ok().and_then(Result::ok).ok_or(HUNG_UP)?;
+        sent::begins(Kind::Chat.to(To::OtherRobot), Reach::Home);
+        Ok(answer)
     }
 }
 
@@ -145,7 +148,7 @@ mod tests {
 
     fn line(port: u16, key: &str) -> Server {
         let url = format!("http://127.0.0.1:{port}/mcp");
-        Server { url, key: Some(Key::new(key)), patience: Duration::from_secs(10) }
+        Server { to: To::OtherRobot, url, key: Some(Key::new(key)), patience: Duration::from_secs(10) }
     }
 
     #[test]

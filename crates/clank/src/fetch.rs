@@ -1,3 +1,4 @@
+use crate::sent::{self, Kind, To};
 use crate::store::write_private;
 use anyhow::Result;
 use sha2::{Digest, Sha256};
@@ -33,6 +34,7 @@ impl Remote {
         let url = format!("{site}/{}/{}", self.page, self.file);
         let request = ureq::get(url).config().timeout_connect(Some(LONGEST_SILENCE));
         let request = request.timeout_recv_response(Some(LONGEST_SILENCE)).timeout_recv_body(Some(longest));
+        sent::note(Kind::Download.to(To::HuggingFace), site);
         let mut answer = request.build().call()?;
         let bytes = answer.body_mut().with_config().limit(64 << 20).read_to_vec()?;
         anyhow::ensure!(genuine(&bytes, self.fingerprint), "{} is not the file it should be", self.file);

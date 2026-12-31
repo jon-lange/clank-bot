@@ -13,6 +13,7 @@ use crate::coder::harness::{Ending, Harness, Room, show};
 use crate::coder::robot::{Job, MOST_QUESTIONS, Robot};
 use crate::coder::work::{Project, Worktree};
 use crate::config::Config;
+use crate::sent::{self, Kind, Reach, To};
 use crate::{Plain, store};
 use anyhow::{Context, Result};
 use jiff::ZonedDateTime;
@@ -289,6 +290,7 @@ impl Helper {
             asked = Instant::now();
             robot.open_job().is_ok_and(|open| open.is_none_or(|open| open.id != job.id))
         };
+        sent::begins(Kind::Project.to(To::CodingAgent), Reach::Internet);
         let run = agent::run(command, longest, started, is_stopped);
         if let Err(problem) = std::fs::remove_dir_all(&scratch) {
             show(&format!("{} is still there: {problem}", scratch.display()));

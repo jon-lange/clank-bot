@@ -4,6 +4,7 @@ use crate::config::Config;
 use crate::face::{Canvas, Face, SCREEN};
 use crate::lock;
 use crate::robot::Shared;
+use crate::sent::{self, Kind, Reach, To};
 use anyhow::Result;
 use axum::Router;
 use axum::extract::{Path, Request, State};
@@ -23,6 +24,7 @@ use subtle::ConstantTimeEq;
 const PAGE: &str = include_str!("remote.html");
 const FRESH: Duration = Duration::from_millis(60);
 const STEP: Duration = Duration::from_millis(33);
+const COUNTED_EVERY: Duration = Duration::from_secs(600);
 const QUALITY: u8 = 85;
 
 struct Picture {
@@ -30,10 +32,15 @@ struct Picture {
     canvas: Canvas,
     started: Instant,
     last: Option<(Instant, Vec<u8>)>,
+    counted: Option<Instant>,
 }
 
 impl Picture {
     fn take(&mut self, robot: &Shared) -> Result<Vec<u8>> {
+        if self.counted.is_none_or(|counted| counted.elapsed() >= COUNTED_EVERY) {
+            self.counted = Some(Instant::now());
+            sent::begins(Kind::Face.to(To::Screen), Reach::Home);
+        }
         if let Some((when, jpeg)) = &self.last
             && when.elapsed() < FRESH
         {
@@ -79,7 +86,7 @@ async fn touch(State(screen): State<Screen>, _: Path<String>) -> StatusCode {
 
 pub fn routes(robot: Arc<Shared>, shown: Face, key: &str) -> Result<Router> {
     let canvas = Canvas::new(SCREEN, 1.0)?;
-    let picture = Picture { face: shown, canvas, started: Instant::now(), last: None };
+    let picture = Picture { face: shown, canvas, started: Instant::now(), last: None, counted: None };
     let page = || async { ([(header::REFERRER_POLICY, "no-referrer")], Html(PAGE)) };
     Ok(Router::new()
         .route("/{key}/", get(page))

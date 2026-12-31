@@ -1,5 +1,6 @@
 use super::*;
 use crate::faults::Step;
+use crate::sent::Sending;
 use crate::state::{Company, Mood};
 use std::sync::Arc;
 use tiny_skia::Pixmap;
@@ -310,5 +311,33 @@ fn no_reaction_or_expression_beside_a_caption_touches_the_words() {
             assert!(!low, "{name} reaches the words at frame {frame}");
             assert!(all[..118 * 180] == eyes[..118 * 180], "the words reach {name} at frame {frame}");
         }
+    }
+}
+
+#[test]
+fn the_sign_of_what_he_sends_has_a_strip_of_its_own_in_every_state() {
+    const STRIP: usize = 676 * 720;
+    let (longest, _) = Sending::all().map(|one| (one, one.to_string().len())).max_by_key(|(_, long)| *long).unwrap();
+    let watching = |view: View| View { watching: true, ..view };
+    let guilty = View { guilt: Some(Step::Thinking), ..View::default() };
+    let muted = View { muted: true, ..View::default() };
+    let more = [("guilty".into(), guilty), ("muted".into(), muted)];
+    for (name, view) in states().into_iter().chain(more).map(|(name, view)| (name, watching(view))) {
+        let (without, with) = (drawn(&view), drawn(&View { sending: Some(longest), ..view }));
+        assert!(without[STRIP..].iter().all(|pixel| *pixel == NOTHING), "{name} reaches into the strip");
+        assert!(with[..STRIP] == without[..STRIP], "the sign covers something: {name}");
+        assert!(with[STRIP..] != without[STRIP..], "no sign: {name}");
+    }
+}
+
+#[test]
+fn every_kind_of_sending_has_a_sign_of_its_own_that_fits_on_the_screen() {
+    let mut seen = Vec::new();
+    for sending in Sending::all() {
+        let sign = drawn(&View { sending: Some(sending), ..View::default() });
+        let edge = |at: &usize| at % 720 >= 720 - EDGE as usize || at / 720 >= 716;
+        assert!((0..sign.len()).filter(edge).all(|at| sign[at] == NOTHING), "{sending} is cut off");
+        assert!(!seen.contains(&sign), "{sending} looks like another one");
+        seen.push(sign);
     }
 }

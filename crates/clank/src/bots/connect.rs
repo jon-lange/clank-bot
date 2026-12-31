@@ -1,6 +1,6 @@
 use crate::bots::{Bots, NewLink};
 use crate::config::Config;
-use crate::{Plain, store};
+use crate::{Plain, store, web};
 use anyhow::{Context, Result};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
@@ -92,8 +92,7 @@ pub fn open(port: u16) -> Result<Address> {
 }
 
 fn answers_the_door(url: &str) -> bool {
-    let request = ureq::post(format!("{url}/mcp")).config().timeout_global(Some(Duration::from_secs(5)));
-    request.http_status_as_error(false).build().send_empty().is_ok_and(|answer| answer.status() == 401)
+    web::knock(&format!("{url}/mcp"))
 }
 
 fn every_second_until(limit: Duration, mut done: impl FnMut() -> bool) -> bool {

@@ -2,6 +2,7 @@ use crate::Plain;
 use crate::brain::memory::{Role, Turn};
 use crate::config::{Config, Key, Provider};
 use crate::faults::Step;
+use crate::sent::{Kind, Parcel, To};
 use crate::{speech, store, web};
 use anyhow::Result;
 use base64::{Engine, prelude::BASE64_STANDARD};
@@ -24,6 +25,10 @@ pub trait Ai: Send + Sync {
     fn get_ready(&self) {}
 }
 
+fn parcel(photo: Option<&[u8]>, to: To) -> Parcel {
+    if photo.is_some() { Kind::Photo } else { Kind::Words }.to(to)
+}
+
 fn messages(turns: &[Turn], picture: Option<Value>, text_type: &str) -> Vec<Value> {
     let mut messages: Vec<Value> = turns.iter().map(|turn| json!(turn)).collect();
     if let (Some(picture), Some(last)) = (picture, messages.last_mut()) {
@@ -33,6 +38,7 @@ fn messages(turns: &[Turn], picture: Option<Value>, text_type: &str) -> Vec<Valu
 }
 
 struct Responses {
+    to: To,
     site: &'static str,
     url: &'static str,
     key: Key,
@@ -97,11 +103,11 @@ impl Ai for Responses {
         hear: &mut dyn FnMut(&str),
     ) -> Result<String> {
         let (key, body) = (self.key.bearer(), self.body(system, turns, photo));
-        read_aloud(web::events(web::ask(self.url, &[("Authorization", &key)], &body)?), hear)
+        read_aloud(web::events(web::ask(parcel(photo, self.to), self.url, &[("Authorization", &key)], &body)?), hear)
     }
 
     fn get_ready(&self) {
-        web::get_ready(self.site);
+        web::get_ready(self.to, self.site);
     }
 }
 
@@ -123,7 +129,8 @@ impl Ai for Claude {
         let messages = messages(turns, picture, "text");
         let body = json!({"model": self.model, "max_tokens": 1024, "system": system, "messages": messages});
         let headers = [("x-api-key", self.key.reveal()), ("anthropic-version", "2023-06-01")];
-        Ok(joined(&whole(web::ask("https://api.anthropic.com/v1/messages", &headers, &body)?)?["content"]))
+        let url = "https://api.anthropic.com/v1/messages";
+        Ok(joined(&whole(web::ask(parcel(photo, To::Claude), url, &headers, &body)?)?["content"]))
     }
 }
 
@@ -167,7 +174,8 @@ impl Ai for OwnServer {
         let key = self.key.as_ref().map(Key::bearer);
         let headers: Vec<_> = key.iter().map(|key| ("Authorization", key.as_str())).collect();
         let url = format!("{}/chat/completions", self.url.trim_end_matches('/'));
-        let answer = whole(web::ask(&url, &headers, &json!({"model": self.model, "messages": all}))?)?;
+        let answer =
+            whole(web::ask(parcel(photo, To::OwnAi), &url, &headers, &json!({"model": self.model, "messages": all}))?)?;
         Ok(without_thoughts(answer["choices"][0]["message"]["content"].as_str().unwrap_or_default()).into())
     }
 }
@@ -177,6 +185,7 @@ fn connect(config: &Config, provider: &Provider) -> Option<Arc<dyn Ai>> {
     let model = |usual: &str| chosen.clone().unwrap_or_else(|| usual.into());
     Some(match provider {
         Provider::Grok => Arc::new(Responses {
+            to: To::Grok,
             site: "https://api.x.ai",
             url: "https://api.x.ai/v1/responses",
             key: config.grok_key.clone()?,
@@ -184,6 +193,7 @@ fn connect(config: &Config, provider: &Provider) -> Option<Arc<dyn Ai>> {
             effort: if chosen.is_some() { "low" } else { "none" },
         }),
         Provider::OpenAi => Arc::new(Responses {
+            to: To::OpenAi,
             site: "https://api.openai.com",
             url: "https://api.openai.com/v1/responses",
             key: config.openai_key.clone()?,
@@ -314,7 +324,7 @@ mod tests {
 
     #[test]
     fn requests_and_answers_have_the_right_shape() {
-        let grok = Responses { site: "", url: "", key: Key::new("k"), model: "m".into(), effort: "none" };
+        let grok = Responses { to: To::Grok, site: "", url: "", key: Key::new("k"), model: "m".into(), effort: "none" };
         let body = grok.body("s", &[Turn::new(Role::User, "what?")], Some(&[1]));
         assert_eq!(body["store"], false);
         assert_eq!(body["input"][0]["role"], "user");

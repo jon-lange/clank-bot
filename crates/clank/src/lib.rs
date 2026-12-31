@@ -17,6 +17,7 @@ pub mod mcp;
 pub mod neck;
 pub mod phone;
 pub mod robot;
+pub mod sent;
 pub mod sight;
 pub mod skills;
 pub mod speech;

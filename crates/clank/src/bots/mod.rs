@@ -8,14 +8,15 @@ pub use crate::bots::new_link::NewLink;
 use crate::bots::new_link::is_safe;
 use crate::bots::owners::Owners;
 use crate::config::BotLink;
+use crate::sent::{Kind, To};
 use crate::speech::quoted;
-use crate::{Plain, lock, store};
+use crate::{Plain, lock, store, web};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const MOST_JOBS: usize = 20;
 const REMEMBERED_IN_A_TALK: usize = 6;
@@ -98,10 +99,7 @@ pub struct Web;
 
 impl Post for Web {
     fn post(&self, bot: &BotLink, body: &Value) -> Result<u16> {
-        let request = ureq::post(&bot.url).config().timeout_global(Some(Duration::from_secs(20)));
-        let request = request.http_status_as_error(false).max_redirects(0).build();
-        let sent = request.header("Authorization", bot.key.bearer()).send_json(body)?;
-        Ok(sent.status().as_u16())
+        web::deliver(Kind::Job.to(To::Bot), &bot.url, &bot.key, body)
     }
 }
 
@@ -114,6 +112,7 @@ pub struct Bots {
     jobs: Mutex<Vec<Job>>,
     pub owners: Owners,
     coder_came: Mutex<Option<Instant>>,
+    coder_took: Mutex<(String, usize)>,
 }
 
 pub fn now() -> u64 {
@@ -140,8 +139,8 @@ fn add(jobs: &mut Vec<Job>, job: Job) {
 
 impl Bots {
     pub fn open(links: Links, web: Box<dyn Post>, path: PathBuf) -> Result<Self> {
-        let (jobs, owners, coder_came) = (Mutex::new(store::load(&path)?), Owners::default(), Mutex::default());
-        Ok(Self { links, web, path, jobs, owners, coder_came })
+        let (jobs, owners) = (Mutex::new(store::load(&path)?), Owners::default());
+        Ok(Self { links, web, path, jobs, owners, coder_came: Mutex::default(), coder_took: Mutex::default() })
     }
 
     pub fn names(&self) -> Vec<String> {
