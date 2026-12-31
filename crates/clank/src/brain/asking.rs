@@ -29,7 +29,9 @@ const ABOUT_THEM: [(&str, &str); 24] = [
     ("drinks", "drink"),
     ("eats", "eat"),
 ];
-const NOT_SO_PLAIN: [&str; 57] = [
+const MORE_VERBS: [&str; 14] =
+    ["are", "have", "was", "were", "will", "can", "must", "go", "goes", "come", "comes", "isnt", "doesnt", "dont"];
+const NOT_SO_PLAIN: [&str; 78] = [
     "i",
     "me",
     "my",
@@ -87,7 +89,32 @@ const NOT_SO_PLAIN: [&str; 57] = [
     "friends",
     "boss",
     "neighbor",
+    "neighbour",
+    "yourself",
+    "ourselves",
+    "themselves",
+    "parent",
+    "parents",
+    "cousin",
+    "uncle",
+    "aunt",
+    "niece",
+    "nephew",
+    "grandmother",
+    "grandfather",
+    "grandma",
+    "grandpa",
+    "spouse",
+    "fiance",
+    "fiancee",
+    "colleague",
+    "roommate",
+    "flatmate",
 ];
+
+pub(super) fn is_a_verb(word: &str) -> bool {
+    ABOUT_THEM.iter().any(|(verb, _)| *verb == word) || MORE_VERBS.contains(&word)
+}
 
 fn told_back(note: &str) -> Option<String> {
     let note = note.trim().trim_end_matches('.').replace('’', "'");

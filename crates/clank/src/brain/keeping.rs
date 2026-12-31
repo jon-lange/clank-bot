@@ -1,4 +1,5 @@
 use super::{Brain, Reply};
+use crate::brain::asking::is_a_verb;
 use crate::brain::memory::{is_same, telling_words};
 use crate::brain::orders::asks_to_remember;
 use crate::brain::topics::{POLITE, asks_to_forget, has_a_word, is_question, negations, simple, told_us};
@@ -138,6 +139,18 @@ const PROMISES: [&str; 22] = [
     "i wont forget",
 ];
 
+const LEADS_TO_A_PROMISE: [&str; 6] = ["ill", "im", "ive", "shall", "adding", "making"];
+const KEEPING: [&str; 10] =
+    ["remember", "remembering", "forget", "forgetting", "note", "notes", "noting", "memory", "memorize", "memorizing"];
+const KEEPING_THAT: [&str; 8] = ["file", "save", "store", "jot", "write", "log", "saving", "storing"];
+const POINTS_AT_IT: [&str; 3] = ["that", "this", "it"];
+const KEPT: [&str; 6] = ["saved", "stored", "filed", "filed away", "remembered", "memorized"];
+const SPEAKS_FOR_THEM: [&str; 8] = ["i", "im", "ive", "id", "my", "we", "weve", "our"];
+const POINTS_BACK: [&str; 12] =
+    ["i", "we", "you", "he", "she", "they", "that", "which", "where", "when", "who", "what"];
+const FARTHEST_VERB: usize = 3;
+const NOT_THE_END: [&str; 5] = ["dr", "mr", "mrs", "ms", "st"];
+
 pub(super) fn only_says(said: &str, wanted: &[&str], besides: &[&str]) -> bool {
     let kept = simple(said);
     let (mut rest, mut found) = (kept.split_whitespace().collect::<Vec<_>>().join(" "), false);
@@ -173,13 +186,31 @@ pub(super) fn consents(said: &str) -> Option<bool> {
     None
 }
 
+fn as_promised(told: &str) -> String {
+    let words = format!(" {} ", simple(told).split_whitespace().collect::<Vec<_>>().join(" "));
+    let words = words.replace(" i will not ", " i wont ").replace(" i will ", " ill ").replace(" i have ", " ive ");
+    words.replace(" certainly ", " ").replace(" definitely ", " ").replace(" written that down ", " noted ")
+}
+
+pub(super) fn sounds_like_a_promise(told: &str) -> bool {
+    let words = as_promised(&told.replace(['\n', '-'], " ")).replace(" let me ", " ill ");
+    let is_noted = ["noted", "mental note"].iter().any(|one| words.contains(&format!(" {one} ")));
+    let is_short = KEPT.contains(&words.trim());
+    let points = |lead: &str| POINTS_AT_IT.iter().any(|it| words.contains(&format!(" {lead} {it} ")));
+    let offers = points("i can remember") || points("ill hold on to");
+    let mut after = words.split_whitespace().skip_while(|word| !LEADS_TO_A_PROMISE.contains(word)).peekable();
+    let mut keeps = false;
+    while let Some(word) = after.next() {
+        let points = after.peek().is_some_and(|next| POINTS_AT_IT.contains(next));
+        keeps |= KEEPING.contains(&word) || KEEPING_THAT.contains(&word) && points;
+    }
+    is_noted || is_short || offers || keeps || promises_to_remember(told)
+}
+
 pub(super) fn promises_to_remember(told: &str) -> bool {
     let is_noted = |part: &str| simple(part).trim() == "noted";
     let told = told.replace(['\n', '-'], " ");
-    let words = format!(" {} ", simple(&told).split_whitespace().collect::<Vec<_>>().join(" "));
-    let words = words.replace(" i will not ", " i wont ").replace(" i will ", " ill ").replace(" i have ", " ive ");
-    let words =
-        words.replace(" certainly ", " ").replace(" definitely ", " ").replace(" written that down ", " noted ");
+    let words = as_promised(&told);
     PROMISES.iter().any(|promise| words.contains(&format!(" {promise} "))) || told.split(['.', ',', '!']).any(is_noted)
 }
 
@@ -230,16 +261,24 @@ fn denies_keeping(told: &str) -> bool {
 }
 
 fn sentences(told: &str) -> Vec<&str> {
-    let mut is_quoted = false;
-    let ends = |letter: char| {
+    let (mut found, mut start, mut is_quoted) = (Vec::new(), 0, false);
+    for (at, letter) in told.char_indices() {
         is_quoted = match letter {
             '"' => !is_quoted,
             '“' | '”' => letter == '“',
             _ => is_quoted,
         };
-        !is_quoted && ['.', '!', '?'].contains(&letter)
-    };
-    told.split_inclusive(ends).collect()
+        let (before, after) = (&told[start..at], &told[at + letter.len_utf8()..]);
+        let goes_on = letter == '.'
+            && (after.starts_with(char::is_alphanumeric)
+                || before.split_whitespace().last().is_some_and(|word| NOT_THE_END.contains(&bare(word).as_str())));
+        if !is_quoted && ['.', '!', '?'].contains(&letter) && !goes_on {
+            found.push(&told[start..=at]);
+            start = at + 1;
+        }
+    }
+    found.extend(told.get(start..).filter(|rest| !rest.is_empty()));
+    found
 }
 
 fn without_sentences(told: &str, goes: impl Fn(&str) -> bool) -> String {
@@ -249,9 +288,25 @@ fn without_sentences(told: &str, goes: impl Fn(&str) -> bool) -> String {
     kept.collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+fn is_a_statement(told: &str) -> bool {
+    let words: Vec<_> = told.split_whitespace().map(bare).collect();
+    let says = |word: &String, wanted: &[&str]| wanted.contains(&word.as_str());
+    let orders_more = told.split_whitespace().zip(&words).zip(words.iter().skip(1)).any(|((raw, word), next)| {
+        (raw.ends_with(',') || says(word, &["and", "then", "also", "please"])) && says(next, &REQUESTS)
+    });
+    if orders_more || asks_to_forget(told) {
+        return false;
+    }
+    if words.first().is_some_and(|word| says(word, &SPEAKS_FOR_THEM)) {
+        return tells_something(told);
+    }
+    let verb = words.iter().skip(1).take(FARTHEST_VERB).position(|word| is_a_verb(word));
+    verb.is_some_and(|at| !words[..=at].iter().any(|word| says(word, &POINTS_BACK)))
+}
+
 fn told_plainly(said: &str) -> Option<&str> {
     let said = said.trim();
-    let is_one = !said.contains('?') && said.trim_end_matches(['.', '!']).split_once(['.', '!']).is_none();
+    let is_one = !said.contains('?') && !said.ends_with("...") && !said.ends_with('…') && sentences(said).len() == 1;
     let first = |rest: &str| rest.split_whitespace().next().map(bare).unwrap_or_default();
     let mut rest = said;
     while POLITE.contains(&first(rest).as_str()) {
@@ -259,7 +314,8 @@ fn told_plainly(said: &str) -> Option<&str> {
     }
     let told = rest.split_once(char::is_whitespace).filter(|_| first(rest) == "remember")?.1.trim_start();
     let told = told.strip_prefix("that ").unwrap_or(told).trim_end_matches(['.', '!']);
-    (is_one && asks_to_remember(said) && tells_something(told)).then_some(told)
+    let says_he_knows = simple(said).trim_start().starts_with("you remember ");
+    (is_one && !says_he_knows && asks_to_remember(said) && is_a_statement(told)).then_some(told)
 }
 
 fn promised_fact(told: &str) -> Option<String> {
@@ -313,7 +369,7 @@ impl Reply {
         let goes = |sentence: &str| {
             let told = telling_words(sentence);
             let is_about_it = kept.is_empty() || !told.is_disjoint(&asked) && told.is_disjoint(&kept);
-            is_about_it && promises_to_remember(sentence)
+            is_about_it && sounds_like_a_promise(sentence)
         };
         for words in [&mut self.text, &mut self.spoken, &mut self.unsaid] {
             *words = without_sentences(words, goes);
