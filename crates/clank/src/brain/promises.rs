@@ -26,6 +26,7 @@ impl Reply {
             "use" => !self.uses.is_empty(),
             "when" => !self.lookouts.is_empty(),
             "cancel" => !self.cancelled.is_empty(),
+            "drop" => !self.drops.is_empty(),
             "remember" | "maybe" => !self.facts.is_empty(),
             _ => true,
         }
@@ -46,7 +47,7 @@ impl Brain {
             undone.push("look".into());
         }
         let is_left = looked || reply.text.is_empty() || reply.text.ends_with('?');
-        let forgets = |name: &String| name == "forget";
+        let forgets = |name: &String| name == "forget" || name == "drop";
         if undone.iter().any(forgets) && (is_left || undone.iter().all(forgets)) {
             reply.say(NOTHING_FORGOTTEN);
         } else if !undone.is_empty() && !is_left {

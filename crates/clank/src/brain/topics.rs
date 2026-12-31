@@ -188,7 +188,17 @@ pub fn number_in(said: &str) -> Option<u8> {
 }
 
 pub fn asks_to_forget(said: &str) -> bool {
-    has_a_word(said, &["forget", "delete", "erase", "remove"])
+    let refusals = ["not", "never", "dont", "cant", "cannot", "wont", "didnt", "doesnt", "shouldnt", "mustnt"];
+    said.split([',', '.', '!', '?', ';', ':']).map(simple).any(|part| {
+        let words: Vec<_> = part.split_whitespace().collect();
+        let only_tells = |at: usize| {
+            let before = &words[..at];
+            let refuses = before.iter().rev().take(4).any(|word| refusals.contains(word));
+            refuses || matches!(before, [.., "i" | "we" | "they"] | [.., "did" | "do" | "does", "you"])
+        };
+        let orders = ["forget", "delete", "erase", "remove"];
+        words.iter().enumerate().any(|(at, word)| orders.contains(word) && !only_tells(at))
+    })
 }
 
 pub fn asks_to_sleep(said: &str) -> bool {
@@ -406,87 +416,4 @@ pub fn is_about_bots(said: &str, bots: &[String]) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_trick_is_asked_for_in_plain_words_and_never_by_accident() {
-        let asked = [
-            ("Flip a coin.", Trick::Toss),
-            ("Hey Clank, can you flip a coin for me?", Trick::Toss),
-            ("Let's flip a coin, please.", Trick::Toss),
-            ("Flip a coin. Should I have pizza?", Trick::Toss),
-            ("Heads or tails?", Trick::Toss),
-            ("Do a coin toss.", Trick::Toss),
-            ("Flip it again.", Trick::Toss),
-            ("Staring contest!", Trick::Staring),
-            ("I challenge you to a staring contest.", Trick::Staring),
-            ("Let’s have a staring contest.", Trick::Staring),
-            ("Do a kaomoji for me, please.", Trick::Faces),
-            ("Show me your faces.", Trick::Faces),
-            ("Make a face.", Trick::Faces),
-            ("What do you do when you're bored?", Trick::Game),
-            ("Show me what you do when you’re bored.", Trick::Game),
-            ("What do you do when you are bored?", Trick::Game),
-            ("Hey, Clank! Flip a coin. Please.", Trick::Toss),
-            ("Flip another coin.", Trick::Toss),
-            ("How about a coin flip?", Trick::Toss),
-            ("I want to have a staring contest.", Trick::Staring),
-            ("Do your faces.", Trick::Faces),
-            ("Play Pong.", Trick::Pong),
-            ("Can you play Pong for me?", Trick::Pong),
-            ("Let's play a game of Pong.", Trick::Pong),
-            ("Hit the corner!", Trick::Corner),
-            ("Play the corner game, please.", Trick::Corner),
-        ];
-        let missed: Vec<_> = asked.iter().filter(|(said, trick)| trick_in(said) != Some(*trick)).collect();
-        let others = [
-            "Don't flip a coin.",
-            "Why do people flip a coin before a match?",
-            "I lost a staring contest yesterday.",
-            "Have you ever won a staring contest?",
-            "I have a staring contest tomorrow.",
-            "How many faces do you know?",
-            "Forget all faces.",
-            "What do you do?",
-            "",
-            "Flip a coin and set a timer for ten minutes.",
-            "Flip a coin. Can you set a timer for ten minutes?",
-            "Flip a coin. Then tell me a joke.",
-            "Can you flip a coin and tell me a joke?",
-            "How do you flip a coin?",
-            "How do you flip a coin in Python?",
-            "How do I toss a coin fairly?",
-            "I flip a coin when I can't decide.",
-            "I toss a coin.",
-            "Do you flip a coin to decide things?",
-            "Do you flip a coin?",
-            "I want to throw a coin in the fountain today.",
-            "Heads or tails, why is it called that?",
-            "Flip the coin over, what is on the back?",
-            "Coin toss odds, are they really fifty fifty?",
-            "Flip a coin three times.",
-            "Faces.",
-            "I make faces.",
-            "Do you have faces?",
-            "I have a staring contest.",
-            "How do you play Pong?",
-            "Who made Pong?",
-            "I play Pong.",
-            "What is in the corner?",
-        ];
-        let taken: Vec<_> = others.iter().filter(|said| trick_in(said).is_some()).collect();
-        assert!(missed.is_empty() && taken.is_empty(), "missed: {missed:#?}, taken: {taken:#?}");
-    }
-
-    #[test]
-    fn bots_come_up_only_when_the_person_brings_them_up() {
-        let bots = ["chief of staff".to_string()];
-        for said in ["What are my bots doing?", "Put me through to achieve the staff.", "What did they say?"] {
-            assert!(is_about_bots(said, &bots), "{said}");
-        }
-        for said in ["What's the capital of France?", "How are you?", "Tell me a joke.", "What do you see?"] {
-            assert!(!is_about_bots(said, &bots), "{said}");
-        }
-    }
-}
+mod tests;

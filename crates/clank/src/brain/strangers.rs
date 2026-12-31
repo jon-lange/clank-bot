@@ -1,7 +1,9 @@
 use super::{Brain, Reply, TURNS_SENT, excuse};
+use crate::brain::company::without;
 use crate::brain::harm::{holds_a_secret, without_secrets};
 use crate::brain::memory::{Role, Turn, trim, without_refrains};
-use crate::brain::topics::{POLITE, asks_to_remember, simple};
+use crate::brain::notes::{ASKED_TO_FORGET, IT_IS_GONE};
+use crate::brain::topics::{POLITE, asks_to_forget, asks_to_remember, simple};
 use crate::faults::Step;
 use crate::sent;
 use crate::speech::quoted;
@@ -116,10 +118,13 @@ impl Brain {
         }
         let calls_a_bot = reply.call.take_if(|name| self.ais.find(name).is_none()).is_some();
         let sends = reply.job.take().is_some() | reply.answers.take().is_some() | calls_a_bot;
-        let faces = reply.meets.take().is_some() | reply.forgets.take().is_some();
+        let faces = reply.meets.take().is_some()
+            | reply.forgets.take().is_some()
+            | (!reply.drops.is_empty() && asks_to_forget(said));
         let keeps = reply.place.take().is_some() | !reply.lookouts.is_empty() | !reply.cancelled.is_empty();
         let uses = !reply.uses.is_empty() | (!reply.facts.is_empty() && asks_to_remember(said));
         reply.facts.clear();
+        reply.drops.clear();
         reply.lookouts.clear();
         reply.uses.clear();
         reply.cancelled.clear();
@@ -129,7 +134,10 @@ impl Brain {
     }
 
     pub(super) fn keep(&mut self, said: &str, reply: &Reply) -> Result<()> {
-        let answer = Turn::new(Role::Assistant, format!("[{}] {}{}", reply.mood.word(), reply.text, reply.endings));
+        let forgot = !reply.drops.is_empty() && asks_to_forget(said);
+        let (said, told) = if forgot { (ASKED_TO_FORGET, IT_IS_GONE) } else { (said, reply.text.as_str()) };
+        let endings = without(&reply.endings, &["drop"]);
+        let answer = Turn::new(Role::Assistant, format!("[{}] {told}{endings}", reply.mood.word()));
         let turns =
             [Turn::new(Role::User, said), answer].map(|turn| Turn::new(turn.role, without_secrets(&turn.content)));
         self.note_what_was();
@@ -139,7 +147,7 @@ impl Brain {
             trim(&mut self.stranger_talk, TURNS_SENT);
             return Ok(());
         }
-        self.save(turns, reply.facts.clone())
+        self.save_and_drop(turns, reply.facts.clone(), &reply.drops)
     }
 
     pub fn keep_words(&mut self, said: &str, answer: &str) -> Result<()> {
@@ -152,8 +160,17 @@ impl Brain {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
     ) -> Result<()> {
+        self.save_and_drop(turns, facts, &[])
+    }
+
+    fn save_and_drop(
+        &mut self,
+        turns: impl IntoIterator<Item = Turn>,
+        facts: impl IntoIterator<Item = String>,
+        dropped: &[String],
+    ) -> Result<()> {
         self.note_what_was();
-        let saved = self.memory.keep(turns, facts);
+        let saved = self.memory.keep_and_drop(turns, facts, dropped);
         self.faults.blame(Step::Memory, saved)?;
         self.faults.works_again(Step::Memory);
         Ok(())

@@ -257,6 +257,7 @@ You don't need to have built one. Write a character or a skill, design a body, o
 it grew from, are why this robot exists. Clank's design and software are his own.
 
 The idea to let him use gadgets and chat with other Clanks came from Andrew Coon ([@BotsDreamToo](https://x.com/BotsDreamToo)).
+He also found the bug where corrections got lost, and wrote the first version of forgetting a note.
 
 More ideas came from X: dropping a question with a palm from [@Echo1111bBi](https://x.com/Echo1111bBi), showing what leaves
 from [@zjeep02](https://x.com/zjeep02), and the head that turns away from [@dannyow](https://x.com/dannyow).

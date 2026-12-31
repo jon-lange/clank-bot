@@ -1,10 +1,22 @@
 use crate::store;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 const MOST_TURNS: usize = 40;
 const MOST_FACTS: usize = 100;
+const MOST_ALIKE: usize = 10;
+const SAYS_LITTLE: [&str; 117] = [
+    "a", "an", "the", "and", "or", "but", "nor", "so", "as", "if", "than", "then", "this", "that", "these", "those",
+    "there", "here", "it", "its", "i", "im", "me", "my", "mine", "you", "your", "yours", "he", "him", "his", "she",
+    "her", "hers", "we", "us", "our", "they", "them", "their", "is", "isn", "are", "aren", "was", "wasn", "were", "be",
+    "been", "am", "do", "don", "does", "doesn", "did", "didn", "has", "have", "had", "can", "could", "will", "would",
+    "shall", "should", "may", "might", "must", "not", "no", "yes", "to", "of", "in", "on", "at", "by", "for", "from",
+    "with", "without", "about", "into", "out", "up", "down", "off", "over", "after", "before", "just", "very",
+    "really", "too", "also", "only", "what", "who", "whom", "whose", "when", "where", "why", "how", "which", "s", "t",
+    "m", "d", "ll", "re", "ve", "please", "remember", "forget", "said", "say",
+];
 const STUCK: usize = 3;
 pub const IN_A_SKILL: &str = " [skill: ";
 
@@ -36,6 +48,42 @@ impl Turn {
 pub struct Saved {
     facts: Vec<String>,
     turns: Vec<Turn>,
+    used: Vec<String>,
+}
+
+impl Saved {
+    fn drop_notes(&mut self, dropped: &[String]) {
+        self.facts.retain(|fact| !dropped.contains(fact));
+        self.used.retain(|note| !dropped.contains(note));
+        let quotes_one = |pair: &&[Turn]| dropped.iter().any(|note| is_quoted_in(note, pair));
+        self.turns = self.turns.chunks(2).filter(|pair| !quotes_one(pair)).flatten().cloned().collect();
+    }
+
+    fn note_use(&mut self, talk: &str) {
+        let mut used = speaking_of(talk, &self.facts);
+        for at in used.clone() {
+            let may_correct_it = speaking_of(&self.facts[at], &self.facts).into_iter().filter(|later| *later > at);
+            used.extend(may_correct_it);
+        }
+        used.sort_unstable();
+        used.dedup();
+        used.into_iter().for_each(|at| self.is_used(self.facts[at].clone()));
+    }
+
+    fn is_used(&mut self, note: String) {
+        self.used.retain(|known| *known != note);
+        self.used.push(note);
+    }
+
+    fn make_room(&mut self) {
+        while self.facts.len() > MOST_FACTS {
+            let last_use = |at: &usize| self.used.iter().position(|note| *note == self.facts[*at]);
+            let Some(idle) = (0..self.facts.len()).min_by_key(last_use) else { return };
+            self.facts.remove(idle);
+        }
+        let facts = &self.facts;
+        self.used.retain(|note| facts.contains(note));
+    }
 }
 
 pub struct Memory {
@@ -72,16 +120,52 @@ impl Memory {
         turns: impl IntoIterator<Item = Turn>,
         facts: impl IntoIterator<Item = String>,
     ) -> Result<()> {
+        self.keep_and_drop(turns, facts, &[])
+    }
+
+    pub fn keep_and_drop(
+        &mut self,
+        turns: impl IntoIterator<Item = Turn>,
+        facts: impl IntoIterator<Item = String>,
+        dropped: &[String],
+    ) -> Result<()> {
         store::update(&self.path, &mut self.saved, |saved| {
+            let turns: Vec<_> = turns.into_iter().collect();
+            let talk: Vec<_> = turns.iter().map(|turn| crate::speech::plain(&turn.content)).collect();
             saved.turns.extend(turns);
+            saved.drop_notes(dropped);
+            saved.note_use(&talk.join(" "));
             for fact in facts {
                 saved.facts.retain(|known| !is_same(known, &fact));
-                saved.facts.push(fact);
+                saved.facts.push(fact.clone());
+                saved.is_used(fact);
             }
             trim(&mut saved.turns, MOST_TURNS);
-            trim(&mut saved.facts, MOST_FACTS);
+            saved.make_room();
         })
     }
+}
+
+fn telling_words(text: &str) -> HashSet<String> {
+    let text = text.to_lowercase();
+    let words = text.split(|letter: char| !letter.is_alphanumeric());
+    let words = words.filter(|word| !word.is_empty() && !SAYS_LITTLE.contains(word));
+    words.map(|word| word.strip_suffix('s').unwrap_or(word).to_owned()).collect()
+}
+
+fn is_quoted_in(note: &str, pair: &[Turn]) -> bool {
+    let talk = pair.iter().map(|turn| turn.content.as_str()).collect::<Vec<_>>().join(" ");
+    let (wanted, told) = (telling_words(note), telling_words(&talk));
+    let says_it_all = !wanted.is_empty() && wanted.is_subset(&told);
+    says_it_all || talk.to_lowercase().contains(&note.to_lowercase())
+}
+
+pub fn speaking_of(said: &str, notes: &[String]) -> Vec<usize> {
+    let said = telling_words(said);
+    let notes: Vec<_> = notes.iter().map(|note| telling_words(note)).collect();
+    let sets_apart = |word: &String| notes.iter().filter(|note| note.contains(word)).count() <= MOST_ALIKE;
+    let is_meant = |note: &HashSet<String>| note.intersection(&said).any(sets_apart);
+    (0..notes.len()).filter(|at| is_meant(&notes[*at])).collect()
 }
 
 pub fn is_same(one: &str, other: &str) -> bool {

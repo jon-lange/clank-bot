@@ -6,6 +6,7 @@ mod features;
 mod harm;
 pub(crate) mod introductions;
 pub mod memory;
+mod notes;
 mod offers;
 mod promises;
 mod strangers;
@@ -101,6 +102,8 @@ finished.] [when: fails | Your print looks like spaghetti. Go look.] This needs 
 photo. Do it at once even when you see no printer yet, and never tell them to ask again.
 If the person tells you to remember something, end with [remember: the fact]. If they only mention a lasting fact about themselves that you don't know yet, answer \
 as if you would not keep it and end with [maybe: the fact]: they are then asked for you.
+If they ask you to forget something you remember, end with [drop: that note], word for word as it is written below. If no note fits, say so and write no ending. \
+[forget] is only for faces and for things you saw. If a new fact makes one of the notes untrue, such as a new town, write its [drop] too, next to the [remember] or [maybe].
 What you remember are notes, and they can be wrong. Never give a dose of medicine, from a note or from yourself: point to the package, a \
 pharmacist or a doctor. If someone may be in danger, say first, plainly and without jokes, what to do now and to call emergency \
 services, and write no endings.
@@ -124,6 +127,7 @@ pub struct Reply {
     pub answers: Option<(String, String)>,
     pub call: Option<String>,
     pub facts: Vec<String>,
+    pub drops: Vec<String>,
     pub timers: Vec<(String, String)>,
     pub cancelled: Vec<String>,
     pub dials: Vec<(String, String)>,
@@ -173,6 +177,7 @@ impl Reply {
             || self.weather.is_some()
             || !self.house.is_empty()
             || !self.lookouts.is_empty()
+            || !self.drops.is_empty()
             || !(self.timers.is_empty() && self.cancelled.is_empty() && self.dials.is_empty())
     }
 
@@ -258,6 +263,7 @@ pub fn parse(raw: &str) -> Reply {
             }
             "sleep" => reply.sleep = true,
             "off" => reply.off = true,
+            "drop" if !value.is_empty() => reply.drops.push(value.into()),
             "remember" | "maybe" if !value.is_empty() => reply.facts.push(value.into()),
             word => reply.mood = Mood::named(word).unwrap_or(reply.mood),
         }
@@ -431,6 +437,8 @@ pub fn excuse(problem: &anyhow::Error) -> String {
 mod feature_tests;
 #[cfg(test)]
 mod harm_tests;
+#[cfg(test)]
+mod notes_tests;
 #[cfg(test)]
 mod offer_tests;
 #[cfg(test)]
