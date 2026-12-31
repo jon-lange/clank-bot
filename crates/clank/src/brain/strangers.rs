@@ -17,6 +17,9 @@ those endings. You may set a timer for them. With everything else be good compan
 const A_VISIT_LASTS: Duration = Duration::from_secs(180);
 const ONLY_FOR_FRIENDS: &str = "I only do that for people whose face I know.";
 
+const NOTES: &str =
+    "\n\nWhat you remember about this person, newest last. If two notes disagree, only the later one is true:";
+
 impl Brain {
     pub(super) fn see_who_it_is(&mut self) {
         let stranger = self.bots.owners.is_stranger();
@@ -42,7 +45,7 @@ impl Brain {
         }
         let facts = self.memory.facts().iter().filter(|fact| !holds_a_secret(fact));
         let facts: String = facts.map(|fact| format!("\n- {}", quoted(fact))).collect();
-        let known = if facts.is_empty() { facts } else { format!("\n\nWhat you remember about this person:{facts}") };
+        let known = if facts.is_empty() { facts } else { format!("{NOTES}{facts}") };
         let timers = self.timers.report(now);
         let timers = if timers.is_empty() { timers } else { format!("\n\nTimers and reminders set:{timers}") };
         known + &timers

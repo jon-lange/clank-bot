@@ -1,5 +1,6 @@
 use super::{Brain, Reply};
 use crate::brain::company::asks_to_take_a_photo;
+use crate::brain::memory::is_same;
 use crate::brain::topics::{
     agrees, asks_for_a_job, asks_for_everyone, asks_to_forget, asks_to_remember, asks_to_turn_off, is_about_money,
     is_question, is_yes, names,
@@ -111,8 +112,8 @@ impl Brain {
     }
 
     fn offer_what_nobody_asked_for(&mut self, said: &str, reply: &mut Reply) {
-        let known: Vec<_> = self.memory.facts().iter().map(|fact| words(fact)).collect();
-        reply.facts.retain(|fact| !known.iter().any(|old| words(fact).iter().all(|word| old.contains(word))));
+        let newest = self.memory.facts().last();
+        reply.facts.retain(|fact| asks_to_remember(said) || !newest.is_some_and(|newest| is_same(newest, fact)));
         let mut offer = Offer { everyone: false, facts: Vec::new(), job: None, made: Instant::now() };
         if !reply.facts.is_empty() && !asks_to_remember(said) {
             offer.facts = std::mem::take(&mut reply.facts);

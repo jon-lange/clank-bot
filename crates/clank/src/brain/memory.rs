@@ -64,14 +64,18 @@ impl Memory {
         store::update(&self.path, &mut self.saved, |saved| {
             saved.turns.extend(turns);
             for fact in facts {
-                if !saved.facts.contains(&fact) {
-                    saved.facts.push(fact);
-                }
+                saved.facts.retain(|known| !is_same(known, &fact));
+                saved.facts.push(fact);
             }
             trim(&mut saved.turns, MOST_TURNS);
             trim(&mut saved.facts, MOST_FACTS);
         })
     }
+}
+
+pub fn is_same(one: &str, other: &str) -> bool {
+    let plain = |fact: &str| fact.trim().trim_end_matches('.').to_lowercase();
+    plain(one) == plain(other)
 }
 
 pub fn without_refrains(turns: Vec<Turn>) -> Vec<Turn> {

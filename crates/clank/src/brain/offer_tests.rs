@@ -19,6 +19,57 @@ fn he_asks_before_he_remembers_something_nobody_told_him_to_keep() {
     assert_eq!(clank.memory.facts().len(), 1);
 }
 
+fn noted(fact: &str) -> &'static str {
+    Box::leak(format!("[happy] Noted. [remember: {fact}]").into_boxed_str())
+}
+
+#[test]
+fn a_correction_is_kept_and_counts_however_it_is_worded() {
+    for (old, new) in [
+        ("Sam is not allergic to nuts", "Sam is allergic to nuts"),
+        ("Sam is allergic to nuts", "Sam isn't allergic to nuts"),
+        ("Sam is allergic to nuts", "Sam has outgrown the nut allergy"),
+        ("Sam is older than Kim", "Kim is older than Sam"),
+        ("Sam's blood type is A+", "Sam's blood type is A-"),
+    ] {
+        for (said, asks) in [("remember this about Sam", false), ("by the way, about Sam", true)] {
+            let folder = tempfile::tempdir().unwrap();
+            let (mut clank, _) = brain(&folder, &[noted(new), noted(old), noted(old)]);
+            clank.memory.keep([], [old.to_owned()]).unwrap();
+            for fact in [new, old] {
+                let reply = clank.answer(said, no_photo).unwrap();
+                assert_eq!(reply.text.contains("Want me to remember that?"), asks, "{fact}");
+                if asks {
+                    clank.answer("Yes.", no_photo).unwrap();
+                }
+                assert_eq!(clank.memory.facts().last().unwrap(), fact, "{said}");
+            }
+            assert_eq!(clank.memory.facts().len(), 2, "a note was kept twice");
+            let reply = clank.answer("by the way, about Sam", no_photo).unwrap();
+            assert_eq!(reply.text, "Noted.", "he asked about what he had just noted");
+        }
+    }
+}
+
+#[test]
+fn what_he_is_told_to_remember_again_outlives_older_notes() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, calls) =
+        brain(&folder, &[noted("sam is allergic to nuts."), noted("Kim likes tea"), "[happy] Hi."]);
+    let others = (1..100).map(|number| format!("likes the number {number}"));
+    clank.memory.keep([], std::iter::once("Sam is allergic to nuts".to_owned()).chain(others)).unwrap();
+    clank.answer("remember that Sam is allergic to nuts", no_photo).unwrap();
+    assert_eq!(clank.memory.facts().len(), 100, "a note was kept twice");
+    clank.answer("remember that Kim likes tea", no_photo).unwrap();
+    let notes = clank.memory.facts();
+    assert_eq!(notes[98..], ["sam is allergic to nuts.", "Kim likes tea"]);
+    clank.answer("hello", no_photo).unwrap();
+    let told = lock(&calls).last().unwrap().clone();
+    let told = format!("{told:?}");
+    assert!(told.contains("newest last") && told.contains("only the later one is true"));
+    assert!(told.find("sam is allergic to nuts") < told.find("Kim likes tea"));
+}
+
 #[test]
 fn a_no_or_another_question_ends_the_offer() {
     let folder = tempfile::tempdir().unwrap();
