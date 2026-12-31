@@ -40,6 +40,9 @@ cargo run --release
 
 Press the space bar to talk, or say "Hey Clank".
 
+Linux is new. He was tried on Ubuntu, Fedora and Arch in containers, not yet on a real PC.
+[Tell us how he does on yours](https://github.com/jon-lange/clank-bot/issues).
+
 ## An old phone can be his face
 
 No robot yet? Stand an old phone or tablet on your desk and his face moves in. Touch it to talk. He still hears and speaks
@@ -199,8 +202,8 @@ Measured on a 4 GB Pi 5 with the camera, microphone and screen on, before the mo
 | **Waiting** | About 21% | 0.7 to 0.8 GB |
 | **Turning speech into text**, about 0.4 seconds a sentence | Up to 90% | Up to 0.95 GB |
 
-The 2 GB minimum is an estimate from these numbers. Nobody has tried 1 or 2 GB yet, and 1 GB would be tight. A Pi 4
-doesn't fit the head.
+The 2 GB minimum is an estimate from these numbers. Nobody has tried 1 or 2 GB yet, and 1 GB would be tight. On an
+emulated Pi 4 his software runs too. Expect a real one to be two to five times slower, and it doesn't fit the head.
 
 ## What stays on your desk
 
