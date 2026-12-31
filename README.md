@@ -246,6 +246,9 @@ People give his software other bodies, and new characters move in.
   an old mini tube TV and gets its picture by radio. Wisp worries about being switched off, and hides from the TV licensing
   van. [Watch Wisp](https://x.com/gi7ugv/status/2138632991861838266)
 
+<p align="center"><img src="hardware/pictures/powered-wisp.gif" width="480" alt="An old tube TV with two glowing eyes. Someone says: Quick, the TV licensing van is coming. Wisp answers: Oh no, hold that thought, John, and hides in the static. Later the eyes come back and ask: is it gone, then?"></p>
+<p align="center"><sub>Filmed by John, on his real TV.</sub></p>
+
 Made one? Keep your own name, call it "powered by Clank", and
 [show us](https://github.com/jon-lange/clank-bot/issues). We'll add it here.
 
