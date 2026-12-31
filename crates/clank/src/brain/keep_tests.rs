@@ -2,6 +2,7 @@ use super::skill_tests::{aloud, duck};
 use super::tests::{brain, no_photo};
 use super::*;
 use crate::bots::tests::bots;
+use crate::brain::orders::asks_to_remember;
 use crate::lock;
 
 const SISTER: &str = "[curious] How long does she stay? [maybe: sister comes on Saturday]";
@@ -144,6 +145,9 @@ fn a_promise_to_remember_is_made_true_or_taken_back() {
         ("Just so you know, I'm allergic to peanuts", "[smug] Noted. I will not suggest peanuts again."),
         ("I'm allergic to peanuts", "[surprised] I have noted it."),
         ("Keep in mind that I'm allergic to peanuts", "[happy] I won't forget that."),
+        ("Don't forget that I'm allergic to peanuts", "[happy] I'll remember that."),
+        ("I don't eat peanuts", "[happy] I'll remember that."),
+        ("I can't eat peanuts", "[happy] Noted."),
     ] {
         let folder = tempfile::tempdir().unwrap();
         let (mut clank, _) = brain(&folder, &[raw, FINE]);
@@ -154,7 +158,7 @@ fn a_promise_to_remember_is_made_true_or_taken_back() {
         if !admits(&told) && !is_kept {
             false_promises.push((said, told.clone()));
         }
-        assert!(!is_kept || offers || said.starts_with("Remember") || said.starts_with("Keep"), "kept unasked: {told}");
+        assert!(!is_kept || offers || asks_to_remember(said), "kept unasked: {told}");
     }
     assert!(false_promises.is_empty(), "he promised and kept nothing: {false_promises:#?}");
 }

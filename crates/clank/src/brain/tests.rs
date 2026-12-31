@@ -171,7 +171,7 @@ fn he_remembers_what_he_did_and_not_only_what_he_said() {
 fn silence_and_failed_jobs_are_explained() {
     let folder = tempfile::tempdir().unwrap();
     let (mut clank, _) = brain(&folder, &["[happy] [remember: likes tea]", "[neutral] [bot: inbox | check mail]"]);
-    assert_eq!(clank.answer("remember that I like tea", no_photo).unwrap().text, "I'll remember that.");
+    assert_eq!(clank.answer("remember that I like tea", no_photo).unwrap().text, "I'll remember: \"likes tea\".");
     let text = clank.answer("check my mail", no_photo).unwrap().text;
     assert!(text.starts_with("I'll pass that on.") && text.contains("no Grok Bot is connected"));
 }

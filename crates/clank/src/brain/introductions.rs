@@ -1,10 +1,11 @@
 use super::{Brain, Reply};
-use crate::brain::topics::{asks_to_learn_a_face, names};
+use crate::brain::topics::{asks_to_learn_a_face, is_question, names};
 use std::time::{Duration, Instant};
 
 const A_NAME_TAKES: Duration = Duration::from_secs(45);
 const LONGEST_NAME: usize = 3;
 pub(super) const WHAT_NAME: &str = "What name goes with your face?";
+const ONLY_WHO_ASKS: &str = "I learn a face only when that person asks me and says their name.";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Introduction {
@@ -90,6 +91,18 @@ impl Brain {
         if reply.meets.take_if(|name| !names(said, name)).is_some() {
             self.wants_a_name = Some(Instant::now());
             reply.say(WHAT_NAME);
+        }
+        let introduced = name_in(said, false);
+        let is_meant = |name: &String| introduced.as_ref().is_some_and(|found| names(found, name));
+        if reply.meets.take_if(|name| !is_meant(name)).is_none() {
+            return;
+        }
+        reply.say_instead("");
+        if is_question(said) || !reply.text.is_empty() {
+            reply.say(ONLY_WHO_ASKS);
+        }
+        if !is_question(said) && reply.facts.is_empty() {
+            reply.facts.push(said.trim().into());
         }
     }
 }

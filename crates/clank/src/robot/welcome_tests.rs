@@ -70,6 +70,7 @@ fn he_gets_to_know_a_new_person_without_any_ai() {
     clank.handle(Event::Morning(None));
     assert_eq!(lock(&heard).len(), said.len(), "he greeted someone he had just met");
     assert_eq!(clank.brain.memory.facts(), ["is called Sean"]);
+    assert_eq!(clank.brain.memory.notes()[0].who.as_deref(), Some("Sean"));
     assert!(!clank.brain.weather.sentence().is_empty(), "{said:?}");
     assert!(clank.brain.dials.report().contains("75"), "{}", clank.brain.dials.report());
     assert!(clank.mind.welcome == Welcome::Done && !clank.is_new());

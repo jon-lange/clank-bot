@@ -1,6 +1,7 @@
 use super::{Brain, Reply};
 use crate::brain::memory::Role;
-use crate::brain::topics::{asks_to_remember, has_a_word, is_question, number_in};
+use crate::brain::orders::asks_to_remember;
+use crate::brain::topics::{has_a_word, is_question, number_in};
 
 const NO_AMOUNTS: &str = "I never say how much medicine is safe. Check the package, or ask a pharmacist or your doctor. If someone took \
 too much, call emergency services or poison control now.";

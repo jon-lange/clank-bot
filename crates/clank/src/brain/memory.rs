@@ -44,28 +44,17 @@ impl Turn {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Written {
-    Words(String),
-    Whole { text: String, who: Option<String>, day: Option<String> },
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Origin {
+    who: Option<String>,
+    day: Option<String>,
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "Written")]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Note {
     pub text: String,
     pub who: Option<String>,
     pub day: Option<String>,
-}
-
-impl From<Written> for Note {
-    fn from(written: Written) -> Self {
-        match written {
-            Written::Words(text) => Self { text, who: None, day: None },
-            Written::Whole { text, who, day } => Self { text, who, day },
-        }
-    }
 }
 
 impl Note {
@@ -74,22 +63,54 @@ impl Note {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
+struct File {
+    facts: Vec<String>,
+    origins: Vec<Origin>,
+    turns: Vec<Turn>,
+    used: Vec<String>,
+}
+
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "File", into = "File")]
 pub struct Saved {
     facts: Vec<Note>,
     turns: Vec<Turn>,
     used: Vec<String>,
 }
 
+impl From<File> for Saved {
+    fn from(File { facts, mut origins, turns, used }: File) -> Self {
+        if origins.len() != facts.len() {
+            origins = vec![Origin::default(); facts.len()];
+        }
+        let notes = facts.into_iter().zip(origins).map(|(text, Origin { who, day })| Note { text, who, day });
+        Self { facts: notes.collect(), turns, used }
+    }
+}
+
+impl From<Saved> for File {
+    fn from(Saved { facts, turns, used }: Saved) -> Self {
+        let notes = facts.into_iter().map(|Note { text, who, day }| (text, Origin { who, day }));
+        let (facts, origins) = notes.unzip();
+        Self { facts, origins, turns, used }
+    }
+}
+
 impl Saved {
+    fn meant(&self, text: &str, who: Option<&str>) -> Option<usize> {
+        let whose = |note: &Note| (note.who.as_deref() != who, note.who.is_some());
+        let alike = self.facts.iter().enumerate().filter(|(_, note)| note.text == text);
+        alike.min_by_key(|(_, note)| whose(note)).map(|(at, _)| at)
+    }
+
     fn drop_notes(&mut self, dropped: &[String], who: Option<&str>) {
         for text in dropped {
-            let is_theirs = |note: &Note| note.text == *text && note.who.as_deref() == who;
-            let has_their_own = self.facts.iter().any(is_theirs);
-            self.facts.retain(|note| note.text != *text || has_their_own && !is_theirs(note));
+            if let Some(at) = self.meant(text, who) {
+                self.facts.remove(at);
+            }
         }
-        self.used.retain(|note| !dropped.contains(note));
         let quotes_one = |pair: &&[Turn]| dropped.iter().any(|note| is_quoted_in(note, pair));
         self.turns = self.turns.chunks(2).filter(|pair| !quotes_one(pair)).flatten().cloned().collect();
     }
@@ -139,14 +160,13 @@ impl Memory {
     }
 
     pub fn someone_elses(&self, text: &str, who: Option<&str>) -> Option<&str> {
-        let mut owners = self.notes().iter().filter(|note| note.text == text).map(|note| note.who.as_deref());
-        if owners.clone().any(|owner| owner.is_none() || owner == who) { None } else { owners.next()? }
+        let owner = self.notes()[self.saved.meant(text, who)?].who.as_deref();
+        owner.filter(|owner| Some(*owner) != who)
     }
 
     pub fn in_the_way_of(&self, facts: &[String], who: Option<&str>, gone: &[String]) -> Vec<String> {
         let takes_a_place = |fact: &&String| !self.notes().iter().any(|note| note.is_replaced_by(fact, who));
-        let stays = |note: &&Note| !gone.contains(&note.text);
-        let kept = self.notes().iter().filter(stays).count();
+        let kept = self.notes().len().saturating_sub(gone.len());
         let over = (kept + facts.iter().filter(takes_a_place).count()).saturating_sub(MOST_FACTS);
         let mut idle = self.facts();
         idle.retain(|text| !gone.contains(text) && !facts.iter().any(|fact| is_same(fact, text)));
@@ -293,5 +313,34 @@ mod tests {
         let twice =
             talk(&[("capital of Peru?", "[neutral] Lima."), ("tea?", "[bored] No."), ("again?", "[smug] Lima.")]);
         assert_eq!(without_refrains(twice.clone()), twice[2..]);
+    }
+
+    #[derive(Deserialize)]
+    struct AsBefore {
+        facts: Vec<String>,
+    }
+
+    #[test]
+    fn an_older_clank_can_read_every_note_a_newer_one_wrote() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("memory.json");
+        let mut memory = Memory::open(path.clone()).unwrap();
+        memory.keep([], ["likes tea".to_owned()]).unwrap();
+        memory.keep_and_drop([], ["has a kite".to_owned()], &[], Some("Sam")).unwrap();
+        let written = std::fs::read(&path).unwrap();
+        let before = serde_json::from_slice::<AsBefore>(&written).map(|read| read.facts);
+        assert_eq!(before.map_err(|problem| problem.to_string()), Ok(vec!["likes tea".into(), "has a kite".into()]));
+        assert!(Memory::open(path).unwrap().notes() == memory.notes());
+        assert_eq!(memory.notes()[1].who.as_deref(), Some("Sam"));
+    }
+
+    #[test]
+    fn notes_that_do_not_fit_their_names_get_none() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("memory.json");
+        let changed = r#"{"facts": ["likes tea", "has a kite"], "origins": [{"who": "Sam", "day": "2026-12-31"}]}"#;
+        std::fs::write(&path, changed).unwrap();
+        let memory = Memory::open(path).unwrap();
+        assert!(memory.notes().len() == 2 && memory.notes().iter().all(|note| note.who.is_none()));
     }
 }

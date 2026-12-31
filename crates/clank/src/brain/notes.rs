@@ -114,7 +114,10 @@ impl Brain {
             return wanted;
         }
         let facts = self.memory.facts();
-        let named = named_in(said, &facts).filter(|note| negations(said) == negations(note));
+        let named = named_in(said, &facts).filter(|note| {
+            let is_theirs = self.memory.someone_elses(note, self.bots.owners.here().as_deref()).is_none();
+            is_theirs && negations(said) == negations(note)
+        });
         let (named, unsure) = wanted.into_iter().partition(|note| Some(note) == named);
         reply.forget_notes(named);
         unsure

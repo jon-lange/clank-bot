@@ -1,7 +1,8 @@
 use super::{Brain, Reply, TURNS_SENT, excuse, parse};
 use crate::brain::harm::without_doses;
 use crate::brain::memory::{Role, Turn, trim};
-use crate::brain::topics::{POLITE, asks_to_remember, asks_to_switch, is_stuck, names_a_bot, simple};
+use crate::brain::orders::asks_to_remember;
+use crate::brain::topics::{POLITE, asks_to_switch, is_stuck, names_a_bot, simple};
 use crate::faults::Step;
 use crate::speech::quoted;
 use anyhow::Result;

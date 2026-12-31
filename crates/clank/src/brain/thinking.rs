@@ -5,9 +5,9 @@ use crate::brain::company::without;
 use crate::brain::harm::gives_a_dose;
 use crate::brain::keeping::is_drawn_from;
 use crate::brain::memory::{IN_A_SKILL, Turn};
+use crate::brain::orders::asks_to_act;
 use crate::brain::topics::{
-    asks_for_a_timer, asks_to_act, asks_to_see, is_question, is_stuck, is_yes, names, names_a_bot, needs_eyes,
-    number_in, told_us,
+    asks_for_a_timer, asks_to_see, is_question, is_stuck, is_yes, names, names_a_bot, needs_eyes, number_in, told_us,
 };
 use crate::faults::Step;
 use crate::skills::Skill;

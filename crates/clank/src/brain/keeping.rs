@@ -1,10 +1,12 @@
 use super::{Brain, Reply};
-use crate::brain::memory::telling_words;
-use crate::brain::topics::{asks_to_forget, asks_to_remember, is_question, negations, simple, told_us};
+use crate::brain::memory::{is_same, telling_words};
+use crate::brain::orders::asks_to_remember;
+use crate::brain::topics::{POLITE, asks_to_forget, has_a_word, is_question, negations, simple, told_us};
+use crate::speech::quoted;
 
 const NOT_NOTED: &str = "But I haven't noted anything. Say \"remember\" and what I should keep.";
 const LONGEST_NOTE: usize = 200;
-const AGREES: [&str; 49] = [
+const AGREES: [&str; 60] = [
     "yes",
     "yeah",
     "yep",
@@ -13,6 +15,11 @@ const AGREES: [&str; 49] = [
     "sure",
     "okay",
     "ok",
+    "alright",
+    "all right",
+    "fine",
+    "correct",
+    "right",
     "absolutely",
     "definitely",
     "certainly",
@@ -23,20 +30,26 @@ const AGREES: [&str; 49] = [
     "uhhuh",
     "uh huh",
     "please do",
+    "please",
     "go ahead",
+    "go for it",
     "do it",
     "do that",
     "do so",
+    "you bet",
+    "i dont mind",
     "would be great",
     "would be nice",
     "would be good",
+    "would be lovely",
     "sounds good",
     "sounds great",
     "good idea",
     "great idea",
-    "id like that",
-    "id love that",
+    "i would like that",
+    "i would love that",
     "thats right",
+    "thats fine",
     "why not",
     "no problem",
     "by all means",
@@ -55,8 +68,7 @@ const AGREES: [&str; 49] = [
     "note it",
     "write it down",
 ];
-const BESIDES: [&str; 19] = [
-    "please",
+const BESIDES: [&str; 18] = [
     "thanks",
     "thank you",
     "you can",
@@ -76,7 +88,19 @@ const BESIDES: [&str; 19] = [
     "very much",
     "so much",
 ];
+const YES: [&str; 4] = ["yes", "yeah", "yep", "yup"];
+const BEFORE_IT: [&str; 9] = ["oh", "hey", "clank", "okay", "ok", "right", "alright", "and", "you"];
 const REFUSES: [&str; 8] = ["no", "nope", "nah", "not", "dont", "didnt", "never", "forget"];
+const HOLDS_BACK: [&str; 11] =
+    ["but", "leave", "skip", "cancel", "cant", "cannot", "wont", "shouldnt", "stop", "wait", "rather"];
+const REQUESTS: [&str; 29] = [
+    "say", "tell", "give", "show", "make", "sing", "play", "read", "find", "ask", "call", "send", "turn", "switch",
+    "set", "put", "remind", "explain", "help", "look", "let", "lets", "try", "think", "guess", "describe", "imagine",
+    "pretend", "repeat",
+];
+const IN_AN_ORDER: [&str; 10] =
+    ["keep", "mind", "memorize", "write", "store", "save", "make", "sure", "future", "reference"];
+const LONGEST_YES: usize = 8;
 const PROMISES: [&str; 9] = [
     "ill remember",
     "ill keep that in mind",
@@ -106,21 +130,24 @@ pub(super) fn only_says(said: &str, wanted: &[&str], besides: &[&str]) -> bool {
 }
 
 pub(super) fn says_more_than_yes(said: &str) -> bool {
-    !only_says(said, &AGREES, &BESIDES)
+    !only_says(&said.replace('’', "'").replace("'d ", " would "), &AGREES, &BESIDES)
 }
 
 pub(super) fn consents(said: &str) -> Option<bool> {
     let kept = simple(said);
     let words: Vec<_> = kept.split_whitespace().collect();
-    let asks = said.contains('?');
-    if !says_more_than_yes(said) && (!asks || words.starts_with(&["why", "not"])) {
+    let has = |wanted: &[&str]| words.iter().any(|word| wanted.contains(word));
+    let asks = said.contains('?') && !words.ends_with(&["why", "not"]);
+    if !says_more_than_yes(said) && !asks {
         return Some(true);
     }
-    if words.iter().any(|word| REFUSES.contains(word)) {
+    let after = words.iter().find(|word| !BEFORE_IT.contains(word) && !YES.contains(word));
+    if has(&REFUSES) || after.is_some_and(|word| *word != "but" && HOLDS_BACK.contains(word)) {
         return Some(false);
     }
-    let goes_on = matches!(words.as_slice(), ["yes" | "yeah" | "yep" | "yup", "and", ..]);
-    (goes_on && !asks && !words.contains(&"but")).then_some(true)
+    let begins = words.iter().find(|word| !BEFORE_IT.contains(word)).is_some_and(|word| YES.contains(word));
+    let is_plain = !asks && words.len() <= LONGEST_YES && !has(&HOLDS_BACK) && !has(&REQUESTS);
+    (begins && is_plain).then_some(true)
 }
 
 pub(super) fn promises_to_remember(told: &str) -> bool {
@@ -138,253 +165,102 @@ pub(super) fn is_drawn_from(said: &str, fact: &str) -> bool {
     !asks_to_forget(said) && (told_us(said, fact) || may_guess && mostly_heard)
 }
 
+pub(super) fn tells_something(said: &str) -> bool {
+    let kept = simple(said);
+    let words: Vec<_> = kept.split_whitespace().collect();
+    let first = words.iter().find(|word| !POLITE.contains(word));
+    let points = words.windows(2).any(|pair| {
+        ["remember", "forget", "mind", "note", "down", "of"].contains(&pair[0])
+            && ["what", "how", "who", "where", "everything", "all"].contains(&pair[1])
+    });
+    let news = telling_words(said).iter().filter(|word| !IN_AN_ORDER.contains(&word.as_str())).count();
+    let tells = has_a_word(said, &["i", "we", "is", "are", "was", "were", "am", "has", "have", "called"]) && news > 0;
+    let is_worth_it = tells || news > 2 && has_a_word(said, &["my", "our"]) || news > 0 && asks_to_remember(said);
+    let is_short = said.chars().count() <= LONGEST_NOTE;
+    is_short && is_worth_it && !points && !is_question(said) && !first.is_some_and(|word| REQUESTS.contains(word))
+}
+
+fn only_refuses(said: &str) -> bool {
+    let says_no = ["think", "rather", "want", "mind", "need", "thank"];
+    consents(said) == Some(false) && telling_words(said).iter().all(|word| says_no.contains(&word.as_str()))
+}
+
+fn asks_to_keep(sentence: &str, told: &str) -> bool {
+    let words = simple(sentence).split_whitespace().collect::<Vec<_>>().join(" ");
+    let asks = ["want me to", "shall i", "should i", "may i", "can i"].iter().find_map(|lead| words.strip_prefix(lead));
+    let about_notes = has_a_word(told, &["remember", "note", "notes"]);
+    let keeps = |rest: &str| {
+        let next = rest.split_whitespace().next();
+        next.map_or(about_notes, |word| ["remember", "note"].contains(&word))
+    };
+    sentence.trim_end().ends_with('?') && asks.is_some_and(keeps)
+}
+
+fn denies_keeping(told: &str) -> bool {
+    has_a_word(told, &["remember", "note", "notes", "keep"]) && !promises_to_remember(told)
+}
+
+impl Reply {
+    fn take_back_his_own_question(&mut self, said: &str) -> bool {
+        let told = self.text.clone();
+        let (own, _): (Vec<_>, Vec<_>) =
+            told.split_inclusive(['.', '!', '?']).partition(|sentence| asks_to_keep(sentence, &told));
+        for words in [&mut self.text, &mut self.spoken, &mut self.unsaid] {
+            let left = words.split_inclusive(['.', '!', '?']).filter(|sentence| !asks_to_keep(sentence, &told));
+            *words = left.collect::<String>().trim().into();
+        }
+        for note in own.iter().filter_map(|question| question.split(['"', '“', '”']).nth(1)) {
+            if is_drawn_from(said, note) && !self.facts.iter().any(|fact| is_same(fact, note)) {
+                self.facts.push(note.into());
+            }
+        }
+        !own.is_empty()
+    }
+
+    pub(super) fn say_what_was_kept(&mut self, said: &str) {
+        let has_his_words = self.facts.iter().any(|fact| fact == said.trim()) && !promises_to_remember(&self.text);
+        let is_unclear = self.text.is_empty() || denies_keeping(&self.text) || has_his_words;
+        if asks_to_remember(said) && !self.facts.is_empty() && is_unclear {
+            let notes: Vec<_> = self.facts.iter().map(|fact| quoted(fact)).collect();
+            self.say(&format!("I'll remember: {}.", notes.join(" and ")));
+        }
+    }
+}
+
 impl Brain {
-    pub(super) fn keep_the_promise(saw_a_photo: bool, said: &str, reply: &mut Reply) {
-        let is_for_a_deed = !reply.timers.is_empty() || !asks_to_remember(said) && !reply.does_nothing_else();
-        let is_small_talk = consents(said).is_some() && !asks_to_remember(said);
-        if !reply.facts.is_empty() || is_for_a_deed || is_small_talk || !promises_to_remember(&reply.text) {
+    fn already_knows(&self, said: &str) -> bool {
+        let told = telling_words(said);
+        let denied = negations(said).saturating_sub(usize::from(has_a_word(said, &["forget"])));
+        let says_it = |note: &String| told.is_subset(&telling_words(note)) && denied == negations(note);
+        self.memory.facts().iter().any(says_it)
+    }
+
+    pub(super) fn keep_the_promise(&self, saw_a_photo: bool, waits: bool, said: &str, reply: &mut Reply) {
+        let is_an_order = asks_to_remember(said);
+        let asked = reply.take_back_his_own_question(said);
+        let promised = asked || promises_to_remember(&reply.text);
+        let is_for_a_deed = !reply.timers.is_empty() || !is_an_order && !reply.does_nothing_else();
+        if !reply.facts.is_empty() {
+            if is_an_order && denies_keeping(&reply.text) {
+                reply.say_instead("");
+            }
             return;
         }
-        let is_short = said.chars().count() <= LONGEST_NOTE;
-        if saw_a_photo || is_question(said) || !is_short || telling_words(said).is_empty() {
-            reply.say(NOT_NOTED);
-        } else {
+        if is_for_a_deed || waits && !is_an_order || only_refuses(said) {
+            return;
+        }
+        let may_note = !saw_a_photo && tells_something(said);
+        let is_clear = is_an_order && !has_a_word(said, &["write"]) && !reply.text.ends_with('?');
+        if may_note && (promised || is_clear && !self.already_knows(said)) {
+            if denies_keeping(&reply.text) {
+                reply.say_instead("");
+            }
             reply.facts.push(said.trim().into());
+        } else if promised {
+            reply.say(NOT_NOTED);
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::brain::topics::asks_to_remember;
-
-    const YES: [&str; 50] = [
-        "Yes.",
-        "Yes please.",
-        "Yeah.",
-        "Yep.",
-        "Yup.",
-        "Sure.",
-        "Sure thing.",
-        "Okay.",
-        "OK.",
-        "Okay, do that.",
-        "Of course.",
-        "Yes, of course.",
-        "Of course you can.",
-        "Please do.",
-        "Yes, please do.",
-        "Go ahead.",
-        "Yeah, go ahead.",
-        "Do it.",
-        "Do that, please.",
-        "Absolutely.",
-        "Definitely.",
-        "Certainly.",
-        "Yes, thank you.",
-        "Yes, thanks.",
-        "Yes, that would be great.",
-        "That would be great.",
-        "That would be nice.",
-        "Sounds good.",
-        "Good idea.",
-        "I'd like that.",
-        "Mm-hmm.",
-        "Uh-huh.",
-        "Oh yes.",
-        "Oh, sure.",
-        "Yes, you can.",
-        "Yes, you should.",
-        "Yes, Clank.",
-        "Hey Clank, yes.",
-        "Clank, yes please.",
-        "Remember that.",
-        "Please remember that.",
-        "Yes, remember that.",
-        "Yes, save that.",
-        "Yes, keep it.",
-        "Yes, note it down.",
-        "Yes, I want that.",
-        "Yes, and she lives in Oslo.",
-        "Why not.",
-        "Yes, yes.",
-        "Yes, that's right.",
-    ];
-    const NO: [&str; 24] = [
-        "No.",
-        "No thanks.",
-        "No, thank you.",
-        "Nope.",
-        "Nah.",
-        "Not now.",
-        "Not yet.",
-        "Not really.",
-        "Yes, but don't.",
-        "Yes, but not now.",
-        "Sure, but don't remember it.",
-        "Okay, but don’t.",
-        "Don't.",
-        "Please don't.",
-        "Don't remember that.",
-        "Of course not.",
-        "Absolutely not.",
-        "Definitely not.",
-        "I'd rather you didn't.",
-        "I don't think so.",
-        "Never.",
-        "Never mind.",
-        "Forget it.",
-        "No, go ahead without it.",
-    ];
-    const SOMETHING_ELSE: [&str; 16] = [
-        "A week.",
-        "On Saturday.",
-        "Her name is Ellen.",
-        "What's the weather?",
-        "Why?",
-        "What do you mean?",
-        "Okay, turn the lamp on.",
-        "Okay, what's the weather?",
-        "Please remind me tomorrow.",
-        "Go ahead and tell me a joke.",
-        "Sure is cold today.",
-        "Yesterday was fun.",
-        "Right, so about dinner.",
-        "Do you remember my birthday?",
-        "I like that song.",
-        "Mumble.",
-    ];
-
-    fn misread(said: &[&'static str], meant: Option<bool>) -> Vec<String> {
-        let wrong = said.iter().filter(|said| consents(said) != meant);
-        wrong.map(|said| format!("{said} -> {:?}", consents(said))).collect()
-    }
-
-    #[test]
-    fn a_natural_yes_is_a_yes() {
-        let lost = misread(&YES, Some(true));
-        assert!(lost.is_empty(), "{} of {} are lost: {lost:#?}", lost.len(), YES.len());
-    }
-
-    #[test]
-    fn a_no_stays_a_no_however_kindly_it_is_said() {
-        let wrong = misread(&NO, Some(false));
-        assert!(wrong.is_empty(), "{wrong:#?}");
-    }
-
-    #[test]
-    fn nothing_but_a_yes_is_ever_taken_for_one() {
-        let taken: Vec<_> = NO.iter().chain(&SOMETHING_ELSE).filter(|said| consents(said) == Some(true)).collect();
-        assert!(taken.is_empty(), "{taken:#?}");
-    }
-
-    #[test]
-    fn an_answer_to_something_else_is_not_a_no() {
-        let wrong = misread(&SOMETHING_ELSE, None);
-        assert!(wrong.is_empty(), "{} of {}: {wrong:#?}", wrong.len(), SOMETHING_ELSE.len());
-    }
-
-    #[test]
-    fn every_way_to_tell_him_to_keep_something_is_an_order() {
-        let missed: Vec<_> = [
-            "Remember that I'm allergic to nuts",
-            "Hey Clank, remember I like tea",
-            "Can you remember that I like tea?",
-            "I want you to remember that Kim is vegan",
-            "My sister comes on Saturday, remember that.",
-            "Do remember that I like tea",
-            "Memorize this: the bins go out on Monday",
-            "Note down that I'm allergic to nuts",
-            "Please note that I'm vegan",
-            "Could you note down that the bins go out on Monday?",
-            "Make a note that I'm allergic to nuts",
-            "Make a note of that",
-            "Write down that Kim is vegan",
-            "Write this down: the bins go out on Monday",
-            "Keep in mind that I'm allergic to nuts",
-            "Keep that in mind",
-            "Don't forget that I'm allergic to nuts",
-            "Don’t forget that I'm vegan",
-            "Do not forget that I'm vegan",
-            "Never forget that I'm allergic to nuts",
-        ]
-        .into_iter()
-        .filter(|said| !asks_to_remember(said))
-        .collect();
-        assert!(missed.is_empty(), "{} are missed: {missed:#?}", missed.len());
-    }
-
-    #[test]
-    fn talk_about_remembering_is_not_an_order() {
-        let taken: Vec<_> = [
-            "Do you remember when we talked about Rome?",
-            "Do you remember my sister?",
-            "Hey Clank, do you still remember my name?",
-            "Did you remember that I like tea?",
-            "What do you remember about me?",
-            "Remember when we went to Rome?",
-            "I can't remember his name",
-            "I don't remember where I parked",
-            "I remember the summer of 1987",
-            "Don't remember that",
-            "You don't need to remember that",
-            "I'll never forget that day",
-            "I always forget my keys",
-            "Did you forget that I like tea?",
-            "Forget that I like tea",
-            "She left me a note",
-            "What does the note say?",
-            "I want to write a book",
-        ]
-        .into_iter()
-        .filter(|said| asks_to_remember(said))
-        .collect();
-        assert!(taken.is_empty(), "{} are taken for orders: {taken:#?}", taken.len());
-    }
-
-    #[test]
-    fn he_notices_that_he_promised_to_remember() {
-        let missed: Vec<_> = [
-            "I'll remember that.",
-            "I’ll remember that.",
-            "I will remember that.",
-            "Noted, I'll remember that.",
-            "Got it, I'll remember.",
-            "I will keep that in mind.",
-            "I'll keep it in mind.",
-            "I have noted it.",
-            "I've noted that.",
-            "Noted. I will not suggest meat or fish again.",
-            "I've made a note of that.",
-            "I'll make a note of it.",
-            "I won't forget.",
-            "Peanuts are poison to you. I won't forget that.",
-        ]
-        .into_iter()
-        .filter(|told| !promises_to_remember(told))
-        .collect();
-        assert!(missed.is_empty(), "{} are missed: {missed:#?}", missed.len());
-    }
-
-    #[test]
-    fn talk_without_a_promise_is_left_alone() {
-        for told in [
-            "I remember that film.",
-            "I can't remember his name.",
-            "I won't remember that.",
-            "I haven't noted it.",
-            "I have no note of that.",
-            "Want me to remember this?",
-            "Remember to drink water.",
-            "You will remember it later.",
-            "Keep in mind that it rains.",
-            "I'll remind you in ten minutes.",
-            "He was a noted painter.",
-            "Forget about it.",
-            "Tea it is.",
-        ] {
-            assert!(!promises_to_remember(told), "{told}");
-        }
-    }
-}
+mod tests;

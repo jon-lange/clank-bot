@@ -217,3 +217,49 @@ fn a_person_forgets_only_their_own_note() {
     let left = notes_sent(&calls, "loves peanuts");
     assert!(left.len() == 1 && left[0].contains("Sam"), "{left:?}");
 }
+
+#[test]
+fn one_yes_takes_only_the_note_he_named() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, calls) = brain(&folder, &[PEANUTS, PEANUTS, GIN, HM]);
+    tells(&mut clank, "Sam", "Remember that I love peanuts");
+    tells(&mut clank, "Alex", "Remember that I love peanuts");
+    clank.memory.keep([], (1..99).map(|number| format!("Trivia number {number}"))).unwrap();
+    let told = tells(&mut clank, "Kim", KEEP_GIN);
+    assert!(told.ends_with("and forget Sam's \"loves peanuts\"?"), "{told}");
+    tells(&mut clank, "Kim", "Yes.");
+    tells(&mut clank, "Kim", "Hello");
+    let left = notes_sent(&calls, "loves peanuts");
+    assert!(left.len() == 1 && left[0].contains("Alex"), "{left:?}");
+    assert_eq!((clank.memory.notes().len(), notes_sent(&calls, "gin").len()), (100, 1));
+}
+
+#[test]
+fn someone_elses_note_goes_only_after_its_owner_is_named() {
+    let folder = tempfile::tempdir().unwrap();
+    let gone = "[neutral] Gone. [drop: loves peanuts]";
+    let (mut clank, calls) = brain(&folder, &[PEANUTS, PEANUTS, gone, HM]);
+    tells(&mut clank, "Sam", "Remember that I love peanuts");
+    tells(&mut clank, "Alex", "Remember that I love peanuts");
+    let told = tells(&mut clank, "Kim", "Forget that I love peanuts");
+    assert_eq!(told, "Shall I forget this: Sam's \"loves peanuts\"?");
+    assert_eq!(clank.memory.notes().len(), 2, "a note went before the yes");
+    tells(&mut clank, "Kim", "Yes.");
+    tells(&mut clank, "Kim", "Hello");
+    let left = notes_sent(&calls, "loves peanuts");
+    assert!(left.len() == 1 && left[0].contains("Alex"), "{left:?}");
+}
+
+#[test]
+fn a_new_offer_to_someone_else_ends_the_first_and_never_mixes_the_names() {
+    let folder = tempfile::tempdir().unwrap();
+    let answers = ["[happy] Salad. [maybe: is a vegan]", "[happy] Oh. [maybe: has a dog]", HM];
+    let (mut clank, calls) = brain(&folder, &answers);
+    tells(&mut clank, "Kim", "I'm a vegan");
+    let told = tells(&mut clank, "Sam", "I have a dog");
+    assert_eq!(told, "Oh. Want me to remember this: \"has a dog\"?");
+    tells(&mut clank, "Sam", "Yes.");
+    tells(&mut clank, "Sam", "Hello");
+    assert_eq!(kept(&clank), ["has a dog"]);
+    assert!(notes_sent(&calls, "has a dog")[0].contains("Sam"));
+}

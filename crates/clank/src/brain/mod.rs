@@ -9,6 +9,7 @@ mod keeping;
 pub mod memory;
 mod notes;
 mod offers;
+mod orders;
 mod promises;
 mod strangers;
 mod thinking;
@@ -102,7 +103,7 @@ Example, if they say \"watch my print\": [curious] Point me at it. I'll keep an 
 finished.] [when: fails | Your print looks like spaghetti. Go look.] This needs no \
 photo. Do it at once even when you see no printer yet, and never tell them to ask again.
 If the person tells you to remember something, end with [remember: the fact]. If they only mention a lasting fact about themselves that you don't know yet, answer \
-as if you would not keep it and end with [maybe: the fact]: they are then asked for you. Without one of these two endings, never say that you noted something or will remember it.
+and say nothing about keeping it, and end with [maybe: the fact]: they are then asked for you. Without one of these two endings, never say that you noted something or will remember it.
 If they ask you to forget something you remember, end with [drop: that note], word for word as it is in quotes below. If no note fits, say so and write no ending. \
 A face is not a note: you can forget it with [forget: name], as above. If a new fact makes one of that person's notes untrue, such as a new town, write its [drop] too, next to the [remember] or [maybe]: they are then asked before it goes.
 What you remember are notes, and they can be wrong. Never give a dose of medicine, from a note or from yourself: point to the package, a \
@@ -444,6 +445,8 @@ pub fn excuse(problem: &anyhow::Error) -> String {
 mod feature_tests;
 #[cfg(test)]
 mod harm_tests;
+#[cfg(test)]
+mod keep_talk_tests;
 #[cfg(test)]
 mod keep_tests;
 #[cfg(test)]
