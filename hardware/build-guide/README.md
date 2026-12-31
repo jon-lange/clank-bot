@@ -368,13 +368,13 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 21. Plug in the head
 
-**You need:** Micro USB cable, the cables from the neck. For straight USB plugs also the USB ear and one small white ring.
+**You need:** Micro USB cable, the cables from the neck, the USB ear, one small white ring.
 
 ![Plug in the head](21-plug-in-the-head.gif)
 
 1. Pi power: tilt the plug in from behind at the top edge, then push it down.
 2. Micro USB into the motor board. Leave its other end loose for now.
-3. Straight plugs? Slip a small white ring onto the USB ear from its peg side. Then bring the motor board's and the sound board's cable out through the USB ear. Click the ear on.
+3. Slip a small white ring onto the USB ear from its peg side. Then bring the motor board's and the sound board's cable out through the USB ear. Click the ear on.
 4. Both USB plugs go in at the side, on the left when you look at his face: motor board and sound.
 5. Nodding motor: orange to the wire from 10, red to 6 volts, brown to minus.
 6. 6 volts must not touch the Pi or the motor board. Look once more.

@@ -145,7 +145,7 @@ For a Bambu P1S with a 0.4 mm nozzle, in PETG. PLA is fine for trying the fit, b
 motors, so don't build the robot from it. The thin white parts can be PLA. Any printer with a bed that large can use the
 same files.
 
-A new robot needs the six plates marked **Yes**, in this order:
+A new robot needs the seven plates marked **Yes**, in this order:
 
 | Plate, in `print/` | Print it? | Time | PETG | M2.5 insert holes |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ A new robot needs the six plates marked **Yes**, in this order:
 | `2-robot/plate-3`, head back, head frame, Pi feet, neck | **Yes** | 3 h 38 | 97 g | Yes: the neck post |
 | `2-robot/plate-4`, screen rings and small parts | **Yes** | 1 h 06 | 23 g | No |
 | `2-robot/plate-5`, the white lines and rings | **Yes, in white** | 16 min | 5 g | No |
-| `3-usb-ear/plate-1`, two ears | Only for straight USB plugs | 33 min | 10 g | No |
+| `3-usb-ear/plate-1`, two ears | **Yes** | 33 min | 10 g | No |
 | `1-fit-test/plate-1`, screen window, openings, Pi feet | Only to try the fit first | 2 h 12 | 46 g | Yes: the power opening test |
 | `1-fit-test/plate-2`, neck, and the nine small parts again | Only to try the fit first | 2 h 26 | 54 g | Yes: the neck test |
 | `4-taller-head/plate-3`, shorter Pi feet | Only if your screen and Pi are [over 25.5 mm](#screen-rings-and-pi-feet) | 17 min | 2 g | No |
