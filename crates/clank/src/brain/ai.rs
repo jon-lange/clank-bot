@@ -277,6 +277,7 @@ impl Ais {
             errand.check()?;
             eprintln!("{}: {} can't answer ({problem}), so {} is asked.", Step::Thinking, now.name, other.name);
             answer = ask(other).or(answer);
+            errand.check()?;
         }
         answer
     }

@@ -59,8 +59,9 @@ back at you. It passes after a few seconds, or when you touch his screen.
 | Hold up an open palm | He stops talking. While he is still thinking, he drops your question: he says nothing about it, forgets it, and leaves undone whatever he had not started yet. The same happens if you stop him in his first sentence, while the rest of his answer is still on its way: a timer he just promised may not be set, so ask again. To stop him again, lower your hand first |
 | Thumbs up, while he listens | Yes |
 
-He sees your hands only while he can see your face. While he takes a photo, for about a second, he can't see your palm: press the
-button or touch the screen instead. A message to a Bot or an order to a lamp that is already on its way can't be called back.
+He sees your hands only while he can see your face. While he takes a photo, for about a second, he can't see your palm: press
+the button or touch the screen instead. What is already on its way can't be called back: your question to the AI, a message
+to a Bot or an order to a lamp. It stays on the list of what he sent.
 
 ## What he can and can't recognize
 

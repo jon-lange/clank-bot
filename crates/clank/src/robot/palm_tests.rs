@@ -413,3 +413,28 @@ fn while_he_speaks_a_palm_only_makes_him_quiet() {
     assert_eq!((clank.shared.phase(), clank.shared.view().caption.as_str()), (Phase::Speaking, "In Peru."));
     assert!(events.try_recv().is_err());
 }
+
+struct Down;
+
+impl Ai for Down {
+    fn model(&self) -> &str {
+        "down"
+    }
+    fn ask(&self, _: &str, _: &[Turn], _: Option<&[u8]>) -> Result<String> {
+        Err(crate::Plain::error("My AI account is out of credit or too busy."))
+    }
+}
+
+#[test]
+fn a_palm_while_the_backup_ai_thinks_leaves_him_without_guilt() {
+    let mut room = room("where is Lima?");
+    let (_late, never) = std::sync::mpsc::channel();
+    let backup = Stuck(palm(&room.clank), Mutex::new(never));
+    let first = Choice { name: "Grok".into(), ai: Arc::new(Down) };
+    let all = vec![first, Choice { name: "ChatGPT".into(), ai: Arc::new(backup) }];
+    room.clank.brain.ais = Ais::open(all, room.folder.path().join("two.json")).unwrap();
+    room.clank.handle(Event::Talk);
+    room.clank.own_up();
+    assert_eq!(room.clank.shared.view().guilt, None);
+    assert_eq!(room.left_behind(), [""; 0]);
+}
