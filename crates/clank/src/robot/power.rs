@@ -1,6 +1,6 @@
 use crate::faults::Step;
 use crate::robot::{Robot, Shared};
-use crate::state::{Card, Phase, Rest, Sender};
+use crate::state::{Card, Phase, Rest, Sender, View};
 use anyhow::Result;
 use std::sync::mpsc::channel;
 use std::time::Duration;
@@ -44,13 +44,9 @@ pub(super) fn turn_off_within(
 }
 
 impl Shared {
-    pub(super) fn show_goodbye(&self) -> &'static str {
-        let words = goodbye(self.on_own_pi());
-        self.change(|view| {
-            view.card = Some(Card { title: words.into(), text: String::new(), from: Sender::Clank });
-            (view.photo, view.guilt, view.rest) = (None, None, Rest::Awake);
-        });
-        words
+    pub(super) fn show_only_the_goodbye(&self, view: &mut View) {
+        view.card = Some(Card { title: goodbye(self.on_own_pi()).into(), text: String::new(), from: Sender::Clank });
+        (view.photo, view.guilt, view.rest) = (None, None, Rest::Awake);
     }
 }
 
@@ -69,8 +65,7 @@ impl Robot {
         if !self.shared.begin_off() {
             return Ok(());
         }
-        let words = self.shared.show_goodbye();
-        self.speak("", words);
+        self.speak("", goodbye(self.shared.on_own_pi()));
         self.mind.interrupted = false;
         let done = self.shared.faults.check(Step::TurningOff, (self.power_off)());
         if done.is_err() {

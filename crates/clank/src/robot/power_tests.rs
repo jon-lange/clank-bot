@@ -72,6 +72,21 @@ fn the_goodbye_shows_at_once_even_while_he_is_busy_or_asleep() {
     }
 }
 
+#[test]
+fn nothing_he_still_finishes_takes_the_goodbye_off_the_screen_before_he_is_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let (clank, _events, _, _) = robot(&folder, "");
+    clank.shared.press_turn_off();
+    let words = clank.shared.view().card.unwrap().title;
+    clank.shared.change(|view| {
+        view.caption = "You: hello".into();
+        (view.card, view.photo, view.rest) = (None, Pixmap::new(4, 4).map(Arc::new), Rest::Night);
+    });
+    let view = clank.shared.view();
+    assert_eq!(view.card.map(|card| card.title), Some(words), "someone could unplug him too early");
+    assert!(view.photo.is_none() && view.rest == Rest::Awake);
+}
+
 struct Nothing;
 
 impl Ears for Nothing {
@@ -172,6 +187,6 @@ fn his_last_words_stay_long_enough_to_read_before_the_shutdown_begins() {
 #[test]
 fn on_a_computer_his_goodbye_does_not_ask_to_unplug_it() {
     let (shared, _, _folder) = computer(false);
-    assert_eq!(shared.show_goodbye(), "Good night.");
+    shared.press_turn_off();
     assert_eq!(shared.view().card.unwrap().title, "Good night.");
 }

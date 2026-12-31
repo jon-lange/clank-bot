@@ -141,6 +141,9 @@ impl Shared {
             (None, Some(bot)) => format!("You're talking to {}", title(bot)),
             _ => String::new(),
         };
+        if self.goes_off() {
+            self.show_only_the_goodbye(&mut view);
+        }
         view
     }
 
@@ -194,9 +197,6 @@ impl Shared {
     }
 
     pub fn clear(&self) {
-        if self.goes_off() {
-            return;
-        }
         self.change(|view| {
             (view.card, view.photo, view.guilt) = (None, None, None);
             view.caption.clear();
@@ -254,7 +254,6 @@ impl Shared {
             }
             *off = Off::Asked(Instant::now());
         }
-        self.show_goodbye();
         self.quit();
     }
 
@@ -300,6 +299,7 @@ impl Shared {
     pub fn stay_on(&self) {
         *lock(&self.off) = Off::No;
         self.leaving.store(false, Ordering::Relaxed);
+        self.change(|view| view.rest = Rest::Awake);
         self.clear();
     }
 

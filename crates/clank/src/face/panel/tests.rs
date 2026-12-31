@@ -94,6 +94,21 @@ fn a_long_press_opens_the_panel_before_the_finger_lifts_and_lifting_it_does_noth
 }
 
 #[test]
+fn wiping_or_stroking_his_screen_is_a_touch_and_never_opens_the_panel() {
+    let mut desk = Desk::new();
+    desk.step(true, TURN_OFF);
+    for stroke in 0..20 {
+        desk.wait(150, true, if stroke % 2 == 0 { CANCEL } else { TURN_OFF });
+    }
+    desk.step(false, None);
+    assert!(!desk.panel.is_open(), "a cloth opened it");
+    assert_eq!(desk.asked(), ["talk"]);
+    desk.step(true, TURN_OFF);
+    desk.wait(2100, true, Some((385.0, 262.0)));
+    assert!(desk.panel.is_open(), "a finger that rolls a little opened nothing");
+}
+
+#[test]
 fn it_opens_while_he_sleeps_talks_or_is_muted() {
     let states = [
         View { rest: Rest::Night, ..View::default() },

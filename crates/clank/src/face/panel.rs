@@ -5,6 +5,7 @@ use crate::state::View;
 use std::time::{Duration, Instant};
 
 const HOLD: Duration = Duration::from_secs(2);
+const STRAY: f32 = 80.0;
 const STAYS: Duration = Duration::from_secs(10);
 const LEFT: f32 = 44.0;
 const TALL: f32 = 200.0;
@@ -45,9 +46,13 @@ impl Choice {
 enum Hand {
     #[default]
     Up,
-    Touching(Instant),
+    Touching(Instant, Option<(f32, f32)>),
     Choosing(Option<Choice>),
     Spent,
+}
+
+fn strayed(from: Option<(f32, f32)>, at: Option<(f32, f32)>) -> bool {
+    from.zip(at).is_some_and(|(from, at)| (from.0 - at.0).hypot(from.1 - at.1) > STRAY)
 }
 
 #[derive(Default)]
@@ -74,8 +79,12 @@ impl Panel {
                 self.closes = Some(now + STAYS);
                 Hand::Choosing(at.and_then(Choice::at))
             }
-            (Hand::Up, true) => Hand::Touching(now),
-            (Hand::Touching(since), true) if now.duration_since(since) >= HOLD => {
+            (Hand::Up, true) => Hand::Touching(now, at),
+            (Hand::Touching(_, from), true) if strayed(from, at) => {
+                robot.touch();
+                Hand::Spent
+            }
+            (Hand::Touching(since, _), true) if now.duration_since(since) >= HOLD => {
                 self.closes = Some(now + STAYS);
                 Hand::Spent
             }
@@ -83,7 +92,7 @@ impl Panel {
                 Hand::Choosing(choice.filter(|choice| at.is_some_and(|at| Choice::at(at) == Some(*choice))))
             }
             (hand, true) => hand,
-            (Hand::Touching(_), false) => {
+            (Hand::Touching(..), false) => {
                 robot.touch();
                 Hand::Up
             }
