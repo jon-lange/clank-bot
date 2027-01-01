@@ -8,7 +8,7 @@ Touched Talk::touch(bool speaker_busy, int64_t landed_us) {
     if (phase_ == Phase::Lost) {
         return Touched::Nothing;
     }
-    const bool interrupts = phase_ == Phase::Speaking || (speaker_busy && phase_ != Phase::Idle);
+    const bool interrupts = phase_ == Phase::Speaking || (speaker_busy && phase_ != Phase::Idle && !microphone_);
     const bool same = landed_us - last_contact_ < kOneTouchUs && landed_us - stroke_began_ < kLongestStrokeUs;
     last_contact_ = std::max(last_contact_, landed_us);
     if (!same) {

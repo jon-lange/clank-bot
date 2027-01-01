@@ -79,8 +79,8 @@ switch the microphone and the motors off.
 1. It is closed, and its chip is switched off, until someone touches this body.
 2. After a touch, the computer has 10 seconds to answer with a `state` other than `idle`. From then on `mic` true opens the
    microphone. Clank himself starts no talk for a touch older than 5 seconds.
-3. The talk ends at `idle`, at a touch that stops it, or when the link is lost. The microphone closes. The next one needs
-   a new touch. Clank doesn't answer what he heard before a touch stopped him.
+3. The talk ends at `idle`, at a touch that stops it, or when the link is lost. The microphone closes. A touch closes an
+   open one at once, without waiting for the computer. The next one needs a new touch. Clank doesn't answer what he heard before a touch stopped him.
 4. Without such a talk, `mic` true does nothing.
 5. A finger that comes back within 0.4 seconds after it lifted is still the same touch, so petting his head starts a talk
    and doesn't end it. Whoever taps on without such a pause ends the talk after 3 seconds. A touch that silences him

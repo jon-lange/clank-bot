@@ -170,7 +170,14 @@ static void a_touch_interrupts_speech() {
     check(talk.touch(true, 3) == Touched::Interrupt, "a touch while he speaks interrupts");
     talk.computer_says(Phase::Listening, true, 4);
     check(talk.microphone(), "the talk goes on after an interruption");
-    check(talk.touch(true, 5) == Touched::Interrupt, "the last sound still counts as speech");
+}
+
+static void a_touch_closes_an_open_microphone_even_if_he_just_spoke() {
+    Talk talk = talking();
+    talk.computer_says(Phase::Speaking, false, 1'000'000);
+    talk.computer_says(Phase::Listening, true, 2'000'000);
+    check(talk.touch(true, 3'000'000) == Touched::Stop, "a touch while he listens again does not stop him");
+    check(!talk.microphone(), "the microphone waits for the computer to close it");
 }
 
 static void an_old_touch_is_no_permission() {
@@ -356,6 +363,7 @@ int main(int, char** arguments) {
     closing_it_for_a_moment_does_not_win_more_time();
     a_whole_talk_ends_even_if_he_keeps_speaking();
     a_touch_interrupts_speech();
+    a_touch_closes_an_open_microphone_even_if_he_just_spoke();
     an_old_touch_is_no_permission();
     a_lost_link_closes_it();
     muted_closes_it();
