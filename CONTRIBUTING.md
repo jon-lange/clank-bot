@@ -19,6 +19,7 @@ You don't need to have built one. Useful right now:
 | `crates/clank-motion` | How the head moves and where it must stop, shared with the motor board |
 | `firmware` | The motor board's program, and an emulated chip to test it on |
 | `hardware` | Parts, wiring, 3D model and print files |
+| `hardware/soundboard` | The sound board you build yourself: guide, holder and its program |
 | `deploy` | Setup for the Raspberry Pi |
 | `docs` | How to use him, set him up and fix him |
 

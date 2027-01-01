@@ -196,7 +196,7 @@ Building with a coding agent? Give it this:
 | **Cooling and power** | Active Cooler, 27 W supply | Same |
 | **Memory card** | 32 GB | 64 GB |
 | **Screen** | HyperPixel 4.0 Square Touch | Same |
-| **Microphone and speaker** | Any USB ones | reSpeaker Lite and a small speaker |
+| **Microphone and speaker** | Any USB ones | reSpeaker Lite and a small speaker, or [a sound board you build yourself](hardware/soundboard/README.md) |
 | **Camera** | None, but he can't see you | Camera Module 3 Wide |
 | **Movement** | None | Two servos, a motor board and a 6 V supply |
 | **Body** | None | 3D printed, about 350 g of PETG |

@@ -22,6 +22,7 @@ jobs:
             ~/.cargo/git
             target
             firmware/target
+            hardware/soundboard/firmware/target
           key: check-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: check-
       - run: scripts/check.sh

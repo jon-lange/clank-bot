@@ -8,6 +8,7 @@ cargo clippy --package clank --quiet -- -D warnings
 cargo test --workspace --all-features --quiet
 scripts/firmware-build.sh --current
 bodies/stackchan/test.sh
+hardware/soundboard/firmware/test.sh
 cd firmware
 cargo fmt --check
 cargo clippy --release --quiet -- -D warnings

@@ -131,6 +131,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 10. Need another ring? Lift off the frame, take out the memory card, the camera screws and the feet, then lift the block out. Lay the ring in and start again at point 3.
 11. All good? Lift the frame off and tighten the four feet, a little each. Fit the camera screws if you left them out.
 
+![A real one: the Pi and the camera in the head front, with all four feet on. The upper two camera screws are still missing here](06-pi-in-the-head.png)
+
 > It is a close fit. If the block catches, lift it out and tilt it again. Don't force it. Hold it by the edges of the screen.
 >
 > The frame rocks or stands off? The rings are too thick: use a thinner one, as in [the table](../README.md#screen-rings-and-pi-feet). The screen moves when you tilt the head? Use a thicker one. Never pull a gap closed with screws.
@@ -178,6 +180,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 10. At the head end, split minus in two: one for G, one for the nodding motor.
 11. Jumper sockets at the head end: on the G half of minus, on the turn signal (9) and on the button (11). One more jumper goes from 10 to the nodding motor.
 12. Each motor gets a 3-pin plug that matches its own: red to 6 V, brown to minus, orange to its signal wire. The turning motor's is in the base, the nodding motor's in the head.
+
+![The real power socket in its printed plate, seen from the back: the nut is on, the wires are not soldered yet](08-power-socket.png)
 
 > **Never put a loose jumper socket on a 6 V wire.** It would fit straight onto the motor board.
 >
@@ -250,6 +254,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ![Where the weights go: 22 in a layer at 16 x 19 mm, 20 in a layer at 17 x 20 mm](12-weights.png)
 
+![A real first layer: 22 weights, with all the screw posts free](12-first-layer.png)
+
 ![The deck: four screws, and no gap between the deck and the posts](12-deck.png)
 
 > Pack the steel tight, right up to the deck. It keeps him from tipping over.
@@ -285,6 +291,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 > Before you give it power, check that no metal screw head touches a part or a solder point on the sound board. Use your smallest M2 heads here.
 >
 > Using a USB microphone and speaker for now? Skip the sound board and fit only the fuse tray.
+>
+> Building the sound board yourself instead? Follow [its own guide](../soundboard/README.md). It has another holder, which also carries the fuse.
 
 ## 15. Fit the neck and turning motor
 

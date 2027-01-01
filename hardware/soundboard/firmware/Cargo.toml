@@ -1,0 +1,53 @@
+[package]
+name = "clank-sound"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "clank-sound"
+test = false
+bench = false
+
+[[bin]]
+name = "clank-sound-check"
+test = false
+bench = false
+
+[dependencies]
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", default-features = false, features = ["max-interface-count-5"] }
+heapless = "0.9"
+
+[target.'cfg(target_os = "none")'.dependencies]
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+embassy-executor = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401" }
+embassy-futures = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401" }
+embassy-rp = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = ["critical-section-impl", "executor-thread", "rp235xa", "time-driver", "unstable-pac"] }
+embassy-time = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401" }
+panic-reset = "0.1"
+pio = "0.4"
+portable-atomic = { version = "1", features = ["critical-section"] }
+static_cell = "2"
+
+[dev-dependencies]
+anyhow = "1"
+critical-section = { version = "1", features = ["std"] }
+embassy-usb = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", default-features = false, features = ["test-utils"] }
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+too_many_lines = "deny"
+allow_attributes_without_reason = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+[workspace]

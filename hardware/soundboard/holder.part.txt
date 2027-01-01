@@ -1,0 +1,64 @@
+partdown 3
+part "Sound and Pico holder" {
+  material "PETG"
+  color "#232427"
+  made by print(walls: 3, infill: 25)
+  // Stands on the deck's two raised screw places and on the speaker clamp's foot, 2.6 above the deck.
+  // The HAT leans 10 degrees back in two slots, microphones out. The Pico lies chips down on foam tape, pins up. The fuse is taped on in front, or its tray is screwed on there.
+  sketch p on xy(18.1 mm) {
+    fuse_side = rect(20 mm, 34 mm, center: [21.2 mm, -23.5 mm], corner: 2 mm) + rect(25 mm, 38 mm, center: [23.7 mm, -9 mm], corner: 2 mm)
+    hat_side = polygon([[11.200 mm, 8.000 mm], [24.000 mm, -14.000 mm], [42.576 mm, -15.960 mm], [47.911 mm, -13.003 mm], [14.944 mm, 46.472 mm], [9.609 mm, 43.514 mm], [8.000 mm, 29.000 mm], [11.200 mm, 29.000 mm]])
+    ring = rect(28.4 mm, 6.6 mm, center: [1 mm, -33.7 mm], corner: 1 mm) + rect(2.4 mm, 62 mm, center: [-12 mm, -4 mm])
+    arms = rect(8.6 mm, 15.8 mm, center: [-8.9 mm, 21.1 mm], corner: 1 mm) + rect(8.6 mm, 15.8 mm, center: [8.9 mm, 21.1 mm], corner: 1 mm)
+    all = fuse_side + hat_side + ring + arms - rect(13.2 mm, 14 mm, center: [0, 25.3 mm]) - rect(12 mm, 20 mm, center: [21.3 mm, -24.5 mm], corner: 2 mm) - polygon([[16.000 mm, 20.000 mm], [23.500 mm, 8.500 mm], [28.500 mm, 8.500 mm], [17.500 mm, 29.000 mm]])
+  }
+  plate = extrude(p, 3.4 mm)
+  // Low bar between the two sides, under the Pico, midway between the heads of the speaker clamp's two screws
+  sketch cb on xy(18.1 mm) { b = rect(23 mm, 2.4 mm, center: [0 mm, 0 mm]) }
+  cross_bar = extrude(cb, 2.2 mm)
+  // Two slots for the HAT's lower corners, with a post behind each
+  sketch lf on place(origin: [50.8556 mm, -12.3741 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [-0.400 mm, -7.100 mm], [-0.400 mm, 2.900 mm], [-9.000 mm, 2.900 mm]]) }
+  left_floor = extrude(lf, 6.6 mm)
+  // Lower here, so that the white socket may stand over the board's edge
+  sketch lg on place(origin: [47.7043 mm, -6.6891 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [-0.400 mm, -7.100 mm], [-0.400 mm, -0.200 mm], [-9.000 mm, -0.200 mm]]) }
+  left_floor_end = extrude(lg, 1.7 mm)
+  sketch ls on place(origin: [50.8556 mm, -12.3741 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [8.200 mm, -7.100 mm], [8.200 mm, -1.000 mm], [5.000 mm, 2.900 mm], [-9.000 mm, 2.900 mm]]) }
+  left_side = extrude(ls, 1.4 mm)
+  sketch ll on place(origin: [50.8556 mm, -12.3741 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, 0.500 mm], [5.000 mm, 0.500 mm], [5.000 mm, 1.700 mm], [3.800 mm, 2.900 mm], [-9.000 mm, 2.900 mm]]) }
+  left_lip = extrude(ll, 6.5 mm)
+  sketch lp on place(origin: [50.8556 mm, -12.3741 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [29.600 mm, -7.100 mm], [29.600 mm, -1.700 mm], [22.700 mm, -1.700 mm], [21.200 mm, -3.200 mm], [7.000 mm, -3.200 mm], [5.500 mm, -1.700 mm], [-9.000 mm, -1.700 mm]]) }
+  left_post = extrude(lp, 8.2 mm)
+  sketch rf on place(origin: [21.4761 mm, 40.6278 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [-0.400 mm, -7.100 mm], [-0.400 mm, -0.300 mm], [-9.000 mm, -0.300 mm]]) }
+  right_floor = extrude(rf, 8.2 mm) 
+  sketch rs on place(origin: [18.1309 mm, 46.6627 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [4.000 mm, -7.100 mm], [4.000 mm, 1.900 mm], [3.000 mm, 2.900 mm], [-9.000 mm, 2.900 mm]]) }
+  right_side = extrude(rs, 1.3 mm)
+  sketch rl on place(origin: [20.6520 mm, 42.1147 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, 0.500 mm], [5.000 mm, 0.500 mm], [5.000 mm, 1.700 mm], [3.800 mm, 2.900 mm], [-9.000 mm, 2.900 mm]]) }
+  right_lip = extrude(rl, 6.5 mm)
+  sketch rp on place(origin: [21.4761 mm, 40.6278 mm, 21.4279 mm], z: [-0.48481, 0.87462, 0.00000], x: [-0.15188, -0.08419, 0.98481]) { f = polygon([[-9.000 mm, -7.100 mm], [29.600 mm, -7.100 mm], [29.600 mm, -1.700 mm], [22.700 mm, -1.700 mm], [21.200 mm, -3.200 mm], [7.000 mm, -3.200 mm], [5.500 mm, -1.700 mm], [-9.000 mm, -1.700 mm]]) }
+  right_post = extrude(rp, 6.9 mm)
+  // Walls round the Pico
+  sketch ck on xy(21.5 mm) { c = rect(1.5 mm, 50 mm, center: [-11.65 mm, -8.6 mm]) + rect(1.5 mm, 6.8 mm, center: [11.65 mm, 13 mm]) + rect(3.6 mm, 1.8 mm, center: [-8.8 mm, 18.9 mm]) + rect(3.6 mm, 1.8 mm, center: [8.8 mm, 18.9 mm]) }
+  walls = extrude(ck, 1.8 mm)
+  // Two low hooks over the Pico's far end
+  sketch hk on place(origin: [-7 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0]) { h = polygon([[-36.100 mm, 21.000 mm], [-34.100 mm, 21.000 mm], [-34.100 mm, 24.000 mm], [-32.500 mm, 24.400 mm], [-32.500 mm, 25.400 mm], [-33.000 mm, 25.900 mm], [-36.100 mm, 25.900 mm]]) }
+  hook_a = extrude(hk, 2.6 mm)
+  sketch hl on place(origin: [4.4 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0]) { h = polygon([[-36.100 mm, 21.000 mm], [-34.100 mm, 21.000 mm], [-34.100 mm, 24.000 mm], [-32.500 mm, 24.400 mm], [-32.500 mm, 25.400 mm], [-33.000 mm, 25.900 mm], [-36.100 mm, 25.900 mm]]) }
+  hook_b = extrude(hl, 2.6 mm)
+  // Room for the solder under the Pico's pin rows
+  sketch sr on xy(21.5 mm) { s = rect(3.8 mm, 4.3 mm, center: [-8.9 mm, -31.65 mm]) + rect(3.8 mm, 4.3 mm, center: [8.9 mm, -31.65 mm]) + rect(3.6 mm, 4.7 mm, center: [-9 mm, 15.35 mm]) + rect(3.6 mm, 4.7 mm, center: [9 mm, 15.35 mm]) }
+  solder_room = cut(sr, depth: 1.8 mm)
+  sketch tr on xy(18.1 mm) { t = rect(300 mm, 300 mm) }
+  trim = cut(tr, depth: 40 mm)
+  sketch fh on xy(30 mm) { c = repeat(circle(d: 2.9 mm), at: [[32 mm, -22 mm], [32 mm, 2 mm]]) }
+  deck_screws = cut(fh)
+  sketch fs on xy(30 mm) { c = repeat(circle(d: 6 mm), at: [[32 mm, -22 mm], [32 mm, 2 mm]]) }
+  deck_sinks = cut(fs, depth: 10.4 mm)
+  sketch ft on xy(30 mm) { c = repeat(circle(d: 2.1 mm), at: [[15.7 mm, -36.7 mm], [15.7 mm, -12.7 mm]]) }
+  tray_screws = cut(ft)
+  sketch zt on xy(30 mm) { c = rect(1.7 mm, 3.4 mm, center: [9.35 mm, 24.9 mm]) + rect(1.7 mm, 3.4 mm, center: [-9.35 mm, 24.9 mm]) }
+  usb_tie = cut(zt)
+  sketch h1 on place(origin: [42.8348 mm, -10.6460 mm, 47.2475 mm], z: [0.86133, 0.47744, 0.17365], x: [-0.48481, 0.87462, 0.00000]) { c = circle(d: 1.7 mm) + circle(d: 1.7 mm, center: [58 mm, 0]) }
+  hat_screws = cut(h1, depth: 12 mm)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [15 mm, 0, 18.1 mm], z: [0, 0, -1], x: [1, 0, 0])
+}
