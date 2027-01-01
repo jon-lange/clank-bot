@@ -16,7 +16,9 @@ impl Ai for Scripted {
     fn ask(&self, system: &str, turns: &[Turn], photo: Option<&[u8]>) -> Result<String> {
         let mut calls = lock(&self.1);
         calls.push((system.into(), turns.to_vec(), photo.is_some()));
-        Ok(lock(&self.0).remove(0).into())
+        let mut answers = lock(&self.0);
+        anyhow::ensure!(!answers.is_empty(), "nothing more to say");
+        Ok(answers.remove(0).into())
     }
 
     fn ask_aloud(

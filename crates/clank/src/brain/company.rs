@@ -1,4 +1,5 @@
 use super::{Brain, Reply, TURNS_SENT, excuse, parse};
+use crate::brain::ai::Asked;
 use crate::brain::harm::without_doses;
 use crate::brain::memory::{Role, Turn, trim};
 use crate::brain::orders::asks_to_remember;
@@ -193,8 +194,7 @@ your mood in square brackets, such as [smug], [happy], [curious] or [offended]. 
         let turns = self.banter.hear(friend, words).to_vec();
         let errand = &self.errand;
         let said = self.ais.first_answer(errand, |one| {
-            let (ai, system, turns) = (one.ai.clone(), system.clone(), turns.clone());
-            errand.wait_for(move || ai.ask(&system, &turns, None))
+            Asked::start(one.ai.clone(), system.clone(), turns.clone(), None).finish(errand, &mut |_| {})
         });
         let said = parse(&said?);
         let mut line = Reply { mood: said.mood, ..Reply::default() };

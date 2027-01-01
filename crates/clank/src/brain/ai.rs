@@ -1,9 +1,11 @@
 use crate::Plain;
+pub use crate::brain::asked::{Ai, Asked};
 use crate::brain::memory::{Role, Turn};
 use crate::config::{Config, Key, Provider};
 use crate::errand::Errand;
 use crate::faults::Step;
 use crate::sent::{Kind, Parcel, To};
+use crate::web::Line;
 use crate::{speech, store, web};
 use anyhow::Result;
 use base64::{Engine, prelude::BASE64_STANDARD};
@@ -11,24 +13,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 const GUEST_RULES: &str = "Your words are spoken aloud by a small desk robot, so answer in one to three short sentences \
 of plain speech, with no lists, markdown, links or emoji.";
 
-pub trait Ai: Send + Sync {
-    fn model(&self) -> &str;
-    fn ask(&self, system: &str, turns: &[Turn], photo: Option<&[u8]>) -> Result<String>;
-
-    fn ask_aloud(&self, system: &str, turns: &[Turn], photo: Option<&[u8]>, _: &mut dyn FnMut(&str)) -> Result<String> {
-        self.ask(system, turns, photo)
-    }
-
-    fn get_ready(&self) {}
-
-    fn takes_one_at_a_time(&self) -> bool {
-        false
-    }
-}
+const USUAL_PATIENCE: Duration = Duration::from_secs(10);
+const PATIENCE_WITH_A_THINKER: Duration = Duration::from_secs(30);
 
 fn parcel(photo: Option<&[u8]>, to: To) -> Parcel {
     if photo.is_some() { Kind::Photo } else { Kind::Words }.to(to)
@@ -61,6 +52,19 @@ impl Responses {
             "model": self.model, "instructions": system, "input": messages(turns, picture, "input_text"),
             "store": false, "stream": true, "prompt_cache_key": "clank", "reasoning": {"effort": self.effort},
         })
+    }
+
+    fn ask_over(
+        &self,
+        line: Line,
+        system: &str,
+        turns: &[Turn],
+        photo: Option<&[u8]>,
+        hear: &mut dyn FnMut(&str),
+    ) -> Result<String> {
+        let (key, body) = (self.key.bearer(), self.body(system, turns, photo));
+        let headers = [("Authorization", key.as_str())];
+        read_aloud(web::events(web::ask(line, parcel(photo, self.to), self.url, &headers, &body)?), hear)
     }
 }
 
@@ -107,8 +111,21 @@ impl Ai for Responses {
         photo: Option<&[u8]>,
         hear: &mut dyn FnMut(&str),
     ) -> Result<String> {
-        let (key, body) = (self.key.bearer(), self.body(system, turns, photo));
-        read_aloud(web::events(web::ask(parcel(photo, self.to), self.url, &[("Authorization", &key)], &body)?), hear)
+        self.ask_over(Line::Kept, system, turns, photo, hear)
+    }
+
+    fn ask_afresh(
+        &self,
+        system: &str,
+        turns: &[Turn],
+        photo: Option<&[u8]>,
+        hear: &mut dyn FnMut(&str),
+    ) -> Result<String> {
+        self.ask_over(Line::Fresh, system, turns, photo, hear)
+    }
+
+    fn patience(&self, with_photo: bool) -> Duration {
+        if with_photo || self.effort != "none" { PATIENCE_WITH_A_THINKER } else { USUAL_PATIENCE }
     }
 
     fn get_ready(&self) {
@@ -127,6 +144,26 @@ impl Ai for Claude {
     }
 
     fn ask(&self, system: &str, turns: &[Turn], photo: Option<&[u8]>) -> Result<String> {
+        self.ask_over(Line::Kept, system, turns, photo)
+    }
+
+    fn ask_afresh(
+        &self,
+        system: &str,
+        turns: &[Turn],
+        photo: Option<&[u8]>,
+        _: &mut dyn FnMut(&str),
+    ) -> Result<String> {
+        self.ask_over(Line::Fresh, system, turns, photo)
+    }
+
+    fn patience(&self, _: bool) -> Duration {
+        PATIENCE_WITH_A_THINKER
+    }
+}
+
+impl Claude {
+    fn ask_over(&self, line: Line, system: &str, turns: &[Turn], photo: Option<&[u8]>) -> Result<String> {
         let picture = photo.map(|photo| {
             let source = json!({"type": "base64", "media_type": "image/jpeg", "data": BASE64_STANDARD.encode(photo)});
             json!({"type": "image", "source": source})
@@ -135,7 +172,8 @@ impl Ai for Claude {
         let body = json!({"model": self.model, "max_tokens": 1024, "system": system, "messages": messages});
         let headers = [("x-api-key", self.key.reveal()), ("anthropic-version", "2023-06-01")];
         let url = "https://api.anthropic.com/v1/messages";
-        Ok(joined(&whole(web::ask(parcel(photo, To::Claude), url, &headers, &body)?)?["content"]))
+        let answer = web::ask(line, parcel(photo, To::Claude), url, &headers, &body)?;
+        Ok(joined(&whole(answer)?["content"]))
     }
 }
 
@@ -183,8 +221,8 @@ impl Ai for OwnServer {
         let key = self.key.as_ref().map(Key::bearer);
         let headers: Vec<_> = key.iter().map(|key| ("Authorization", key.as_str())).collect();
         let url = format!("{}/chat/completions", self.url.trim_end_matches('/'));
-        let answer =
-            whole(web::ask(parcel(photo, To::OwnAi), &url, &headers, &json!({"model": self.model, "messages": all}))?)?;
+        let body = json!({"model": self.model, "messages": all});
+        let answer = whole(web::ask(Line::Kept, parcel(photo, To::OwnAi), &url, &headers, &body)?)?;
         Ok(without_thoughts(answer["choices"][0]["message"]["content"].as_str().unwrap_or_default()).into())
     }
 }
@@ -246,8 +284,9 @@ fn usual_name(wanted: &str) -> &str {
     }
 }
 
-fn is_ready(ai: &dyn Ai) -> Result<String> {
-    ai.ask("Answer with one word.", &[Turn::new(Role::User, "Ready?")], None)
+fn is_ready(ai: &Arc<dyn Ai>, errand: &Errand) -> Result<String> {
+    let turns = vec![Turn::new(Role::User, "Ready?")];
+    Asked::start(ai.clone(), "Answer with one word.".into(), turns, None).finish(errand, &mut |_| {})
 }
 
 fn without_thoughts(answer: &str) -> &str {
@@ -304,7 +343,7 @@ impl Ais {
     pub fn switch(&mut self, errand: &Errand, name: &str) -> Result<()> {
         let choice = self.known(name)?;
         let (chosen, ai) = (choice.name.clone(), choice.ai.clone());
-        if let Err(problem) = errand.wait_for(move || is_ready(&*ai)) {
+        if let Err(problem) = is_ready(&ai, errand) {
             return Err(Plain::error(format!("But {chosen} doesn't work right now, so I'm not switching. {problem}")));
         }
         let saved = Saved { chosen, instead_of: self.usual.clone() };
@@ -318,18 +357,23 @@ impl Ais {
     pub fn guest(&self, errand: &Errand, name: &str, talk: &[Turn]) -> Result<String> {
         let choice = self.known(name)?;
         let (ai, talk) = (choice.ai.clone(), talk.to_vec());
-        let words = speech::plain(&errand.wait_for(move || ai.ask(GUEST_RULES, &talk, None))?);
+        let words = speech::plain(&Asked::start(ai, GUEST_RULES.into(), talk, None).finish(errand, &mut |_| {})?);
         if words.is_empty() { Err(Plain::error(format!("{} had nothing to say.", choice.name))) } else { Ok(words) }
     }
 
     pub fn try_all(&self) -> Vec<(String, Result<String>)> {
         let ask = |choice: &Choice| {
-            (choice.name.clone(), is_ready(&*choice.ai).map(|_| format!("{} answered", choice.ai.model())))
+            (
+                choice.name.clone(),
+                is_ready(&choice.ai, &Errand::default()).map(|_| format!("{} answered", choice.ai.model())),
+            )
         };
         self.all.iter().map(ask).collect()
     }
 }
 
+#[cfg(test)]
+mod stall_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,6 +386,18 @@ mod tests {
         assert_eq!(body["input"][0]["role"], "user");
         assert_eq!(body["input"][0]["content"][0]["type"], "input_image");
         assert_eq!(body["input"][0]["content"][1]["text"], "what?");
+    }
+
+    #[test]
+    fn he_waits_longest_where_an_answer_needs_it() {
+        let with =
+            |effort| Responses { to: To::Grok, site: "", url: "", key: Key::new("k"), model: "m".into(), effort };
+        let (usual, photo) = (with("none").patience(false), with("none").patience(true));
+        let own = OwnServer { url: String::new(), key: None, model: String::new() }.patience(false);
+        let claude = Claude { key: Key::new("k"), model: String::new() }.patience(false);
+        assert!(usual >= Duration::from_secs(8) && usual <= Duration::from_secs(12));
+        assert!([photo, with("low").patience(false), claude].iter().all(|longer| *longer >= usual * 2));
+        assert!(own > photo);
     }
 
     #[test]

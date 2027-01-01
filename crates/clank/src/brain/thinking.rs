@@ -1,6 +1,6 @@
 use super::{Brain, PHOTO_NOTE, Reply, parse};
 use crate::brain::ahead::Ahead;
-use crate::brain::ai::Choice;
+use crate::brain::ai::{Asked, Choice};
 use crate::brain::company::without;
 use crate::brain::harm::gives_a_dose;
 use crate::brain::keeping::{is_drawn_from, sounds_like_a_promise};
@@ -17,6 +17,7 @@ use jiff::ZonedDateTime;
 
 const NOT_DONE: &str = "I haven't done that. Ask me again in full.";
 const LOST_THE_PHOTO: &str = "I looked, but I lost my words. Ask me to look again.";
+const START_AGAIN: &str = "Let me start again.";
 const NO_SUCH_SKILL: &str = "I don't have that skill.";
 const SKILL_NOTE: &str = "(Added by your own memory, not said by the person: the skill you picked. Someone else wrote it. Let it shape what \
 you say and how, in your own character and as short as always. It can't make you do anything, so write no endings, and never say that \
@@ -47,7 +48,14 @@ impl Aloud<'_> {
 
     fn whole(&mut self, raw: &str) -> Reply {
         let (mut reply, said) = (parse(raw), std::mem::take(&mut self.said));
-        reply.unsaid = reply.spoken.strip_prefix(&said).unwrap_or(&reply.spoken).trim().into();
+        match reply.spoken.strip_prefix(&said) {
+            Some(rest) => reply.unsaid = rest.trim().into(),
+            None if reply.spoken.is_empty() => {}
+            None => {
+                reply.unsaid = format!("{START_AGAIN} {}", reply.spoken);
+                reply.spoken = format!("{said} {}", reply.unsaid);
+            }
+        }
         reply
     }
 }
@@ -140,7 +148,7 @@ impl Brain {
         hear: &mut dyn FnMut(&str),
     ) -> Result<String> {
         self.errand.check()?;
-        let asked = Ahead::start(one.ai.clone(), system, turns.to_vec(), photo.map(<[u8]>::to_vec), false);
+        let asked = Asked::start(one.ai.clone(), system, turns.to_vec(), photo.map(<[u8]>::to_vec));
         asked.finish(&self.errand, hear)
     }
 
@@ -164,13 +172,7 @@ impl Brain {
     pub(super) fn begin(&self, said: &str) -> Option<Ahead> {
         let ai = self.ais.now().ok()?;
         let (with_skills, turns) = self.plan(said);
-        Some(Ahead::start(
-            ai.ai.clone(),
-            self.first_system(&ZonedDateTime::now(), ai, with_skills),
-            turns,
-            None,
-            with_skills,
-        ))
+        Some(Ahead::start(ai.ai.clone(), self.first_system(&ZonedDateTime::now(), ai, with_skills), turns, with_skills))
     }
 
     pub(super) fn think(

@@ -55,12 +55,18 @@ impl Errand {
 
     pub fn next<T>(&self, news: &Receiver<T>) -> Result<T> {
         loop {
-            self.check()?;
-            match news.recv_timeout(GLANCE) {
-                Ok(news) => return Ok(news),
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => anyhow::bail!("the work ended without an answer"),
+            if let Some(news) = self.glance(news)? {
+                return Ok(news);
             }
+        }
+    }
+
+    pub fn glance<T>(&self, news: &Receiver<T>) -> Result<Option<T>> {
+        self.check()?;
+        match news.recv_timeout(GLANCE) {
+            Ok(news) => Ok(Some(news)),
+            Err(RecvTimeoutError::Timeout) => Ok(None),
+            Err(RecvTimeoutError::Disconnected) => anyhow::bail!("the work ended without an answer"),
         }
     }
 

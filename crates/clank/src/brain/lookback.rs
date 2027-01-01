@@ -1,5 +1,5 @@
 use super::{Brain, Reply};
-use crate::brain::ahead::Ahead;
+use crate::brain::ai::Asked;
 use crate::brain::harm::{gives_a_dose, holds_a_secret, without_secrets};
 use crate::brain::keeping::{consents, only_refuses, tells_something};
 use crate::brain::memory::{Note, Role, Turn, telling_words};
@@ -151,7 +151,7 @@ struct Line {
 }
 
 struct Glance {
-    asked: Ahead,
+    asked: Asked,
     who: String,
     news: Vec<String>,
     began: Instant,
@@ -341,7 +341,7 @@ impl Brain {
         let pieces: String = news.iter().enumerate().map(|(at, piece)| format!("\n{}. {piece}", at + 1)).collect();
         let system = format!("{RULES}{}", self.notes_part());
         let turns = vec![Turn::new(Role::User, format!("What {who} said:{talk}\n\nPieces:{pieces}"))];
-        let asked = Ahead::start(one.ai.clone(), system, turns, None, false);
+        let asked = Asked::start(one.ai.clone(), system, turns, None);
         self.talk.glance = Some(Glance { asked, who, news, began: Instant::now() });
     }
 

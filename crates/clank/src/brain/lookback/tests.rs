@@ -308,12 +308,10 @@ fn a_request_that_fails_or_comes_too_late_is_never_mentioned() {
     assert_eq!(failed.pause(), None);
     let mut late = room(&[FINE]);
     late.hears("I'm vegan.");
-    let (never, news) = std::sync::mpsc::channel();
     let began = Instant::now().checked_sub(TOO_LATE + Duration::from_secs(1)).unwrap();
-    let asked = Ahead::waiting_for(news);
+    let asked = Asked::that_never_answers();
     late.clank.talk.glance = Some(Glance { asked, who: "Sam".into(), news: Vec::new(), began });
     assert!(!late.clank.has_found_something() && !late.clank.is_looking_back());
-    drop(never);
 }
 
 #[test]

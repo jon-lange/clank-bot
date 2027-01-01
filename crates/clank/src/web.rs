@@ -22,6 +22,12 @@ static AGENT: LazyLock<Agent> = LazyLock::new(|| {
 
 pub type Answer = Response<ureq::Body>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    Kept,
+    Fresh,
+}
+
 pub fn keeps_a_key_safe(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("http://") else { return url.starts_with("https://") };
     let place = rest.split('/').next().unwrap_or_default();
@@ -34,7 +40,20 @@ pub fn keeps_a_key_safe(url: &str) -> bool {
 }
 
 pub fn post(parcel: Parcel, url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
+    send(Line::Kept, FIRST_SIGN_OF_LIFE, parcel, url, headers, body)
+}
+
+fn send(
+    line: Line,
+    patience: Duration,
+    parcel: Parcel,
+    url: &str,
+    headers: &[(&str, &str)],
+    body: &Value,
+) -> Result<Answer> {
+    let oldest = if line == Line::Fresh { Duration::ZERO } else { KEPT_OPEN };
     let request = headers.iter().fold(AGENT.post(url), |request, (name, value)| request.header(*name, *value));
+    let request = request.config().timeout_recv_response(Some(patience)).max_idle_age(oldest).build();
     sent::note(parcel, url);
     Ok(request.send_json(body)?)
 }
@@ -65,8 +84,8 @@ pub fn read(parcel: Parcel, url: &str, asked: &[(&str, String)]) -> Result<Value
     Ok(answer.body_mut().read_json()?)
 }
 
-pub fn ask(parcel: Parcel, url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
-    let answer = post(parcel, url, headers, body).map_err(|problem| {
+pub fn ask(line: Line, parcel: Parcel, url: &str, headers: &[(&str, &str)], body: &Value) -> Result<Answer> {
+    let answer = send(line, LONGEST_ANSWER, parcel, url, headers, body).map_err(|problem| {
         eprintln!("{}: {problem}", Step::Thinking);
         Plain::error("I can't reach my AI. Is the internet working?")
     })?;
@@ -89,3 +108,6 @@ pub fn events(answer: Answer) -> impl Iterator<Item = Result<Value>> {
         Err(problem) => Some(Err(problem.into())),
     })
 }
+
+#[cfg(test)]
+pub mod tests;
