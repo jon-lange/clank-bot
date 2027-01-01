@@ -46,7 +46,7 @@ jobs:
       - run: cargo build --release --bin clank
       - run: target/release/clank.exe skills
       - run: cargo clippy --package clank --all-targets --features stackchan -- -D warnings
-      - run: cargo test --package clank --features stackchan stackchan::
+      - run: cargo test --package clank --features stackchan stackchan
   pretend-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45

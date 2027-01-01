@@ -156,6 +156,19 @@ fn code_explains_itself_without_comments_or_suppressions() {
     }
 }
 
+#[test]
+fn github_can_read_every_command_of_its_checks() {
+    let workflows = tracked(&[".yml"]);
+    assert!(!workflows.is_empty(), "the ratchet found no workflow");
+    for (path, text) in workflows {
+        for command in text.lines().filter_map(|line| line.trim_start().strip_prefix("- run: ")) {
+            let is_plain = !command.starts_with(['"', '\'', '|', '>']);
+            let breaks_off = command.ends_with(':') || command.contains(": ") || command.contains(" #");
+            assert!(!(is_plain && breaks_off), "{path}: put quotes around this command: {command}");
+        }
+    }
+}
+
 fn module(path: &str) -> Option<String> {
     let inside = path.strip_prefix("crates/clank/src/")?.strip_suffix(".rs")?;
     let kept = inside.strip_suffix("/mod").unwrap_or(inside);
