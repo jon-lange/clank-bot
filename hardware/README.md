@@ -80,7 +80,7 @@ the computer model.
 | The motors' own screws | | In their bags |
 | M3 heat-set inserts, up to 4 mm long | 16 | The model has 4.2 mm holes. Four each in body, crown, head frame and head front |
 | M2.5 heat-set inserts, M2.5 x 3.5 x 4: 3.5 mm wide, 4 mm long | 9 | The model has 3.2 mm holes, the size printed on the bag of this kind. Wider M2.5 inserts are also sold and don't fit. Four in the crown, four in the body, one in the neck. [See every hole](build-guide/README.md#5-melt-in-the-brass-inserts). **Try one in a spare print first** |
-| Stick-on **steel** wheel weights, 7 g (1/4 oz) | 44 | Base, two layers, **packed tight up to the deck**. 44 is for weights of about 16 x 19 mm. At 17 x 20 mm, 40 fit. Of the long, narrow kind, up to 19 x 12 mm, buy 56. Two stacked weights may be 8 mm high at most, sticky tape included. They stop Clank tipping and hold the deck up. [See the layout](build-guide/README.md#12-weigh-down-the-base) |
+| Stick-on **steel** wheel weights, 7 g (1/4 oz) | 44 | Base, two layers, **packed tight up to the deck**. 44 is for weights of about 16 x 19 mm. At 17 x 20 mm, 40 fit. Of smaller ones, 15 x 17 mm or 19 x 12 mm, buy 56. Two stacked weights may be 8 mm high at most, sticky tape included. They stop Clank tipping and hold the deck up. [See the layout](build-guide/README.md#12-weigh-down-the-base) |
 | Rubber feet, 10 x 2.5 mm | 8 | Under the base |
 | Foam tape | 1 roll | Speaker, motor board, and the fuse on its tray |
 | Jumper wires, socket on one end and pin on the other | 4 | From the motor board to G, 9, 10 and 11 |

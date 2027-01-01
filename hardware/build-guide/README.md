@@ -84,17 +84,18 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 5. Melt in the brass inserts
 
-**You need:** Body, crown, head frame, head front, neck post, 16 M3 brass inserts up to 4 mm long, 9 M2.5 brass inserts (M2.5 x 3.5 x 4), soldering iron. Then the foot, the large white base ring and super glue.
+**You need:** Body, crown, head frame, head front, neck post, 16 M3 brass inserts up to 4 mm long, 9 M2.5 brass inserts (M2.5 x 3.5 x 4), soldering iron, two blocks of wood. Then the foot, the large white base ring and super glue.
 
 ![Melt in the brass inserts](05-melt-in-the-brass-inserts.gif)
 
 1. Stand an insert in its hole, narrow end down.
 2. Iron at about 230 °C. Rest it straight on the brass and let it sink. Do not force it. Can't set yours? It runs far hotter: touch the brass for two seconds, lift, look, and touch again.
 3. Stop when it is level. Let it cool before you touch it.
-4. 16 big ones (M3): four each in body, crown, frame and head front. Lay the frame flat side up, with its raised rings on the table. Its holes go right through, so stop when the brass is level.
+4. 16 big ones (M3): four each in body, crown, frame and head front. The frame goes flat side up. An ear sticks out 20 mm below it, so rest it on two equal blocks of wood, at least 25 mm high, with the ear between them. Its holes go right through, so stop when the brass is level.
 5. 9 small ones (M2.5): four in the crown, four in the body, one in the neck. The pictures below show every hole.
-6. Is the body cool? Stand it upside down and lay the white base ring on its bottom edge. Set the foot in loosely, only to center the ring. It fits one way only. Lift the foot out again.
-7. Hold the ring with 6 to 8 tiny dots of super glue, on the inside where it meets the body. No glue on the foot: it must come off again. Let the glue dry before the foot goes back in.
+6. Now the white base ring. The iron is off and in its stand, and the body is cool. Stand the body upside down and lay the ring on its bottom edge. Set the foot in loosely, only to center the ring. It fits one way only. Hold the ring still and lift the foot out again.
+7. Hold the ring with 6 to 8 tiny dots of super glue, on the inside where it meets the body. No glue on the foot: it must come off again.
+8. Let the glue dry, then try the foot once more. It must drop in and lift out freely. Is a dot in its way? Scrape it off.
 
 ![Body: big inserts in 1 to 4, small ones in 5 to 8, none in the four holes with a red cross](05-inserts-body.png)
 
@@ -104,7 +105,9 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ![White base ring: center it with the foot, take the foot out, then glue the ring to the body](05-base-ring.png)
 
-> **Super glue:** wear gloves or watch your fingers, work in moving air, and keep children away.
+> **Hot iron:** put it back in its stand every time, and open a window.
+>
+> **Super glue:** wear plastic gloves, never cotton, or watch your fingers. Work in moving air and keep children away.
 >
 > Keep the Pi, screen and camera away from the iron and the glue. Try one insert in a spare print first. The model has 4.2 mm holes for M3 and 3.2 mm holes for M2.5, and inserts differ between sellers. In the body, two small ones hold the button plate and two hold the power socket plate.
 
@@ -239,7 +242,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ![Weigh down the base](12-weigh-down-the-base.gif)
 
-1. Measure one weight, then stick in two layers as in the picture. About 16 x 19 mm: 22 in a layer, 44 in all. 17 x 20 mm: 20 in a layer, 40 in all. The long, narrow kind in the clip, 19 x 12 mm: 28 in a layer, 56 in all. Another size? Two layers of as many as fit.
+1. Measure one weight, then stick in two layers as in the picture. About 16 x 19 mm: 22 in a layer, 44 in all. 17 x 20 mm: 20 in a layer, 40 in all. 15 x 17 mm: 24 to 28 in a layer. The long, narrow kind in the clip, 19 x 12 mm: 28 in a layer, 56 in all. Another size? Two layers of as many as fit.
 2. Lay the deck on top, raised bumps up. It fits one way only. If the steel can rattle, put strips of card on it first.
 3. Press on the deck near each screw hole. It must lie flat on all four small posts and not rock. Does it rock? A weight or the card stands too high: fix that first.
 4. Screw it down: four M2.5 x 6 screws.
@@ -257,8 +260,8 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ![Fit the speaker](13-fit-the-speaker.gif)
 
-1. Speaker unplugged, multimeter on Ω. One probe on each metal contact of its plug. About 7 to 9 is right for an 8 ohm speaker, about 4 to 5 for a 4 ohm one. Both work with the sound board.
-2. Screw the speaker hood onto the edge of the deck: two M2.5 x 5 screws.
+1. Speaker unplugged, multimeter on Ω. One probe on each metal contact of its plug. About 7 to 9 is right for an 8 ohm speaker, about 3 to 5 for a 4 ohm one. Both work with the sound board.
+2. Screw the speaker hood onto the edge of the deck, its short tunnel facing out: two M2.5 x 5 screws.
 3. Stick foam tape round its opening. Keep the speaker cone free.
 4. Set the speaker against the foam, cone facing the hood.
 5. Slide the clamp against its back and tighten its two screws.
