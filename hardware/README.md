@@ -27,7 +27,7 @@ About 124 mm wide and 215 mm tall. Black, with thin white trim.
 | [Hiwonder LFD-01M servo](https://www.hiwonder.com/products/lfd-01m) | 2 | 180 degrees, metal gears. The LFD-01, without the M, has plastic gears. It is the same size and fits, but wears sooner |
 | [Hiwonder 6 V 5 A adapter](https://www.hiwonder.com/products/power-adapter-6v-5a) | 1 | 5.5 x 2.1 mm plug. **Measure it first: under 6.3 V, center positive** |
 | Panel power socket, 5.5 x 2.1 mm, MCM 52T9559 | 1 | 11.1 mm hole |
-| Small 4 ohm 3 W speaker with a PH2.0 plug | 1 | |
+| Small 3 W speaker with a PH2.0 plug, 4 or 8 ohm | 1 | Both work with the reSpeaker. The first robot has an 8 ohm one. Drawn for 70 x 31 x 17 mm |
 | [reSpeaker Lite](https://www.seeedstudio.com/ReSpeaker-Lite-p-5928.html), 107990273 | 1 | **The USB version, without the XIAO ESP32S3.** Not the "2-Mics Pi HAT" |
 | USB-A to USB-C **data** cable | 1 | For the reSpeaker. An ordinary straight plug fits with the [USB ear](#usb-ear) |
 | [Inline fuse holder with a 3 A fuse](https://www.amazon.com/MGI-SpeedWare-Inline-Holder-Harness/dp/B0F3MF4JH1) | 1 | **Fit it before the motors ever run** |
@@ -79,14 +79,15 @@ the computer model.
 | M3 washers, about 0.5 mm thick | up to 4 | Only if a screen post has short thread |
 | The motors' own screws | | In their bags |
 | M3 heat-set inserts, up to 4 mm long | 16 | The model has 4.2 mm holes. Four each in body, crown, head frame and head front |
-| M2.5 heat-set inserts, M2.5 x 3.5 x 4: 3.5 mm wide, 4 mm long | 9 | The model has 3.2 mm holes, the size printed on the bag of this kind. Wider M2.5 inserts are also sold and don't fit. Four in the crown, four in the body, one in the neck. Two small holes in the crown stay empty. **Try one in a spare print first** |
-| Stick-on **steel** wheel weights, 7 g, up to 19 x 12 mm or about 15 x 17 mm | 56 | Base, two layers, **packed tight up to the deck**. Two stacked weights may be 8 mm high at most, sticky tape included. Of the 15 x 17 mm kind, 24 to 28 fit in each layer. They stop Clank tipping and hold the deck up |
+| M2.5 heat-set inserts, M2.5 x 3.5 x 4: 3.5 mm wide, 4 mm long | 9 | The model has 3.2 mm holes, the size printed on the bag of this kind. Wider M2.5 inserts are also sold and don't fit. Four in the crown, four in the body, one in the neck. [See every hole](build-guide/README.md#5-melt-in-the-brass-inserts). **Try one in a spare print first** |
+| Stick-on **steel** wheel weights, 7 g (1/4 oz) | 44 | Base, two layers, **packed tight up to the deck**. 44 is for weights of about 16 x 19 mm. At 17 x 20 mm, 40 fit. Of the long, narrow kind, up to 19 x 12 mm, buy 56. Two stacked weights may be 8 mm high at most, sticky tape included. They stop Clank tipping and hold the deck up. [See the layout](build-guide/README.md#12-weigh-down-the-base) |
 | Rubber feet, 10 x 2.5 mm | 8 | Under the base |
 | Foam tape | 1 roll | Speaker, motor board, and the fuse on its tray |
 | Jumper wires, socket on one end and pin on the other | 4 | From the motor board to G, 9, 10 and 11 |
 | Small 2-pin and 3-pin wire connectors | 1 set | The motors and base wiring, so the base can come off again. The 3-pin ones must match your motors' plugs |
 | Thin **stranded** wire, 26 or 28 gauge, four colors | 1 set | Button and signal wires. Not for 6 V |
-| White craft glue | 1 | The white lines and rings. Super glue also works, but its fumes can leave a white haze on the lens and the glass |
+| Super glue | a few drops | The white base ring, in step 5 |
+| White craft glue | 1 | The other white lines and rings. Super glue also works, but its fumes can leave a white haze on the lens and the glass |
 | Thin double-sided tape | a little | Holds the screen rings while you build |
 | USB data cables with a bent USB-A plug | Don't buy these yet | The closed left cap leaves 13 mm for a plug. The bent ones we found are 14 to 16 mm deep. Use ordinary cables and the [USB ear](#usb-ear) until a deeper cap is ready |
 | 22 gauge **stranded** wire, about 25 ft | 1 roll | 6 V and minus, also up the neck. Solid wire can break where the head moves |

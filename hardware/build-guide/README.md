@@ -84,7 +84,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 5. Melt in the brass inserts
 
-**You need:** Body, crown, head frame, head front, neck post, 16 M3 brass inserts up to 4 mm long, 9 M2.5 brass inserts (M2.5 x 3.5 x 4), soldering iron.
+**You need:** Body, crown, head frame, head front, neck post, 16 M3 brass inserts up to 4 mm long, 9 M2.5 brass inserts (M2.5 x 3.5 x 4), soldering iron. Then the foot, the large white base ring and super glue.
 
 ![Melt in the brass inserts](05-melt-in-the-brass-inserts.gif)
 
@@ -92,9 +92,21 @@ Still need the parts? See [parts, tools and printing](../README.md).
 2. Iron at about 230 °C. Rest it straight on the brass and let it sink. Do not force it. Can't set yours? It runs far hotter: touch the brass for two seconds, lift, look, and touch again.
 3. Stop when it is level. Let it cool before you touch it.
 4. 16 big ones (M3): four each in body, crown, frame and head front. Lay the frame flat side up, with its raised rings on the table. Its holes go right through, so stop when the brass is level.
-5. 9 small ones (M2.5): four in the crown, four in the body, one in the neck.
+5. 9 small ones (M2.5): four in the crown, four in the body, one in the neck. The pictures below show every hole.
+6. Is the body cool? Stand it upside down and lay the white base ring on its bottom edge. Set the foot in loosely, only to center the ring. It fits one way only. Lift the foot out again.
+7. Hold the ring with 6 to 8 tiny dots of super glue, on the inside where it meets the body. No glue on the foot: it must come off again. Let the glue dry before the foot goes back in.
 
-> Keep the Pi and screen away from the iron. Try one insert in a spare print first. The model has 4.2 mm holes for M3 and 3.2 mm holes for M2.5, and inserts differ between sellers. In the body, two small ones hold the button plate and two hold the power socket plate. Two small holes in the crown stay empty.
+![Body: big inserts in 1 to 4, small ones in 5 to 8, none in the four holes with a red cross](05-inserts-body.png)
+
+![Crown upside down: big inserts in 1 to 4, small ones in 5 to 8, none in the two holes with a red cross. Neck post: one small insert, 9](05-inserts-crown-neck.png)
+
+![Head frame: big inserts in 1 to 4. Head front: big inserts in 5 to 8. No insert in the holes with a red cross](05-inserts-head.png)
+
+![White base ring: center it with the foot, take the foot out, then glue the ring to the body](05-base-ring.png)
+
+> **Super glue:** wear gloves or watch your fingers, work in moving air, and keep children away.
+>
+> Keep the Pi, screen and camera away from the iron and the glue. Try one insert in a spare print first. The model has 4.2 mm holes for M3 and 3.2 mm holes for M2.5, and inserts differ between sellers. In the body, two small ones hold the button plate and two hold the power socket plate.
 
 ## 6. Put the brain into his head
 
@@ -223,29 +235,37 @@ Still need the parts? See [parts, tools and printing](../README.md).
 
 ## 12. Weigh down the base
 
-**You need:** Foot, deck, 56 steel wheel weights, four M2.5 x 6 screws, eight rubber feet.
+**You need:** Foot, deck, 40 to 56 steel wheel weights of 7 g, four M2.5 x 6 screws, eight rubber feet.
 
 ![Weigh down the base](12-weigh-down-the-base.gif)
 
-1. Stick in 56 steel weights: two layers of 28. Shorter, wider ones? Two layers of as many as fit, 24 or more.
-2. Lay the deck on top. If the steel can rattle, put strips of card on it first.
-3. Screw it down: four M2.5 x 6 screws.
-4. Turn it over and stick on eight rubber feet.
+1. Measure one weight, then stick in two layers as in the picture. About 16 x 19 mm: 22 in a layer, 44 in all. 17 x 20 mm: 20 in a layer, 40 in all. The long, narrow kind in the clip, 19 x 12 mm: 28 in a layer, 56 in all. Another size? Two layers of as many as fit.
+2. Lay the deck on top, raised bumps up. It fits one way only. If the steel can rattle, put strips of card on it first.
+3. Press on the deck near each screw hole. It must lie flat on all four small posts and not rock. Does it rock? A weight or the card stands too high: fix that first.
+4. Screw it down: four M2.5 x 6 screws.
+5. Turn it over and stick on eight rubber feet. Keep the four screw holes free.
+
+![Where the weights go: 22 in a layer at 16 x 19 mm, 20 in a layer at 17 x 20 mm](12-weights.png)
+
+![The deck: four screws, and no gap between the deck and the posts](12-deck.png)
 
 > Pack the steel tight, right up to the deck. It keeps him from tipping over.
 
 ## 13. Fit the speaker
 
-**You need:** Speaker, its hood and clamp, foam tape, four M2.5 x 5 screws.
+**You need:** Speaker, its hood and clamp, foam tape, four M2.5 x 5 screws, multimeter.
 
 ![Fit the speaker](13-fit-the-speaker.gif)
 
-1. Screw the speaker hood down: two M2.5 x 5 screws.
-2. Stick foam tape round its opening. Keep the speaker cone free.
-3. Set the speaker against the foam, cone facing the slots.
-4. Slide the clamp against its back and tighten its two screws.
+1. Speaker unplugged, multimeter on Ω. One probe on each metal contact of its plug. About 7 to 9 is right for an 8 ohm speaker, about 4 to 5 for a 4 ohm one. Both work with the sound board.
+2. Screw the speaker hood onto the edge of the deck: two M2.5 x 5 screws.
+3. Stick foam tape round its opening. Keep the speaker cone free.
+4. Set the speaker against the foam, cone facing the hood.
+5. Slide the clamp against its back and tighten its two screws.
 
 > Nothing may touch the speaker cone.
+>
+> No reading, or close to 0? Touch the contacts again. Still the same: use another speaker.
 
 ## 14. Fit the ears and the fuse
 
@@ -254,7 +274,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 ![Fit the ears and the fuse](14-fit-the-ears-and-the-fuse.gif)
 
 1. Screw the sound board to its holder: two M2 x 6 screws.
-2. Set it on the deck, with its microphones facing out.
+2. Set it over the two raised bumps on the deck, with its microphones facing out.
 3. Put the fuse tray on its foot. Two M2.5 x 6 screws hold both.
 4. Stick the fuse on top with foam tape.
 5. Push the speaker plug into its socket. It fits one way only.
@@ -403,7 +423,7 @@ Still need the parts? See [parts, tools and printing](../README.md).
 2. Four M3 x 12 screws.
 3. Slip a small white ring onto each side cap from the side with the pegs. It does not fit on later.
 4. Click on the caps. Two pegs: memory card side. Five pegs: USB side, with the single peg at the bottom. They pull off again. The USB ear stays on in place of the USB cap.
-5. Press the thin white lines into place with a little glue. Use no glue on the USB ear, so its ring can move to the closed cap.
+5. Press the other thin white lines into place with a little glue. The base ring is on since step 5. Use no glue on the USB ear, so its ring can move to the closed cap.
 6. Glue the camera ring flat on the front, centered round the lens. It has no groove.
 7. Plug him in and say: Hey Clank.
 
