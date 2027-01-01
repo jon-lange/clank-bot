@@ -21,6 +21,7 @@ inside the closed base.
 | Micro USB **data** cable | 1 | Some cables only charge |
 | Small **8 ohm**, 3 W speaker with a PH2.0 plug | 1 | Not 4 ohm: this board's amplifier is not made for it |
 | Multimeter that can beep | 1 | **Not optional.** It finds a wrong wire before the power does |
+| A Mac or Linux computer | 1 | You read the test on it. We used a Mac. Nobody has tried Windows |
 | The printed holder, [holder.3mf](holder.3mf) | 1 | About 47 minutes and 10 g of PETG, no support |
 | M2 x 6 screws | 2 | The same two the reSpeaker Lite would use |
 | Foam tape, about 1 mm thick | a little | Under the Pico |
@@ -56,7 +57,7 @@ The colors are the ones in the pictures. Yours may differ: write them down. Coun
 
 ### 1. Lay both boards down
 
-![Both boards upside down: the Pico with its pins up and USB at the top, the sound board with its black socket on the left](01-lay-them-down.png)
+![Both boards upside down: the Pico with its pins up and USB at the top, the sound board with its black socket on the left and the silver edge at the top](01-lay-them-down.png)
 
 1. Nothing plugged in. Lay them on wood or paper, not on metal.
 2. Turn the Pico over, pins up, its USB socket at the top.
@@ -123,15 +124,29 @@ Every wire goes the same way: the **pin** end into the sound board, the **socket
 
 > **5 volts on a wrong pin destroys the board.** Red goes left, white goes right. Look once more.
 
-### 8. Check the 5 volt wire
+### 8. Check the 5 volt wire and the ground wire
 
-![Test lead in the left column, 2nd hole from the top. On the chip side of the Pico, the top right dot beeps and the 5th stays silent](08-check-the-5-volt-wire.png)
+![Test lead in the left column, 2nd hole from the top. On the chip side of the Pico, the top right dot beeps and the 5th stays silent. The silver edge stays silent too](08-check-the-5-volt-wire.png)
 
 1. USB stays out. Push your spare wire into the left column, 2nd hole from the top. This is now the test lead.
 2. Turn the Pico over, chip side up, USB at the top. The wires stay on. You touch the solder dots on its right edge.
-3. One probe stays inside the free end of the test lead.
-4. Top dot: beep. 5th dot: silent. Silver edge of the sound board: silent.
-5. Now take the probe out of the test lead and hold it on the silver edge. The 3rd dot on the Pico must beep: that is ground.
+3. Hold one probe inside the free end of the test lead.
+4. Other probe on the top dot: beep.
+5. On the 5th dot: silent.
+6. On the silver edge of the sound board: silent.
+
+Now the ground wire:
+
+![One probe on the silver edge. On the Pico's right edge only the 3rd dot beeps. The 2nd and the 4th stay silent](08-check-the-ground-wire.png)
+
+7. Take the probe out of the test lead. Hold it on the silver edge.
+8. Other probe on the 3rd dot: beep.
+9. On the 2nd dot: silent.
+10. On the 4th dot: silent.
+
+> The 2nd or the 4th dot beeps? **Don't plug in USB.** The second black wire is one pin off. Put it on the Pico's 3rd pin from the top and do this step again.
+>
+> Another line different? Don't plug in either. Look at the red wire first.
 
 ### 9. Move the test lead
 
@@ -148,7 +163,7 @@ Every wire goes the same way: the **pin** end into the sound board, the **socket
 2. 5th dot on the Pico's right edge: beep.
 3. Top dot: silent.
 
-> One line different? **Don't plug in USB.** Most likely the red and the white wire are swapped, or one hole off.
+> One line different? **Don't plug in USB.** Most likely the red and the white wire are swapped, or one pin off.
 
 ### 11. First power
 
@@ -229,9 +244,10 @@ The Pico's 4th pin from the bottom is still empty.
 ![A good test: parts 1 to 4 say ok, and in part 5 the microphones hear the beep](18-read-the-test.png)
 
 1. On a Mac, open Terminal and type `cat /dev/cu.usbmodem*`. On Linux, type `cat /dev/ttyACM*`.
-2. The test has five parts and starts again every five seconds.
-3. Without a speaker, part 5 says that the microphones did not hear the beep. That comes next.
-4. Press Control and C to stop reading. **Unplug USB before you touch a wire.**
+2. Linux says "Permission denied"? Type `sudo cat /dev/ttyACM*` and then your computer's password.
+3. The test has five parts and starts again every five seconds.
+4. Without a speaker, part 5 says that the microphones did not hear the beep. That comes next.
+5. Press Control and C to stop reading. **Unplug USB before you touch a wire.**
 
 It says STOP when something is wrong, and names the wire:
 
@@ -247,13 +263,13 @@ It says STOP when something is wrong, and names the wire:
 | GP19 is still | Purple |
 | GP18 and GP19 are swapped | Orange and purple |
 | GP20 and GP21 are swapped | Grey and brown |
-| The sound board stopped answering | A loose wire |
 
-Three more don't stop the test:
+These don't stop the test:
 
 | It says | Look at |
 |---|---|
 | NOTHING ARRIVES, in part 4 | Grey |
+| the left one is silent, or the right one is silent | Push the grey wire in again at both ends. Still there? Then that microphone on the sound board doesn't work |
 | its output does not start | Red |
 | The microphones did not hear it, with the speaker in | The speaker plug and brown |
 
@@ -261,13 +277,21 @@ Nothing on the screen at all? Try another USB cable. Many only charge.
 
 ### 19. Plug in the speaker
 
-![The speaker goes into the short white socket with 2 pins, next to the round black one. Not into the two with 4 pins](19-plug-in-the-speaker.png)
+![The speaker goes into the short white socket with 2 pins, next to the round black headphone socket. Not into the two with 4 pins](19-plug-in-the-speaker.png)
 
-1. **USB is out.** Multimeter on Ω, one probe on each contact of the speaker's plug. About 6 to 9 is right. Lower? Don't use this speaker here.
-2. Push the plug into the short white socket with **2** pins, next to the round black headphone socket. It fits one way only.
-3. Not into the two sockets with 4 pins. They carry power.
-4. Plug in USB and read the test again, as in step 18. You hear one soft beep, and part 5 says `the microphones heard it`.
+The photo shows the sound board standing in its printed holder. That comes later. Yours still lies on the table.
 
+1. **USB is out.** Turn the multimeter to Ω. That measures resistance. If there are several Ω settings, take 200.
+2. Hold one probe on each contact of the speaker's plug. About 6 to 9 is right. Lower? Don't use this speaker here.
+3. Turn the sound board over, so you see the microphones and the white sockets. The wires stay in.
+4. Find the round black headphone socket. Next to it is a short white socket with **2** pins.
+5. Push the speaker's plug in there. It fits one way only.
+6. Not into the two sockets with 4 pins. They carry power.
+7. Look at all ten wires. None slipped off?
+8. Plug in USB and read the test again, as in step 18. You hear one soft beep, and part 5 says `the microphones heard it`.
+
+> A wire slipped off? Leave USB out. Pull out the speaker's plug and lay the boards down as in step 1. Put the wire back. Then do steps 8, 9, 15 and 16 again.
+>
 > No speaker wire may touch ground or bare metal.
 
 ### 20. Load the real program
@@ -279,7 +303,9 @@ Nothing on the screen at all? Try another USB cable. Many only charge.
 3. Open the sound settings of your computer. Pick **Clank sound** as output and as input.
 4. Play something, then record your voice.
 
-`cat /dev/cu.usbmodem*` now shows one line a second. `codec found, ready` means all is well.
+The same command as in step 18 now shows one line a second. `codec found, ready` means all is well.
+
+> It says `The sound board stopped answering`? A wire is loose. Unplug USB before you touch it.
 
 ## Put both boards in the holder
 
@@ -288,29 +314,32 @@ Print [holder.3mf](holder.3mf) in PETG, flat side down, as the file opens. It wa
 
 ### 21. The Pico and the speaker wire
 
-![The holder from above: the speaker's plug comes up through the triangle](21-speaker-wire.png)
+![The holder from above: the Pico's USB end points to the two small rectangular holes, its far end sits under the two hooks. Foam tape in three places. The speaker's plug comes up through the triangle](21-speaker-wire.png)
 
 1. Unplug USB and the speaker.
-2. Put small pieces of foam tape where the Pico will lie. Keep them off its solder dots.
-3. Lay the Pico in, pins up. Its far end slides under the two small hooks. Its USB socket points to the end with the two slots.
-4. Bring the speaker's plug up from below, through the triangle.
-5. Plug it into the same 2-pin socket.
+2. Put foam tape on the three yellow places. Keep it off the Pico's solder dots.
+3. Lay the Pico in, pins up. Its USB socket points to the end with the two small rectangular holes.
+4. Slide its far end under the two small hooks.
+5. Bring the speaker's plug up from below, through the triangle.
+6. Plug it into the same 2-pin socket.
 
 ### 22. The sound board, the right way round
 
-![Right: the wires point in over the Pico, the white sockets face out at the bottom, two screws in the top corners](22-right-way-round.png)
+![Right: the wires point in over the Pico, the white sockets face out at the bottom, two screws in the top corners. Below: the grooves at the foot of the two posts](22-right-way-round.png)
 
 1. Wires point **in**, over the Pico.
 2. White sockets face **out**, at the bottom edge.
 3. The end with the headphone socket sits on the same side as the Pico's USB plug.
-4. Set the lower corners into the two slots.
+4. Set the lower corners into the two grooves at the foot of the tall posts.
 5. Two M2 x 6 screws, one in each top corner. Just snug.
 
 If you see the white sockets from the Pico's side, turn the board over:
 
 ![Wrong: the white sockets face the Pico](22-wrong-way-round.png)
 
-6. Look at all ten wires. Did one slip off? Do step 15 again before you plug in USB.
+6. Look at all ten wires. All on? Then you are done.
+
+> Did one slip off? **Don't plug in USB.** Pull out the speaker's plug and take both boards out of the holder. Lay them down as in step 1. Put the wire back. Then do steps 8, 9, 15 and 16 again, and come back to step 21.
 
 On the base, this holder takes the place of the sound board holder and the fuse tray in
 [step 14](../build-guide/README.md#14-fit-the-ears-and-the-fuse). It uses the same two M2.5 x 6 screws and the same two raised

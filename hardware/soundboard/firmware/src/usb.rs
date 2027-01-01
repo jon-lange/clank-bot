@@ -6,6 +6,7 @@ use embassy_usb::driver::Driver;
 use embassy_usb::{Builder, Config, UsbDevice};
 
 pub const NAME: &str = "clank-sound";
+const CHECK_NAME: &str = "clank-sound-check";
 const ID: (u16, u16) = (0x1209, 0x0001);
 const MILLIAMPS: u16 = 500;
 
@@ -41,11 +42,15 @@ pub struct Card<'d, D: Driver<'d>> {
     pub sound: Option<IoBox<'d, D, 0>>,
 }
 
+const fn serial(with_sound: bool) -> &'static str {
+    if with_sound { NAME } else { CHECK_NAME }
+}
+
 pub fn card<'d, D: Driver<'d>>(driver: D, room: &'d mut Room<'d>, with_sound: bool) -> Card<'d, D> {
     let mut config = Config::new(ID.0, ID.1);
     config.manufacturer = Some("Clank");
     config.product = Some(if with_sound { "Clank sound" } else { "Clank sound wiring test" });
-    config.serial_number = Some(NAME);
+    config.serial_number = Some(serial(with_sound));
     config.max_power = MILLIAMPS;
     let Room { configuration, capabilities, control, sound, text } = room;
     let mut builder = Builder::new(driver, config, configuration, capabilities, &mut [], control);
@@ -81,6 +86,11 @@ mod tests {
         }
         assert_eq!(at, total);
         parts
+    }
+
+    #[test]
+    fn a_computer_can_tell_the_two_programs_apart() {
+        assert_ne!(serial(true), serial(false));
     }
 
     fn streaming(parts: &[Vec<u8>], interface: u8) -> Vec<Vec<u8>> {
