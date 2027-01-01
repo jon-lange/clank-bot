@@ -159,7 +159,7 @@ back at you, and gets over it after a few seconds. [What he does on his own](doc
 Tap his face once and he listens. Keep poking and you get a look, then "Quit poking me", then a properly angry face. He
 forgives you after a few seconds. [What else he does on his own](docs/using.md#when-nobody-is-talking)
 
-<p align="center"><img src="hardware/pictures/demo-poked.gif" width="480" alt="Someone keeps tapping Clank’s screen. At the third poke he gives a look. At the fifth he says: Quit poking me. At the eighth his eyes turn angry: Stop. Poking. My. Face. Then he forgives with a small smile."></p>
+<p align="center"><img src="hardware/pictures/demo-poked.gif" width="480" alt="Someone keeps tapping Clank’s screen. At the third poke he gives a look. At the fifth he says: Quit poking me. At the eighth his eyes turn angry: Stop. Poking. My. Face. Then he smiles a little and forgives."></p>
 
 ## He plays when you're away
 
