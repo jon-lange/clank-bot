@@ -136,7 +136,10 @@ pub fn agrees(said: &str) -> bool {
 
 pub fn goes_ahead(said: &str) -> bool {
     let kept = simple(said);
-    let refusals = ["no", "not", "dont", "never", "keep", "leave", "wait", "remember", "stop", "cancel"];
+    let refusals = [
+        "no", "not", "dont", "never", "keep", "leave", "wait", "remember", "stop", "cancel", "other", "another",
+        "mean", "meant", "instead", "rather",
+    ];
     let agreed = agrees(said) || ["go ahead", "do it", "get rid of"].iter().any(|start| kept.starts_with(start));
     agreed && !said.contains('?') && !kept.split_whitespace().any(|word| refusals.contains(&word))
 }

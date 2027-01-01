@@ -205,9 +205,8 @@ impl Memory {
         newest.is_some_and(|note| is_same(&note.text, fact))
     }
 
-    pub fn someone_elses(&self, text: &str, who: Option<&str>) -> Option<&str> {
-        let owner = self.notes()[self.saved.meant(text, who)?].who.as_deref();
-        owner.filter(|owner| Some(*owner) != who)
+    pub fn owner_of(&self, text: &str, who: Option<&str>) -> Option<&str> {
+        self.notes()[self.saved.meant(text, who)?].who.as_deref()
     }
 
     pub fn has_room_for(&self, facts: &[String], who: Option<&str>, gone: &[String]) -> bool {

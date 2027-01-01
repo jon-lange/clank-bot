@@ -9,7 +9,7 @@ const FORGET_ROME: &str = "Shall I forget Alex's note \"The trip to Rome is in M
 const WHAT_IS_RIGHT: &str = "[curious] What is right, then?";
 
 impl Desk {
-    fn last_sent(&self) -> String {
+    pub(super) fn last_sent(&self) -> String {
         lock(&self.calls).last().unwrap().1.last().unwrap().content.clone()
     }
 

@@ -6,7 +6,7 @@ use crate::brain::topics::{POLITE, asks_to_forget, has_a_word, is_question, nega
 use crate::speech::{bare, open_styles, plain, quoted};
 
 pub(super) const NOT_NOTED: &str = "But I haven't noted anything. Say \"remember\" and what I should keep.";
-const SAME_AS_BEFORE: &str = "Tell me what is right, or say \"forget it\", and the note can go.";
+pub(super) const SAME_AS_BEFORE: &str = "Tell me what is right, or say \"forget it\", and the note can go.";
 const LONGEST_NOTE: usize = 200;
 const AGREES: [&str; 63] = [
     "yes",
@@ -238,6 +238,12 @@ pub(super) fn tells_something(said: &str) -> bool {
     is_short && is_worth_it && !points && (!is_a_request || asks_to_remember(said))
 }
 
+pub(super) fn orders_something_else(said: &str) -> bool {
+    let kept = simple(said);
+    let order: Vec<_> = kept.split_whitespace().skip_while(|word| POLITE.contains(word)).take(2).collect();
+    matches!(order[..], [order, "me" | "us" | "a" | "an" | "the"] if REQUESTS.contains(&order))
+}
+
 pub(super) fn only_refuses(said: &str) -> bool {
     let says_no = ["think", "rather", "want", "mind", "need", "thank"];
     let adds_nothing = telling_words(said).iter().all(|word| says_no.contains(&word.as_str()));
@@ -397,7 +403,7 @@ impl Brain {
     fn keep_the_correction(&self, said: &str, reply: &mut Reply) {
         reply.take_back_his_own_question(said);
         let told = reply.facts.len();
-        reply.facts.retain(|fact| !self.is_the_corrected_note(fact));
+        reply.facts.retain(|fact| !self.corrects_nothing(said, fact));
         self.aim_at_the_corrected_note(reply);
         if reply.facts.len() < told && reply.facts.is_empty() {
             reply.say(SAME_AS_BEFORE);

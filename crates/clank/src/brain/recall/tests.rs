@@ -8,7 +8,7 @@ pub(super) struct Desk {
     _folder: tempfile::TempDir,
 }
 
-const TOLD: [(&str, Option<&str>); 5] = [
+pub(super) const TOLD: [(&str, Option<&str>); 5] = [
     ("Sam lives in Portland", Some("Sam")),
     ("Alex is allergic to peanuts", Some("Alex")),
     ("The trip to Rome is in May", Some("Alex")),
@@ -175,7 +175,7 @@ fn a_note_kept_by_touch_stays_even_if_a_yes_comes_late() {
 fn a_health_note_is_not_read_aloud_when_it_goes() {
     let mut desk = Desk::opened(&[]);
     desk.clank.list.turn_to(1, Instant::now());
-    assert_eq!(desk.says("Forget number one."), "Shall I forget the one about health?");
+    assert_eq!(desk.says("Forget number one."), "Shall I forget number 1, the one about health?");
     desk.says("Yes.");
     assert!(!desk.notes().iter().any(|note| note.contains("peanuts")));
 }
@@ -324,7 +324,7 @@ fn okay_and_an_order_after_his_offer_is_an_order_and_not_a_yes() {
 #[test]
 fn a_kept_password_is_named_in_his_own_words() {
     let mut desk = Desk::opened(&[]);
-    assert_eq!(desk.says("Forget that second one."), "Shall I forget the one with a password or a code?");
+    assert_eq!(desk.says("Forget that second one."), "Shall I forget number 2, the one with a password or a code?");
     let secret = desk.clank.memory.notes().iter().find(|note| note.text.contains("jam4tea")).unwrap();
     assert_eq!(shown(secret).text, "A password or code. Hidden.");
 }

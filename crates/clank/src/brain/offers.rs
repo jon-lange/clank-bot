@@ -58,10 +58,8 @@ impl Offer {
         }
     }
 
-    pub(super) fn belongs_to(&mut self, note: &Note) {
-        if self.drops.contains(&note.text) {
-            self.told_by.clone_from(&note.who);
-        }
+    pub(super) fn is_about(&self, note: &Note) -> bool {
+        self.told_by == note.who && self.drops.contains(&note.text)
     }
 }
 
@@ -101,6 +99,9 @@ impl Brain {
         let agrees_to_everyone = || agrees(said) && asks_to_forget(said) && asks_for_everyone(said);
         let agrees_to_the_note = || is_yes(&said.to_lowercase().replace("forget", "").replace("delete", ""));
         self.offer.as_ref().filter(|offer| !self.asked_something_else(offer)).is_some_and(|offer| {
+            if let Some(is_it) = self.names_the_row_of(said, offer).filter(|_| !offer.drops.is_empty()) {
+                return is_it && agrees(said);
+            }
             if !offer.facts.is_empty() && has_a_word(said, &KEEPS) {
                 let has_room = self.memory.has_room_for(&offer.facts, offer.told_by.as_deref(), &[]);
                 return consents(said) == Some(true) && has_room;
@@ -115,8 +116,19 @@ impl Brain {
         })
     }
 
+    fn is_settled_by_hand(&self, offer: &Offer) -> bool {
+        offer.from_the_list && !offer.drops.iter().all(|note| self.list.still_asks_about(note))
+    }
+
     pub(super) fn may_agree_to_the_note(&self, said: &str) -> bool {
-        let may = |offer: &Offer| !offer.drops.is_empty() && !self.asked_something_else(offer);
+        let may = |offer: &Offer| {
+            let is_but_half_a_yes = offer.drops.len() == 1 && has_a_word(said, &["but"]);
+            let names_another = is_but_half_a_yes || self.names_the_row_of(said, offer) == Some(false);
+            !offer.drops.is_empty()
+                && !names_another
+                && !self.asked_something_else(offer)
+                && !self.is_settled_by_hand(offer)
+        };
         self.offer.as_ref().is_some_and(may) && goes_ahead(said)
     }
 
@@ -134,9 +146,10 @@ impl Brain {
             self.offer = (may_agree || waits).then_some(offer);
             return None;
         }
+        let is_settled = self.is_settled_by_hand(&offer);
         let Offer { facts, drops, job, told_by, .. } = offer;
         let mut reply = Reply { facts, drops, job, told_by, ..Reply::default() };
-        if offer.from_the_list && !reply.drops.iter().all(|note| self.list.still_asks_about(note)) {
+        if is_settled {
             reply.drops.clear();
             reply.say(SETTLED_BY_HAND);
             return Some(reply);
@@ -194,7 +207,6 @@ impl Brain {
         self.do_no_harm(said, reply);
         self.ask_another(&self.with_what_they_take(said), reply);
         self.offer_what_nobody_asked_for(said, agreed, waiting, reply);
-        self.keep_whose_note_it_was(reply);
         self.admit_nothing_switched(said, reply);
         reply.drop_undone_endings();
     }
@@ -229,7 +241,7 @@ impl Brain {
         let here = self.bots.owners.here();
         reply.facts.retain(|fact| asks_to_remember(said) || !self.memory.has_just_noted(fact, here.as_deref()));
         self.leave_out_what_was_refused(said, here.as_deref(), reply);
-        reply.told_by = here;
+        reply.told_by = self.whose_note_it_is(&reply.drops, here);
         let may_keep = asks_to_remember(said) || agreed.is_some();
         let unsure = if let Some(offer) = agreed {
             let (picked, others): (Vec<_>, _) = offer.drops.into_iter().partition(|note| reply.drops.contains(note));
@@ -355,13 +367,14 @@ impl Brain {
         }
         reply.leave_out_promises_about(&offer.facts);
         let read = |note: &String| quoted(&without_secrets(note));
-        let whose = |note: &String| match self.memory.someone_elses(note, offer.told_by.as_deref()) {
-            Some(name) => format!("{name}'s {}", read(note)),
-            None => read(note),
+        let here = self.bots.owners.here();
+        let whose = |note: &String| match self.memory.owner_of(note, offer.told_by.as_deref()) {
+            Some(name) if here.as_deref() != Some(name) => format!("{name}'s {}", read(note)),
+            _ => read(note),
         };
         let news = offer.facts.iter().map(read).collect::<Vec<_>>().join(" and ");
         let notes = offer.drops.iter().map(whose).collect::<Vec<_>>().join(" and ");
-        let is_about_them = offer.told_by == self.bots.owners.here();
+        let is_about_them = offer.told_by == here;
         let question = match (news.is_empty(), notes.is_empty()) {
             (false, true) => match offer.facts.as_slice() {
                 [note] if is_about_them => format!("Want me to remember {}?", what_to_remember(note)),

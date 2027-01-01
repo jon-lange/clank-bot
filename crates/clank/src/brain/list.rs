@@ -182,6 +182,12 @@ impl NoteList {
         lock(&self.state).open.as_ref().and_then(|open| open.picked.clone())
     }
 
+    pub fn leave_another_than(&self, note: &Note) {
+        if let Some(open) = &mut lock(&self.state).open {
+            open.picked.take_if(|picked| picked != note);
+        }
+    }
+
     pub fn keep_it(&self, now: Instant) {
         let mut state = lock(&self.state);
         state.asked_aloud = None;
@@ -243,8 +249,12 @@ impl NoteList {
         if is_as_heard { Numbers::Are(rows) } else { Numbers::Changed }
     }
 
+    pub fn rows(&self, now: Instant) -> Option<Vec<Note>> {
+        lock(&self.state).numbered(now)
+    }
+
     pub fn has_numbers(&self, now: Instant) -> bool {
-        lock(&self.state).numbered(now).is_some()
+        self.rows(now).is_some()
     }
 
     pub fn tell(&self, told: Vec<Note>, now: Instant) {

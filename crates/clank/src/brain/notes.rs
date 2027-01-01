@@ -115,8 +115,10 @@ impl Brain {
         }
         let facts = self.memory.facts();
         let named = named_in(said, &facts).filter(|note| {
-            let is_theirs = self.memory.someone_elses(note, self.bots.owners.here().as_deref()).is_none();
-            is_theirs && negations(said) == negations(note)
+            let here = self.bots.owners.here();
+            let owner = self.memory.owner_of(note, here.as_deref());
+            let is_theirs = owner.is_none() || owner == here.as_deref();
+            is_theirs && !Self::only_names_a_row(said) && negations(said) == negations(note)
         });
         let (named, unsure) = wanted.into_iter().partition(|note| Some(note) == named);
         reply.forget_notes(named);

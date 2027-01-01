@@ -1,6 +1,6 @@
 use crate::brain::beside::is_about_health;
 use crate::brain::memory::{Note, telling_words};
-use crate::brain::topics::{POLITE, has_a_word, names, number_in};
+use crate::brain::topics::{POLITE, has_a_word, names};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Whose {
@@ -16,19 +16,6 @@ pub(super) enum Topic {
     Health(Whose),
     Person(String),
     About(String),
-}
-
-impl Topic {
-    pub(super) fn subject(&self) -> String {
-        if let Self::About(subject) | Self::Person(subject) = self { subject.clone() } else { String::new() }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Row {
-    Number(usize),
-    Last,
-    ThatOne,
 }
 
 const ENDS: [&str; 12] =
@@ -88,10 +75,6 @@ const ASKS_WHAT_HE_KNOWS: [&str; 6] = [
     "what do you have",
 ];
 const BEFORE_A_QUESTION: [&str; 8] = ["so", "well", "um", "uh", "oh", "wait", "hmm", "actually"];
-const SAYS_ONLY_THAT: [&str; 27] = [
-    "no", "nope", "that", "thats", "this", "it", "its", "one", "ones", "note", "is", "now", "got", "you", "youve",
-    "have", "sorry", "clank", "hey", "oh", "okay", "ok", "wait", "actually", "well", "but", "hmm",
-];
 const ABOUT_THE_TALK: [&str; 22] = [
     "yesterday",
     "earlier",
@@ -116,39 +99,12 @@ const ABOUT_THE_TALK: [&str; 22] = [
     "where",
     "why",
 ];
-const ORDINALS: [&str; 6] = ["first", "second", "third", "fourth", "fifth", "sixth"];
-const BESIDE_A_ROW: [&str; 29] = [
-    "forget", "delete", "erase", "remove", "the", "a", "want", "to", "i", "id", "like", "lets", "also", "yes", "no",
-    "from", "your", "my", "list", "and", "about", "please", "clank", "one", "note", "notes", "do", "number",
-    "actually",
-];
-const SAYS_IT_IS_WRONG: [&str; 18] = [
-    "wrong",
-    "not right",
-    "isnt right",
-    "incorrect",
-    "not correct",
-    "isnt correct",
-    "not true",
-    "isnt true",
-    "no longer true",
-    "not true anymore",
-    "a mistake",
-    "out of date",
-    "outdated",
-    "should be",
-    "should say",
-    "needs to be",
-    "has changed",
-    "no its",
-];
-
-fn words(said: &str) -> Vec<String> {
+pub(super) fn words(said: &str) -> Vec<String> {
     let said = said.to_lowercase().replace(['\'', '’'], "");
     said.split(|letter: char| !letter.is_alphanumeric()).filter(|word| !word.is_empty()).map(Into::into).collect()
 }
 
-fn asked(said: &str) -> String {
+pub(super) fn asked(said: &str) -> String {
     let words = words(said);
     let mut words: &[String] = words.as_slice();
     while let [first, rest @ ..] = words
@@ -233,6 +189,11 @@ pub(super) fn topic_of(said: &str, people: &[&str]) -> Option<(Topic, bool)> {
     Some((topic, shows))
 }
 
+pub(super) fn is_all_in(words: &str, note: &Note) -> bool {
+    let who = note.who.as_deref().unwrap_or_default();
+    telling_words(words).is_subset(&telling_words(&format!("{who} {}", note.text)))
+}
+
 pub(super) fn fitting(topic: &Topic, notes: &[Note], here: Option<&str>) -> Vec<Note> {
     let of = |person: &str, note: &Note| {
         note.who.as_ref().is_some_and(|who| who.eq_ignore_ascii_case(person)) || names(&note.text, person)
@@ -268,11 +229,13 @@ pub(super) fn only_says_no(said: &str) -> bool {
     let kept = words(said);
     let more = [
         "no", "nope", "nah", "thanks", "thank", "you", "not", "now", "dont", "keep", "it", "clank", "please", "its",
-        "fine", "okay", "ok",
+        "fine", "okay", "ok", "never", "mind", "leave", "as", "is", "that", "nothing",
     ];
-    let starts = ["no", "nope", "nah", "not", "dont", "keep"];
-    kept.first().is_some_and(|word| starts.contains(&word.as_str()))
-        && kept.iter().all(|word| more.contains(&word.as_str()))
+    let starts = ["no", "nope", "nah", "not", "dont", "keep", "never", "leave", "nothing"];
+    kept.iter()
+        .find(|word| !BEFORE_A_QUESTION.contains(&word.as_str()))
+        .is_some_and(|word| starts.contains(&word.as_str()))
+        && kept.iter().all(|word| more.contains(&word.as_str()) || BEFORE_A_QUESTION.contains(&word.as_str()))
 }
 
 pub(super) fn closes(said: &str) -> bool {
@@ -291,158 +254,6 @@ pub(super) fn turns(said: &str) -> Option<bool> {
         "previous" | "previous page" | "page before" | "newer" | "newer ones" | "newer notes" => Some(false),
         _ => None,
     }
-}
-
-const AROUND_A_ROW: [&str; 27] = [
-    "no", "not", "sorry", "oh", "i", "im", "meant", "mean", "said", "talking", "about", "the", "a", "and", "actually",
-    "wait", "what", "please", "hey", "clank", "okay", "ok", "well", "um", "uh", "its", "one",
-];
-const AROUND_READING: [&str; 27] = [
-    "read", "me", "us", "out", "aloud", "loud", "again", "the", "what", "whats", "is", "was", "does", "do", "say",
-    "says", "about", "on", "in", "of", "for", "your", "my", "list", "can", "you", "please",
-];
-const PRAISE: [&str; 15] = [
-    "right", "correct", "true", "fine", "good", "nice", "great", "okay", "ok", "funny", "perfect", "still", "favorite",
-    "gone", "done",
-];
-
-fn number(word: &str) -> Option<usize> {
-    match word {
-        "to" | "too" => Some(2),
-        "for" => Some(4),
-        _ => word.parse().ok().or_else(|| number_in(word).map(usize::from)),
-    }
-}
-
-fn is_a_small_word(word: &str) -> bool {
-    ["to", "too", "for"].contains(&word)
-}
-
-fn ordinal(word: &str) -> Option<usize> {
-    let place = ORDINALS.iter().position(|one| *one == word).map(|at| at + 1);
-    let digits = ["st", "nd", "rd", "th"].iter().find_map(|end| word.strip_suffix(end)?.parse().ok());
-    place.or(digits).or((word == "top").then_some(1))
-}
-
-fn scan(said: &str, may_be_bare: bool) -> (Vec<Row>, Vec<String>) {
-    let words = words(said);
-    let (mut rows, mut others, mut at) = (Vec::new(), Vec::new(), 0);
-    while let Some(word) = words.get(at).map(String::as_str) {
-        let next = words.get(at + 1).map(String::as_str);
-        let goes_on =
-            ["one", "note", "is", "isnt", "and", "should", "needs", "please", "clank", "say", "says", "again"];
-        let is_named = next.map_or(may_be_bare, |next| goes_on.contains(&next));
-        let skips = 1 + usize::from(next.is_some_and(|next| ["one", "note"].contains(&next)));
-        let named = ["number", "note", "nr"]
-            .contains(&word)
-            .then(|| next.filter(|next| word == "number" || !is_a_small_word(next)).and_then(number))
-            .flatten();
-        let (row, step) = match word {
-            _ if named.is_some() => (named.map(Row::Number), 2),
-            "last" | "bottom" if is_named => (Some(Row::Last), skips),
-            "this" | "that" | "it" if may_be_bare => (Some(Row::ThatOne), skips),
-            _ if is_named && ordinal(word).is_some() => (ordinal(word).map(Row::Number), skips),
-            "one" if may_be_bare && next.is_none_or(|next| next == "and") && rows.is_empty() => {
-                (Some(Row::Number(1)), 1)
-            }
-            _ if may_be_bare && word != "one" && number(word).is_some_and(|_| !is_a_small_word(word)) => {
-                (number(word).map(Row::Number), 1)
-            }
-            _ => (None, 1),
-        };
-        match row {
-            Some(row) => rows.push(row),
-            None => others.push(word.to_owned()),
-        }
-        at += step;
-    }
-    (rows, others)
-}
-
-pub(super) fn forgets(said: &str) -> Option<Vec<Row>> {
-    let (mut rows, others) = scan(said, true);
-    if rows.iter().any(|row| *row != Row::ThatOne) {
-        rows.retain(|row| *row != Row::ThatOne);
-    }
-    let is_beside = |word: &String| BESIDE_A_ROW.contains(&word.as_str()) || POLITE.contains(&word.as_str());
-    (!rows.is_empty() && others.iter().all(is_beside)).then_some(rows)
-}
-
-pub(super) fn only_a_row(said: &str) -> Option<Vec<Row>> {
-    let (mut rows, others) = scan(said, true);
-    rows.retain(|row| *row != Row::ThatOne);
-    let is_around = others.iter().all(|word| AROUND_A_ROW.contains(&word.as_str()));
-    (is_around && rows.len() == 1).then_some(rows)
-}
-
-pub(super) fn reads(said: &str) -> Option<Vec<Row>> {
-    let asked = asked(said);
-    let first = asked.split(' ').next().unwrap_or_default();
-    let (rows, others) = scan(&asked, first == "read");
-    let is_around = others.iter().all(|word| AROUND_READING.contains(&word.as_str()));
-    (is_around && !rows.is_empty() && ["read", "what", "whats"].contains(&first)).then_some(rows)
-}
-
-pub(super) fn mentions(said: &str) -> Option<Vec<Row>> {
-    let mut rows = scan(said, false).0;
-    rows.retain(|row| *row != Row::ThatOne);
-    (!rows.is_empty()).then_some(rows)
-}
-
-pub(super) fn with_the_row_named(said: &str, name: &str) -> String {
-    let Some(rows) = corrects(said).filter(|rows| !rows.is_empty()) else { return said.into() };
-    let parts: Vec<_> = said.split_whitespace().collect();
-    let sizes = |from: usize| (1..=4.min(parts.len() - from)).rev().map(move |size| from..from + size);
-    let is_the_row = |part: &str| {
-        let (found, others) = scan(part, true);
-        found == rows[..1] && others.iter().all(|word| word == "the")
-    };
-    let Some(at) = (0..parts.len()).flat_map(sizes).find(|at| is_the_row(&parts[at.clone()].join(" "))) else {
-        return said.into();
-    };
-    let part = parts[at.clone()].join(" ");
-    let end = &part[part.trim_end_matches(|letter: char| !letter.is_alphanumeric()).len()..];
-    let named = format!("{name}{end}");
-    [&parts[..at.start], &[named.as_str()], &parts[at.end..]].concat().join(" ")
-}
-
-fn says_what_it_is(said: &str) -> Option<Vec<Row>> {
-    let all = words(said);
-    let starts = ["no", "sorry", "actually", "so", "the"];
-    let is_lead = |word: &&String| POLITE.contains(&word.as_str()) || starts.contains(&word.as_str());
-    let said = &all[all.iter().take_while(is_lead).count()..];
-    let (rows, rest) = (1..=said.len().min(3)).rev().find_map(|end| {
-        let (rows, others) = scan(&said[..end].join(" "), true);
-        let is_bare = end == 1 && number(&said[0]).is_some();
-        let is_a_row = !is_bare && others.is_empty() && matches!(rows[..], [Row::Number(_) | Row::Last]);
-        is_a_row.then(|| (rows, &said[end..]))
-    })?;
-    let rest: Vec<_> = rest.iter().map(String::as_str).collect();
-    let is_now = matches!(rest[..], ["is", _, .., "now"]);
-    let is_new = is_now || matches!(rest[..], ["its" | "isnt", _, ..] | ["it" | "is", "is" | "not", _, ..]);
-    (is_new && !rest.iter().any(|word| PRAISE.contains(word))).then_some(rows)
-}
-
-pub(super) fn corrects(said: &str) -> Option<Vec<Row>> {
-    if said.trim_end().ends_with('?') {
-        return None;
-    }
-    let plain = format!(" {} ", words(said).join(" "));
-    let all = || scan(said, false).0;
-    let wrong = SAYS_IT_IS_WRONG.iter().filter_map(|phrase| {
-        let at = plain.find(&format!(" {phrase} "))?;
-        Some((at, at + 1 + phrase.len()))
-    });
-    let Some((from, to)) = wrong.min() else {
-        let changes = ["change", "correct", "fix"].iter().any(|word| asked(said).starts_with(word));
-        let named = plain.split_once(" to ").map(|(which, _)| scan(which, false).0).filter(|rows| !rows.is_empty());
-        let rows = named.unwrap_or_else(all);
-        return Some(rows).filter(|rows| changes && !rows.is_empty()).or_else(|| says_what_it_is(said));
-    };
-    let first = scan(&plain[..to], false).0;
-    let rows = if first.is_empty() { all() } else { first };
-    let is_about_that = plain[..from].split_whitespace().all(|word| SAYS_ONLY_THAT.contains(&word));
-    (is_about_that || !rows.is_empty()).then_some(rows)
 }
 
 #[cfg(test)]
