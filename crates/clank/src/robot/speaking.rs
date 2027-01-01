@@ -12,6 +12,13 @@ use std::time::Instant;
 const RINGS: usize = 3;
 const AWAY: &str = "While my body was away: ";
 
+#[derive(PartialEq, Eq)]
+enum Delivered {
+    Heard,
+    Waits,
+    CutOffAgain,
+}
+
 impl Robot {
     pub(super) fn show_what_waited(&mut self) {
         if self.voice.is_there() {
@@ -31,18 +38,22 @@ impl Robot {
             (view.card, view.photo, view.mood) = (Some(card), None, Mood::Surprised);
             view.caption.clear();
         });
+        let words_alone = words.strip_prefix(AWAY).unwrap_or(words);
         for _ in 0..RINGS {
             if self.shared.stop.load(Ordering::Relaxed) {
                 break;
             }
             self.chime(true);
-            if !self.is_heard("", words) {
-                if !words.starts_with(AWAY) {
-                    self.mind.say_later(Event::Ring(format!("{AWAY}{words}")));
+            match self.deliver(words_alone, words) {
+                Delivered::Heard => {}
+                Delivered::Waits => {
+                    self.mind.say_later(Event::Ring(format!("{AWAY}{words_alone}")));
+                    return;
                 }
-                break;
+                Delivered::CutOffAgain => return,
             }
         }
+        self.mind.forget_cut_off(words_alone);
     }
 
     pub(super) fn excuse(&mut self, done: Result<()>) {
@@ -107,6 +118,17 @@ impl Robot {
         self.is_heard(shown, spoken);
     }
 
+    fn deliver(&mut self, message: &str, spoken: &str) -> Delivered {
+        let there = self.voice.is_there();
+        if self.is_heard("", spoken) {
+            Delivered::Heard
+        } else if there && self.mind.was_cut_off_before(message) {
+            Delivered::CutOffAgain
+        } else {
+            Delivered::Waits
+        }
+    }
+
     fn is_heard(&mut self, shown: &str, spoken: &str) -> bool {
         self.brain.drop_offer();
         if self.shared.leaving() {
@@ -148,11 +170,14 @@ impl Robot {
         }
         self.mind.shown = (!aloud).then(Instant::now);
         if aloud && !self.mind.hushed {
-            if !self.is_heard("", &crate::speech::plain(&words)) {
-                let aloud = self.mind.lost.replace(card.clone()).as_ref() != Some(&card);
+            let message = format!("{}. {}", card.title, card.text);
+            let delivered = self.deliver(&message, &crate::speech::plain(&words));
+            if delivered != Delivered::Heard {
+                let aloud = delivered == Delivered::Waits;
                 self.mind.say_later(Event::Card { card, aloud, job: job.map(Into::into) });
                 return Ok(());
             }
+            self.mind.forget_cut_off(&message);
             self.mind.hushed = self.shared.stop.load(Ordering::Relaxed);
         }
         if let Some(job) = job {

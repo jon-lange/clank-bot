@@ -4,7 +4,7 @@ use crate::Plain;
 use crate::audio::sound::Meter;
 use crate::bots::Status;
 use crate::state::Card;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 
 #[derive(Clone, Default)]
 struct Body {
@@ -12,12 +12,18 @@ struct Body {
     dies: Arc<AtomicBool>,
     heard: Heard,
     tried: Heard,
+    reached: Heard,
+    dies_after: Arc<AtomicUsize>,
 }
 
 impl Voice for Body {
     fn say(&mut self, spoken: &str, _: f32, _: &AtomicBool, _: &Arc<Meter>) -> Result<()> {
         lock(&self.tried).push(spoken.into());
-        if self.dies.load(Ordering::Relaxed) {
+        if self.is_there() {
+            lock(&self.reached).push(spoken.into());
+        }
+        let heard = lock(&self.heard).len();
+        if self.dies.load(Ordering::Relaxed) && heard >= self.dies_after.load(Ordering::Relaxed) {
             self.here.store(false, Ordering::Relaxed);
         }
         if !self.is_there() {
@@ -78,9 +84,59 @@ fn a_body_that_dies_at_every_message_does_not_get_it_for_ever() {
         goes_on(&mut clank, &events);
     }
     let again = "While my body was away: Time's up: tea.";
-    let tried = lock(&body.tried).clone();
-    let times = |words: &str| tried.iter().filter(|tried| *tried == words).count();
-    assert_eq!((times("Finance. Paid."), times("Time's up: tea."), times(again)), (2, 1, 1), "{tried:?}");
+    assert_eq!(*lock(&body.reached), ["Finance. Paid.", "Finance. Paid.", again, again]);
+}
+
+#[test]
+fn a_timer_that_breaks_the_link_at_its_second_ring_does_not_ring_for_ever() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, events, body) = with_a_body(&folder);
+    body.dies.store(true, Ordering::Relaxed);
+    clank.handle(Event::Ring("Time's up: tea.".into()));
+    for _ in 0..9 {
+        lock(&body.heard).clear();
+        body.dies_after.store(1, Ordering::Relaxed);
+        body.here.store(true, Ordering::Relaxed);
+        goes_on(&mut clank, &events);
+    }
+    let reached = lock(&body.reached).clone();
+    assert_eq!(reached.len(), 4, "he rings again and again: {reached:?}");
+}
+
+#[test]
+fn two_messages_for_a_body_that_dies_at_each_do_not_take_turns_for_ever() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, events, body) = with_a_body(&folder);
+    body.dies.store(true, Ordering::Relaxed);
+    for words in ["One.", "Two."] {
+        clank.shared.card(Sender::Bot, "News", words, true);
+    }
+    for _ in 0..12 {
+        body.here.store(true, Ordering::Relaxed);
+        goes_on(&mut clank, &events);
+    }
+    lock(&body.tried).clear();
+    body.here.store(true, Ordering::Relaxed);
+    goes_on(&mut clank, &events);
+    assert!(lock(&body.tried).is_empty(), "he still repeats {:?}", lock(&body.tried));
+}
+
+#[test]
+fn a_timer_behind_a_message_that_broke_the_link_still_rings_when_the_body_is_back() {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, events, body) = with_a_body(&folder);
+    clank.shared.card(Sender::Bot, "Finance", "Paid.", true);
+    clank.handle(Event::Ring("Time's up: tea.".into()));
+    body.dies.store(true, Ordering::Relaxed);
+    body.here.store(true, Ordering::Relaxed);
+    clank.show_what_waited();
+    goes_on(&mut clank, &events);
+    body.dies.store(false, Ordering::Relaxed);
+    body.here.store(true, Ordering::Relaxed);
+    lock(&body.heard).clear();
+    goes_on(&mut clank, &events);
+    let rang = lock(&body.heard).iter().filter(|heard| heard.ends_with("tea.")).count();
+    assert_eq!(rang, 3, "the timer is gone, and no body ever heard it: {:?}", lock(&body.tried));
 }
 
 #[test]

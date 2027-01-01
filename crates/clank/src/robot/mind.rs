@@ -1,5 +1,5 @@
 use crate::robot::shared::Event;
-use crate::state::{Card, Rest};
+use crate::state::Rest;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -29,7 +29,7 @@ pub struct Mind {
     waiting: VecDeque<Event>,
     held: VecDeque<Event>,
     unheard: VecDeque<Event>,
-    pub(super) lost: Option<Card>,
+    cut_off: VecDeque<String>,
     expected: Option<String>,
     turns: usize,
     pub(super) shown: Option<Instant>,
@@ -83,6 +83,21 @@ impl Mind {
 
     pub(super) fn say_later(&mut self, event: Event) {
         keep(&mut self.unheard, event);
+    }
+
+    pub(super) fn was_cut_off_before(&mut self, words: &str) -> bool {
+        let before = self.forget_cut_off(words);
+        if !before {
+            self.cut_off.truncate(MOST_HELD - 1);
+            self.cut_off.push_front(words.into());
+        }
+        before
+    }
+
+    pub(super) fn forget_cut_off(&mut self, words: &str) -> bool {
+        let before = self.cut_off.len();
+        self.cut_off.retain(|cut_off| cut_off != words);
+        self.cut_off.len() < before
     }
 
     pub(super) fn unheard(&mut self) -> VecDeque<Event> {
