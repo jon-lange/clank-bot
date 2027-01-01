@@ -204,6 +204,7 @@ impl Shared {
     }
 
     pub(super) fn begin(&self, phase: Phase) -> Errand {
+        self.notes.stop_telling();
         let mut view = lock(&self.view);
         view.phase = phase;
         self.meter.listen();
@@ -234,6 +235,7 @@ impl Shared {
     }
 
     pub(super) fn rest(&self) {
+        self.notes.stop_telling();
         let mut view = lock(&self.view);
         view.phase = Phase::Idle;
         *lock(&self.errand) = Errand::default();

@@ -211,10 +211,13 @@ impl Watcher {
             let people = lock(&self.people);
             people.is_meeting() || people.names().is_empty()
         };
+        if knows_nobody {
+            self.doubt = Doubt::default();
+        }
         let in_company = self.witness.talking() && faces.len() > 1;
         if knows_nobody || !self.witness.checks_everyone() && !in_company {
-            self.doubt = Doubt::default();
-            self.witness.saw(Sight::Stranger(false));
+            self.doubt.looks_away();
+            self.witness.saw(Sight::Stranger(self.doubt.lingers(now)));
             return Ok(());
         }
         if !time_for(&mut self.rhythm.everyone, EVERYONE_EVERY, now) {

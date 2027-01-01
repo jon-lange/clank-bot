@@ -159,8 +159,10 @@ impl NoteList {
     }
 
     pub fn turn_to(&self, page: usize, now: Instant) {
-        if let Some(open) = &mut lock(&self.state).open {
-            (open.at, open.used) = (page.min(open.pages() - 1), now);
+        let mut state = lock(&self.state);
+        state.asked_aloud = None;
+        if let Some(open) = &mut state.open {
+            (open.at, open.used, open.picked) = (page.min(open.pages() - 1), now, None);
         }
     }
 
@@ -204,7 +206,12 @@ impl NoteList {
 
     pub fn ask_aloud(&self, note: &Note, now: Instant) {
         lock(&self.state).asked_aloud = Some(note.clone());
+        self.reads_aloud();
         self.pick(note, now);
+    }
+
+    pub fn reads_aloud(&self) {
+        lock(&self.state).telling = true;
     }
 
     pub fn is_asking(&self) -> bool {

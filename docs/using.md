@@ -64,7 +64,7 @@ screen. He reads such notes aloud only if you ask for them: "What do you remembe
 he can miss one. Passwords he kept by mistake are never shown or read.
 
 He tells and shows his notes only to people whose face he knows. If a stranger joins, the list closes, and he stops
-reading notes aloud. His camera checks every face about twice a second while the list is open. That should take one to two
+reading notes aloud. His camera checks every face about twice a second while the list is open, and in a talk when he sees more than one face. That should take one to two
 seconds, and about three if a stranger takes your place alone. It hasn't been timed on the robot yet. If you turn your head far away while someone
 he knows sits next to you, he can take you for a stranger and close it too. Until he knows a face, he shows the list to everyone.
 

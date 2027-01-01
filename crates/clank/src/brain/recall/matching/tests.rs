@@ -21,6 +21,21 @@ fn he_knows_when_someone_asks_for_his_notes() {
         ("What do you remember about my health?", Topic::Health(Whose::Mine), false),
         ("What do you remember about Alex's allergies?", Topic::Health(Whose::Of("Alex".into())), false),
         ("What do you remember about our cat?", about("cat"), false),
+        ("Um, what do you remember?", Topic::All, false),
+        ("Wait, what stuff do you remember?", Topic::All, false),
+        ("What memories do you have?", Topic::All, false),
+        ("What did I tell you to remember?", Topic::All, false),
+        ("Read me your notes.", Topic::All, false),
+        ("List everything you remember.", Topic::All, true),
+        ("What do you remember about me and my family?", Topic::Me, false),
+        ("What all do you know about me?", Topic::Me, false),
+        ("What have I told you about me?", Topic::Me, false),
+        ("What do you have written down about me?", Topic::Me, false),
+        ("What facts do you know about Alex?", Topic::Person("Alex".into()), false),
+        ("I want to see your notes.", Topic::All, true),
+        ("Can I see the list?", Topic::All, true),
+        ("Let me see what you remember.", Topic::All, true),
+        ("Show me your memories.", Topic::All, true),
         ("Show me your notes.", Topic::All, true),
         ("Can you show me what you remember about Rome?", about("rome"), true),
     ] {
@@ -39,6 +54,15 @@ fn other_questions_stay_with_the_ai() {
         "What do you remember about what I said yesterday?",
         "What do you remember about our last talk?",
         "What should I remember?",
+        "What do you remember about your childhood?",
+        "What do you remember about yourself?",
+        "What have I told you about Rome?",
+        "Remember Rome?",
+        "Do you remember me?",
+        "Do you remember where I left my keys?",
+        "Do you remember the movie with the shark?",
+        "Show me the list of countries in Europe.",
+        "Read me the news.",
         "Show me Rome.",
         "What time is it?",
         "",
@@ -58,6 +82,9 @@ fn a_number_is_understood_only_when_nothing_else_was_meant() {
         ("Yes, forget number one.", vec![Row::Number(1)]),
         ("Can you forget the last one, please?", vec![Row::Last]),
         ("Forget that one.", vec![Row::ThatOne]),
+        ("Forget that second one.", vec![Row::Number(2)]),
+        ("Actually, forget the second one.", vec![Row::Number(2)]),
+        ("Forget number 250.", vec![Row::Number(250)]),
         ("Forget one and three.", vec![Row::Number(1), Row::Number(3)]),
     ] {
         assert_eq!(forgets(said), Some(rows), "{said}");
@@ -72,17 +99,21 @@ fn he_hears_that_a_note_is_wrong_and_which_one() {
     for (said, rows) in [
         ("That's wrong, it's Denver.", vec![]),
         ("No, it's Denver.", vec![]),
+        ("That one's wrong.", vec![]),
         ("Number two is wrong, it's Denver.", vec![Row::Number(2)]),
         ("The second one isn't right, it's Denver.", vec![Row::Number(2)]),
         ("That's wrong, it starts on the 16th.", vec![]),
         ("The third one should be the second of May.", vec![Row::Number(3)]),
         ("Change number one to Denver.", vec![Row::Number(1)]),
+        ("Number two is wrong, it's number 14 Mill Street.", vec![Row::Number(2)]),
+        ("The second should be Denver.", vec![Row::Number(2)]),
+        ("One thing is wrong: number two.", vec![Row::Number(2)]),
+        ("Number one and number two are wrong.", vec![Row::Number(1), Row::Number(2)]),
     ] {
-        assert!(corrects(said), "{said}");
-        assert_eq!(rows_named(said), rows, "{said}");
+        assert_eq!(corrects(said), Some(rows), "{said}");
     }
-    for said in ["Is that wrong?", "Change the volume.", "Thanks, good.", "No."] {
-        assert!(!corrects(said), "{said}");
+    for said in ["Is that wrong?", "Change the volume.", "Thanks, good.", "No.", "Something is wrong with my car."] {
+        assert_eq!(corrects(said), None, "{said}");
     }
 }
 
@@ -95,4 +126,5 @@ fn closing_turning_and_refusing_are_whole_sentences() {
     );
     assert_eq!(turns("Previous page, please"), Some(false));
     assert!(only_says_no("No, thanks.") && only_says_no("No, keep it.") && !only_says_no("No, it's Denver."));
+    assert!(only_says_no("No, it's fine.") && closes("Go back.") && closes("That's all.") && closes("Done."));
 }

@@ -1,5 +1,5 @@
 use crate::brain::beside::is_about_health;
-use crate::brain::topics::{POLITE, number_in};
+use crate::brain::topics::{POLITE, has_a_word, number_in};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Whose {
@@ -26,74 +26,64 @@ pub(super) enum Row {
 
 const ENDS: [&str; 12] =
     ["clank", "please", "now", "then", "again", "today", "so", "far", "exactly", "still", "anyway", "me"];
-const ASKS_ALL: [&str; 20] = [
+const ASKS_FOR_NOTES: [&str; 17] = [
     "what do you remember",
     "what do you still remember",
-    "what all do you remember",
-    "what else do you remember",
-    "what things do you remember",
     "what can you remember",
     "what have you remembered",
     "do you remember anything",
     "what do you have in your notes",
     "whats in your notes",
     "what is in your notes",
+    "what notes do you have",
+    "what memories do you have",
+    "what have you noted",
+    "what have you noted down",
+    "what have you written down",
+    "what do you have written down",
+    "how many notes do you have",
+    "how much do you remember",
+    "do you have any notes",
+];
+const ASKS_ALL: [&str; 8] = [
     "whats in your memory",
     "what is in your memory",
-    "what notes do you have",
-    "what have you noted",
-    "what have you noted down",
-    "what have you written down",
-    "how many notes do you have",
-    "how much do you remember",
-    "do you have any notes",
+    "what are your notes",
+    "what did i tell you to remember",
+    "what have i told you to remember",
+    "what did i ask you to remember",
+    "read your notes",
+    "read me your notes",
 ];
-const ASKS_TO_SEE: [&str; 20] = [
-    "show me your notes",
-    "show me all your notes",
-    "show your notes",
-    "show me the notes",
-    "show me my notes",
-    "show me the list",
-    "show me your list",
-    "show me the list of notes",
-    "show me the list of your notes",
-    "show me what you remember",
-    "show what you remember",
-    "show me everything you remember",
-    "show me what you know",
-    "show me what you have noted",
-    "open your notes",
-    "open the list",
-    "open the notes",
-    "list your notes",
-    "can i see your notes",
-    "let me see your notes",
+const LEADS_TO_THE_LIST: [&str; 7] =
+    ["show me ", "show ", "let me see ", "i want to see ", "id like to see ", "may i see ", "list "];
+const THE_LIST: [&str; 12] = [
+    "your notes",
+    "all your notes",
+    "the notes",
+    "my notes",
+    "the list",
+    "your list",
+    "the list of notes",
+    "the list of your notes",
+    "your memory",
+    "your memories",
+    "what you have noted",
+    "what you know",
 ];
-const LEADS_TO_A_TOPIC: [&str; 16] = [
-    "what do you remember",
-    "what do you still remember",
-    "what else do you remember",
-    "what can you remember",
-    "what have you remembered",
-    "do you remember anything",
-    "what do you have in your notes",
-    "what is in your notes",
-    "whats in your notes",
-    "what notes do you have",
-    "what have you noted",
-    "what have you noted down",
-    "what have you written down",
-    "how many notes do you have",
-    "how much do you remember",
-    "do you have any notes",
-];
-const ASKS_WHAT_HE_KNOWS: [&str; 5] = [
+const OPENS_THE_LIST: [&str; 3] = ["open your notes", "open the list", "open the notes"];
+const ASKS_WHAT_HE_KNOWS: [&str; 6] = [
     "what do you know",
     "what do you already know",
-    "what else do you know",
     "do you know anything",
     "how much do you know",
+    "what have i told you",
+    "what do you have",
+];
+const BEFORE_A_QUESTION: [&str; 8] = ["so", "well", "um", "uh", "oh", "wait", "hmm", "actually"];
+const SAYS_ONLY_THAT: [&str; 27] = [
+    "no", "nope", "that", "thats", "this", "it", "its", "one", "ones", "note", "is", "now", "got", "you", "youve",
+    "have", "sorry", "clank", "hey", "oh", "okay", "ok", "wait", "actually", "well", "but", "hmm",
 ];
 const ABOUT_THE_TALK: [&str; 22] = [
     "yesterday",
@@ -120,9 +110,10 @@ const ABOUT_THE_TALK: [&str; 22] = [
     "why",
 ];
 const ORDINALS: [&str; 6] = ["first", "second", "third", "fourth", "fifth", "sixth"];
-const BESIDE_A_ROW: [&str; 27] = [
+const BESIDE_A_ROW: [&str; 29] = [
     "forget", "delete", "erase", "remove", "the", "a", "want", "to", "i", "id", "like", "lets", "also", "yes", "no",
-    "from", "your", "my", "list", "and", "about", "please", "clank", "one", "note", "notes", "do",
+    "from", "your", "my", "list", "and", "about", "please", "clank", "one", "note", "notes", "do", "number",
+    "actually",
 ];
 const SAYS_IT_IS_WRONG: [&str; 18] = [
     "wrong",
@@ -154,7 +145,7 @@ fn asked(said: &str) -> String {
     let words = words(said);
     let mut words: &[String] = words.as_slice();
     while let [first, rest @ ..] = words
-        && (POLITE.contains(&first.as_str()) || ["so", "well"].contains(&first.as_str()))
+        && (POLITE.contains(&first.as_str()) || BEFORE_A_QUESTION.contains(&first.as_str()))
     {
         words = rest;
     }
@@ -176,6 +167,10 @@ fn in_order(asked: &str) -> String {
         ("what you know", "what do you know"),
         ("everything you know", "what do you know"),
     ];
+    let bare = ["what all ", "what else ", "what things ", "what stuff ", "what facts "];
+    if let Some(rest) = bare.iter().find_map(|lead| asked.strip_prefix(lead)) {
+        return format!("what {rest}");
+    }
     let turned = told.iter().find_map(|(from, to)| asked.strip_prefix(from).map(|rest| format!("{to}{rest}")));
     turned.unwrap_or_else(|| asked.to_owned())
 }
@@ -193,13 +188,14 @@ fn whose(about: &str, people: &[&str]) -> Whose {
 
 pub(super) fn topic_of(said: &str, people: &[&str]) -> Option<(Topic, bool)> {
     let asked = asked(said);
-    let shows = ["show me ", "show ", "let me see ", "can i see "].iter().any(|lead| asked.starts_with(lead));
-    if ASKS_TO_SEE.contains(&asked.as_str()) {
+    let may_i_see = asked.strip_prefix("i see ").filter(|_| has_a_word(said, &["can", "could"]));
+    let seen = may_i_see.or_else(|| LEADS_TO_THE_LIST.iter().find_map(|lead| asked.strip_prefix(lead)));
+    if seen.is_some_and(|what| THE_LIST.contains(&what)) || OPENS_THE_LIST.contains(&asked.as_str()) {
         return Some((Topic::All, true));
     }
-    let rest = ["show me ", "show "].iter().find_map(|lead| asked.strip_prefix(lead)).unwrap_or(&asked);
-    let order = in_order(rest).replacen("your notes about", "what do you remember about", 1);
-    if ASKS_ALL.contains(&order.as_str()) {
+    let shows = seen.is_some();
+    let order = in_order(seen.unwrap_or(&asked)).replacen("your notes about", "what do you remember about", 1);
+    if ASKS_FOR_NOTES.contains(&order.as_str()) || ASKS_ALL.contains(&order.as_str()) {
         return Some((Topic::All, shows));
     }
     let after = |leads: &[&str]| {
@@ -208,16 +204,17 @@ pub(super) fn topic_of(said: &str, people: &[&str]) -> Option<(Topic, bool)> {
             [" about ", " of ", " on "].iter().find_map(|about| rest.strip_prefix(about)).map(str::to_owned)
         })
     };
-    let (about, only_people) = match after(&LEADS_TO_A_TOPIC) {
+    let (about, only_people) = match after(&ASKS_FOR_NOTES) {
         Some(about) => (about, false),
         None => (after(&ASKS_WHAT_HE_KNOWS)?, true),
     };
     let person = people.iter().find(|name| name.to_lowercase() == about);
     let topic = match about.as_str() {
         "me" | "myself" => Topic::Me,
+        about if about.starts_with("me and ") => Topic::Me,
         "us" | "everyone" | "everybody" | "everything" | "anything" => Topic::All,
         _ if person.is_some() => Topic::Person(person.map(|name| (*name).to_owned())?),
-        _ if only_people => return None,
+        _ if only_people || about.starts_with("you") => return None,
         about if about.ends_with("health") || is_about_health(about) => Topic::Health(whose(about, people)),
         about if about.split(' ').any(|word| ABOUT_THE_TALK.contains(&word)) => return None,
         about if about.split(' ').count() > 5 => return None,
@@ -231,13 +228,17 @@ pub(super) fn topic_of(said: &str, people: &[&str]) -> Option<(Topic, bool)> {
 
 pub(super) fn asks_to_show_it(said: &str) -> bool {
     let asked = asked(said);
+    let asked = ["yes ", "yeah ", "sure "].iter().find_map(|yes| asked.strip_prefix(yes)).unwrap_or(&asked);
     ["show", "show it", "show them", "show me", "show me the list", "show the list", "let me see", "let me see it"]
-        .contains(&asked.as_str())
+        .contains(&asked)
 }
 
 pub(super) fn only_says_no(said: &str) -> bool {
     let kept = words(said);
-    let more = ["no", "nope", "nah", "thanks", "thank", "you", "not", "now", "dont", "keep", "it", "clank", "please"];
+    let more = [
+        "no", "nope", "nah", "thanks", "thank", "you", "not", "now", "dont", "keep", "it", "clank", "please", "its",
+        "fine", "okay", "ok",
+    ];
     let starts = ["no", "nope", "nah", "not", "dont", "keep"];
     kept.first().is_some_and(|word| starts.contains(&word.as_str()))
         && kept.iter().all(|word| more.contains(&word.as_str()))
@@ -248,7 +249,7 @@ pub(super) fn closes(said: &str) -> bool {
     let what = ["close", "hide", "put away", "shut"].iter().find_map(|lead| asked.strip_prefix(lead));
     let things = ["", "it", "that", "the list", "your list", "your notes", "the notes", "the note", "list"];
     what.is_some_and(|what| things.contains(&what.trim()))
-        || ["im done", "go back to your face"].contains(&asked.as_str())
+        || ["done", "im done", "thats all", "go back", "go back to your face"].contains(&asked.as_str())
 }
 
 pub(super) fn turns(said: &str) -> Option<bool> {
@@ -265,7 +266,7 @@ fn number(word: &str) -> Option<usize> {
     match word {
         "to" | "too" => Some(2),
         "for" => Some(4),
-        _ => number_in(word).map(usize::from),
+        _ => word.parse().ok().or_else(|| number_in(word).map(usize::from)),
     }
 }
 
@@ -292,7 +293,12 @@ fn scan(said: &str, may_be_bare: bool) -> (Vec<Row>, Vec<String>) {
             "one" if may_be_bare && next.is_none_or(|next| next == "and") && rows.is_empty() => {
                 (Some(Row::Number(1)), 1)
             }
-            _ if may_be_bare && word != "one" && number_in(word).is_some() => (number(word).map(Row::Number), 1),
+            _ if may_be_bare
+                && word != "one"
+                && number(word).is_some_and(|_| !["to", "too", "for"].contains(&word)) =>
+            {
+                (number(word).map(Row::Number), 1)
+            }
             _ => (None, 1),
         };
         match row {
@@ -305,21 +311,32 @@ fn scan(said: &str, may_be_bare: bool) -> (Vec<Row>, Vec<String>) {
 }
 
 pub(super) fn forgets(said: &str) -> Option<Vec<Row>> {
-    let (rows, others) = scan(said, true);
+    let (mut rows, others) = scan(said, true);
+    if rows.iter().any(|row| *row != Row::ThatOne) {
+        rows.retain(|row| *row != Row::ThatOne);
+    }
     let is_beside = |word: &String| BESIDE_A_ROW.contains(&word.as_str()) || POLITE.contains(&word.as_str());
     (!rows.is_empty() && others.iter().all(is_beside)).then_some(rows)
 }
 
-pub(super) fn rows_named(said: &str) -> Vec<Row> {
-    scan(said, false).0
-}
-
-pub(super) fn corrects(said: &str) -> bool {
+pub(super) fn corrects(said: &str) -> Option<Vec<Row>> {
+    if said.trim_end().ends_with('?') {
+        return None;
+    }
     let plain = format!(" {} ", words(said).join(" "));
-    let changes = ["change", "correct", "fix"].iter().any(|word| asked(said).starts_with(word));
-    !said.trim_end().ends_with('?')
-        && (SAYS_IT_IS_WRONG.iter().any(|phrase| plain.contains(&format!(" {phrase} ")))
-            || changes && !rows_named(said).is_empty())
+    let all = || scan(said, false).0;
+    let wrong = SAYS_IT_IS_WRONG.iter().filter_map(|phrase| {
+        let at = plain.find(&format!(" {phrase} "))?;
+        Some((at, at + 1 + phrase.len()))
+    });
+    let Some((from, to)) = wrong.min() else {
+        let changes = ["change", "correct", "fix"].iter().any(|word| asked(said).starts_with(word));
+        return Some(all()).filter(|rows| changes && !rows.is_empty());
+    };
+    let first = scan(&plain[..to], false).0;
+    let rows = if first.is_empty() { all() } else { first };
+    let is_about_that = plain[..from].split_whitespace().all(|word| SAYS_ONLY_THAT.contains(&word));
+    (is_about_that || !rows.is_empty()).then_some(rows)
 }
 
 #[cfg(test)]

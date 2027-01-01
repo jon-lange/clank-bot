@@ -5,11 +5,11 @@ use crate::brain::keeping::consents;
 use crate::brain::list::{NoteList, Numbers, from_whom};
 use crate::brain::memory::{Note, telling_words};
 use crate::brain::offers::Offer;
-use crate::brain::topics::{asks_to_forget, goes_ahead, is_question, is_yes, names};
+use crate::brain::topics::{asks_to_forget, is_question, is_yes, names};
 use crate::speech::quoted;
 use crate::state::Mood;
 use jiff::civil::Date;
-use matching::{Row, Topic, Whose, corrects, forgets, rows_named, topic_of};
+use matching::{Row, Topic, Whose, corrects, forgets, topic_of};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -34,6 +34,7 @@ const CLOSED: &str = "Closed.";
 const WHICH: &str = "Which one? Say its number and what is right, such as: number two is wrong, it's Denver.";
 const ONE_AT_A_TIME: &str = "One at a time, please. I deleted nothing.";
 const NOT_THERE: &str = "I have no such number in front of you, so I deleted nothing.";
+const A_SECRET: &str = "A password or code. Hidden.";
 const CHANGED: &str = "My list changed while you spoke, so I did nothing. Which number do you mean now?";
 
 #[derive(Default)]
@@ -63,7 +64,8 @@ pub struct Shown {
 }
 
 pub fn shown(note: &Note) -> Shown {
-    Shown { text: without_secrets(&note.text), is_covered: is_about_health(&note.text) }
+    let text = if holds_a_secret(&note.text) { A_SECRET } else { &note.text };
+    Shown { text: text.replace(char::is_control, " "), is_covered: is_about_health(&note.text) }
 }
 
 pub fn newest_first(notes: &[Note]) -> Vec<Note> {
@@ -138,7 +140,7 @@ impl Brain {
         let now = Instant::now();
         let (is_open, has_numbers) = (self.list.is_open(), self.list.has_numbers(now));
         if let Some(notes) = self.asks_to_show() {
-            if is_yes(said) || goes_ahead(said) || matching::asks_to_show_it(said) {
+            if is_yes(said) || consents(said) == Some(true) || matching::asks_to_show_it(said) {
                 return Some(Wish::Open(notes.clone()));
             }
             if matching::only_says_no(said) {
@@ -160,11 +162,10 @@ impl Brain {
                 return rows.map(Wish::Forget);
             }
         }
-        if has_numbers && corrects(said) {
-            let rows = rows_named(said);
-            if !rows.is_empty() || is_open || self.recall.answered {
-                return Some(Wish::Correct(rows));
-            }
+        if let Some(rows) = corrects(said).filter(|_| has_numbers && !matching::only_says_no(said))
+            && (!rows.is_empty() || is_open || self.recall.answered)
+        {
+            return Some(Wish::Correct(rows));
         }
         let people = self.memory.notes().iter().filter_map(|note| note.who.as_deref());
         let Some((topic, shows)) = topic_of(said, &people.collect::<Vec<_>>()) else {
@@ -214,12 +215,14 @@ impl Brain {
             Wish::Correct(rows) => match self.row_meant(&rows) {
                 Ok(note) => {
                     self.recall.corrects = Some(note);
+                    self.list.reads_aloud();
                     return None;
                 }
                 Err(problem) => reply.say(problem),
             },
             Wish::SayWhatIsRight(note) => {
                 (self.recall.corrects, self.recall.answered) = (Some(note), true);
+                self.list.reads_aloud();
                 return None;
             }
             Wish::Tell { topic, shows } => self.tell_notes(&topic, shows, &mut reply),
@@ -269,10 +272,12 @@ impl Brain {
         };
         let what = if is_about_health(&note.text) {
             "the one about health".into()
+        } else if holds_a_secret(&note.text) {
+            "the one with a password or a code".into()
         } else {
             let whose = note.who.as_ref().filter(|who| self.bots.owners.here().as_ref() != Some(who));
             let whose = whose.map_or("the".into(), |who| format!("{who}'s"));
-            format!("{whose} note {}", quoted(&brief(&without_secrets(&note.text))))
+            format!("{whose} note {}", quoted(&brief(&note.text)))
         };
         self.list.ask_aloud(&note, Instant::now());
         self.recall.offer = Some(Offer::to_forget(&note, self.bots.last_question()));
@@ -398,6 +403,7 @@ ending. Talk only about this note.)\n\n",
         if !goes_on {
             self.list.close(Instant::now());
         }
+        self.recall.corrects = None;
     }
 }
 

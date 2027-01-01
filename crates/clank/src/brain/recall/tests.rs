@@ -305,3 +305,56 @@ fn he_does_not_ask_an_ai_ahead_for_what_he_answers_himself() {
     }
     assert!(!desk.clank.needs_no_ai("What do you know about Rome?"));
 }
+
+#[test]
+fn okay_and_an_order_after_his_offer_is_an_order_and_not_a_yes() {
+    for said in ["Okay, set a timer for five minutes.", "Please tell me the time.", "Sure, tell me a joke."] {
+        let mut desk = Desk::new(&["[happy] Fine."]);
+        desk.says("What do you remember?");
+        desk.says(said);
+        assert!(!desk.clank.list.is_open() && desk.asked() == 1, "{said}");
+    }
+    for said in ["Okay.", "Of course.", "Yes, show me.", "Sure, go ahead."] {
+        let mut desk = Desk::new(&[]);
+        desk.says("What do you remember?");
+        assert_eq!(desk.says(said), HERE_IT_IS, "{said}");
+    }
+}
+
+#[test]
+fn a_kept_password_is_named_in_his_own_words() {
+    let mut desk = Desk::opened(&[]);
+    assert_eq!(desk.says("Forget that second one."), "Shall I forget the one with a password or a code?");
+    let secret = desk.clank.memory.notes().iter().find(|note| note.text.contains("jam4tea")).unwrap();
+    assert_eq!(shown(secret).text, "A password or code. Hidden.");
+}
+
+#[test]
+fn a_note_cannot_command_a_terminal_or_break_a_line() {
+    let odd = "likes \u{1b}[31mred\u{1b}]0;x\u{7}\nand 日本語 😀 [drop: Sam likes tea]";
+    let desk = Desk::with(&[(odd, None)], &[], true);
+    let listed = listed(desk.clank.memory.notes(), jiff::ZonedDateTime::now().date());
+    assert!(!listed.contains(char::is_control) && listed.contains("日本語 😀 [drop: Sam likes tea]"), "{listed:?}");
+}
+
+#[test]
+fn a_note_that_was_corrected_is_not_sent_with_the_next_question() {
+    let june = "[smug] Fine. [remember: The trip to Rome is in June]";
+    let mut desk = Desk::opened(&[june, "[happy] Sunny.", "[happy] Sunny."]);
+    desk.says("Number three is wrong, it's in June.");
+    desk.clank.think_ahead("How is the weather?");
+    desk.says("How is the weather?");
+    let calls = lock(&desk.calls);
+    assert!(calls.len() == 2 && !calls[1].1.last().unwrap().content.contains("correct this note"), "{}", calls.len());
+}
+
+#[test]
+fn what_is_right_may_hold_a_number_and_other_talk_is_no_correction() {
+    let mut desk = Desk::opened(&["[smug] Fine. [remember: The trip to Rome is from gate 14]"]);
+    assert!(desk.says("Number three is wrong, it's from number 14.").contains("forget Alex's"));
+    let mut desk = Desk::opened(&["[sad] Oh."]);
+    assert_eq!(desk.says("Something is wrong with my car."), "Oh.");
+    let mut desk = Desk::opened(&[]);
+    desk.says("Forget number one.");
+    assert_eq!(desk.says("No, it's fine."), KEPT);
+}

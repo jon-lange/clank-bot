@@ -68,7 +68,8 @@ Changed your mind? Hold up your palm while he is still thinking, and he drops th
 ## He knows who you are
 
 Say "remember my face, I'm Sam" and from then on he greets you by name. In the morning you get the weather with it. What you
-tell him stays, and strangers learn nothing about you. Ask "what do you remember?" to see his notes and correct them. He keeps numbers that describe your face, never a picture.
+tell him stays, and strangers learn nothing about you. Ask "what do you remember?" to see his notes and correct them. He keeps
+numbers that describe your face, never a picture.
 [How that works](docs/privacy.md)
 
 <p align="center"><img src="hardware/pictures/demo-knows-you.gif" width="480" alt="Sam sits down. Clank turns, smiles and says: Sam. You’re up. I’ve been ready for hours. It’s 12 degrees with rain. Take an umbrella."></p>

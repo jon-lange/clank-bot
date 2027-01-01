@@ -161,3 +161,18 @@ fn stop_puts_the_list_away() {
     desk.clank.handle(Event::Called);
     assert!(desk.page().is_none());
 }
+
+#[test]
+fn a_stranger_cuts_short_only_the_words_that_tell_notes() {
+    for (phase, asks) in [(Phase::Listening, false), (Phase::Speaking, false), (Phase::Speaking, true)] {
+        let mut desk = Desk::new("what do you remember");
+        desk.clank.respond("what do you remember").unwrap();
+        desk.clank.shared.rest();
+        drop(desk.clank.shared.begin(phase));
+        if asks {
+            desk.clank.shared.notes.ask_aloud(&desk.clank.brain.memory.notes()[0].clone(), Instant::now());
+        }
+        desk.sees(Sight::Stranger(true));
+        assert_eq!(desk.clank.shared.phase() == Phase::Idle, asks, "{phase:?}");
+    }
+}

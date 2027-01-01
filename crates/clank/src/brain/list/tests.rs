@@ -124,3 +124,13 @@ fn the_day_is_told_in_plain_words() {
     assert_eq!(told(Some("Alex"), None), "from Alex");
     assert_eq!(told(None, None), "");
 }
+
+#[test]
+fn a_page_that_turns_puts_the_question_away() {
+    let now = Instant::now();
+    let notes = many(7);
+    let list = opened(&notes, now);
+    list.ask_aloud(&notes[0], now);
+    assert_eq!(list.turn(true, now), 2);
+    assert!(list.picked().is_none() && !list.is_asking(), "the page turned behind the question");
+}
