@@ -136,7 +136,7 @@ impl Brain {
     }
 
     pub(super) fn gate(&mut self, said: &str, looked: bool, reply: &mut Reply) {
-        reply.plays_only_when_asked(said);
+        self.plays_only_when_asked(said, reply);
         if reply.plays.is_some() {
             self.drop_offer();
             reply.only_plays(said);

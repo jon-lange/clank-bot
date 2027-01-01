@@ -376,7 +376,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
     fn question(&self, said: &str) -> Vec<Turn> {
         let bots = self.bots.names();
         let about_bots = is_about_bots(said, &bots);
-        let mut turns = self.earlier();
+        let mut turns = games::without_old_refusals(said, self.earlier());
         let others: Vec<_> = self.bots.others().into_iter().map(|(bot, _)| bot.to_lowercase()).collect();
         let private = |turn: &Turn| others.iter().any(|bot| turn.content.to_lowercase().contains(bot));
         if turns.iter().any(private) {

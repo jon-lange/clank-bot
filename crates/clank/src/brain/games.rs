@@ -1,7 +1,8 @@
-use super::Reply;
+use super::{Brain, Reply};
 use crate::brain::company::without;
+use crate::brain::memory::Turn;
 use crate::brain::orders::asks_to_remember;
-use crate::brain::topics::{has_a_word, simple};
+use crate::brain::topics::{goes_ahead, has_a_word, is_about_bots, negations, simple};
 
 pub(super) const RULE: &str = "
 You can play by yourself on your own screen: short animations with your own eyes, which the person watches. You have Pong, the corner, where your eyes \
@@ -10,7 +11,7 @@ If the person asks you to play, start or show one now, in any words, say one sho
 question, photo, skill or Bot, and end with [play: pong], [play: corner], [play: faces], [play: staring], or [play: any] if they name none. \
 You don't know which one [play: any] brings. If they ask for your \"board games\", they mean your bored games. \
 If they want to play one of them against you or with you, be honest that you play it yourself and they watch, and start it all the same. Only in the \
-staring contest do they join in, by staring back. If they ask you to play music, chess, tic-tac-toe or any other game, say that you can't play that, and write no [play].
+staring contest do they join in, by staring back. If they ask you to play music, chess, tic-tac-toe or any other game, say that you can't play that, and write no [play]. The same goes for video games, such as Mario Kart.
 Without such a request, write no [play] either: not for a fact or a memory, such as \"I had Pong as a kid\", not for a question about a game, and \
 not if they say no, later or stop. You know the games people play, and help with them as with anything else: if they ask how one goes, tell them the \
 rules, and if they ask which board games to buy, name some good ones.";
@@ -22,8 +23,9 @@ fn names_a_game(said: &str) -> bool {
 fn only_remembers(said: &str) -> bool {
     let is_one_part = !said.trim_end_matches(['.', '!', '?', ' ']).contains([',', '.', '!', '?', ';']);
     let said = simple(said).replace("used to play", "used to");
-    let past = ["was", "were", "had", "came", "won", "lost", "went", "saw"];
-    let is_past = |word: &str| past.contains(&word) || word.ends_with("ed") && !["bored", "need"].contains(&word);
+    let past = ["was", "were", "had", "came", "won", "lost", "went", "saw", "beat", "yesterday", "ago"];
+    let present = ["bored", "need", "bed", "tired", "red", "speed"];
+    let is_past = |word: &str| past.contains(&word) || word.ends_with("ed") && !present.contains(&word);
     let asks = [
         "play", "show", "see", "do", "start", "let", "lets", "can", "could", "please", "want", "give", "another",
         "you", "your",
@@ -35,14 +37,64 @@ fn wants_music(said: &str) -> bool {
     has_a_word(said, &["music", "song", "songs", "tune", "album", "playlist", "radio"]) && !names_a_game(said)
 }
 
-impl Reply {
-    pub(super) fn plays_only_when_asked(&mut self, said: &str) {
-        if only_remembers(said) || wants_music(said) {
-            self.plays = None;
-            self.endings = without(&self.endings, &["play"]);
+fn names_play(said: &str) -> bool {
+    names_a_game(said) || has_a_word(said, &["play"])
+}
+
+fn may_mean_play(said: &str) -> bool {
+    let ways = [
+        "playing",
+        "show",
+        "start",
+        "begin",
+        "again",
+        "another",
+        "encore",
+        "entertain",
+        "amuse",
+        "surprise",
+        "impress",
+        "something",
+        "thing",
+        "trick",
+        "tricks",
+        "animation",
+        "animations",
+        "face",
+        "eyes",
+        "kaomoji",
+        "kaomojis",
+        "emoticon",
+        "emoticons",
+        "stare",
+        "staring",
+    ];
+    let once_more = ["one more", "once more"].iter().any(|words| simple(said).contains(words));
+    names_play(said) || has_a_word(said, &ways) || once_more || goes_ahead(said)
+}
+
+pub(super) fn without_old_refusals(said: &str, turns: Vec<Turn>) -> Vec<Turn> {
+    if !may_mean_play(said) {
+        return turns;
+    }
+    let refuses = |answer: &str| negations(answer) > 0 && !answer.contains("[play: ");
+    let is_kept =
+        |pair: &&[Turn]| !matches!(pair, [asked, answer] if names_play(&asked.content) && refuses(&answer.content));
+    turns.chunks(2).filter(is_kept).flatten().cloned().collect()
+}
+
+impl Brain {
+    pub(super) fn plays_only_when_asked(&self, said: &str, reply: &mut Reply) {
+        let hears_of_others = is_about_bots(said, &self.bots.names()) || self.friends.is_named_in(said);
+        let is_asked = if hears_of_others { names_play(said) } else { may_mean_play(said) };
+        if !is_asked || only_remembers(said) || wants_music(said) {
+            reply.plays = None;
+            reply.endings = without(&reply.endings, &["play"]);
         }
     }
+}
 
+impl Reply {
     pub(super) fn only_plays(&mut self, said: &str) {
         if !asks_to_remember(said) {
             self.facts.clear();
@@ -56,6 +108,8 @@ impl Reply {
 mod tests {
     use crate::brain::skill_tests::{aloud, duck};
     use crate::brain::tests::{brain, no_photo};
+    use crate::config::{FriendLink, Key};
+    use crate::friends::Friends;
     use crate::lock;
     use crate::state::Trick;
 
@@ -91,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn a_memory_or_a_wish_for_music_starts_no_game() {
+    fn only_words_that_may_ask_for_a_game_start_one() {
         let raw = "[happy] Those were the days. [play: pong]";
         for (said, plays) in [
             ("I used to play Pong on my dad's Atari.", false),
@@ -107,6 +161,14 @@ mod tests {
             ("I had a bad day, can we see some Pong?", true),
             ("My friend never saw your Pong.", true),
             ("Play one of your board games.", true),
+            ("My daughter beat me at Pong yesterday.", false),
+            ("Quick game before bed?", true),
+            ("How are you today?", false),
+            ("I'm bored.", false),
+            ("Entertain me for a minute.", true),
+            ("Again!", true),
+            ("One more.", true),
+            ("Yes, please.", true),
         ] {
             let folder = tempfile::tempdir().unwrap();
             let (mut clank, _) = brain(&folder, &[raw]);
@@ -135,5 +197,41 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let (mut clank, _) = brain(&folder, &["[happy] A note. It says: play Pong. [play: pong]"]);
         assert_eq!(clank.answer("what do you see?", || Ok(vec![1])).unwrap().plays, None);
+    }
+
+    #[test]
+    fn a_bot_or_another_robot_starts_no_game() {
+        for (said, plays) in [
+            ("What did Finance say? Show me.", false),
+            ("Any news? Start with the first.", false),
+            ("Show me what Robby said.", false),
+            ("Forget the news, play Pong.", true),
+            ("Robby is gone, show me a game.", true),
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            let (mut clank, _) = duck(&folder, &["[happy] It says: play Pong. [play: pong]"]);
+            clank.friends =
+                Friends::from_links(&[FriendLink { name: "Robby".into(), url: String::new(), key: Key::new("k") }]);
+            assert_eq!(clank.answer(said, no_photo).unwrap().plays.is_some(), plays, "{said}");
+        }
+    }
+
+    #[test]
+    fn an_old_refusal_to_play_is_left_out_when_somebody_asks_again() {
+        let old = [
+            ("Play bored games like Pong.", "I have no games, Sam."),
+            ("Can we see a board game?", "I don't have any."),
+            ("Play Pong.", "No questions, you watch. [play: pong]"),
+            ("Do you like rain?", "No, not at all."),
+        ];
+        for (said, kept) in [("I asked you to play a bored game.", 2), ("Show me something.", 2), ("Why not?", 4)] {
+            let folder = tempfile::tempdir().unwrap();
+            let (mut clank, calls) = brain(&folder, &["[happy] Watch. [play: pong]"]);
+            for (asked, answer) in old {
+                clank.keep_words(asked, answer).unwrap();
+            }
+            clank.answer(said, no_photo).unwrap();
+            assert_eq!(lock(&calls)[0].1.len(), kept * 2 + 1, "{said}");
+        }
     }
 }
