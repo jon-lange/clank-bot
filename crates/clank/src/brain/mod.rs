@@ -27,7 +27,7 @@ use crate::bots::Bots;
 use crate::brain::ahead::Ahead;
 use crate::brain::ai::{Ais, Choice};
 use crate::brain::list::NoteList;
-use crate::brain::memory::{Memory, Role, Turn, trim};
+use crate::brain::memory::{Memory, Role, Turn, trim, unquoted};
 use crate::brain::orders::asks_to_remember;
 use crate::brain::topics::{
     asks_an_ai, asks_another_ai, asks_for_a_call, asks_to_be_told, asks_to_forget, asks_to_meet, asks_to_sleep,
@@ -46,7 +46,7 @@ use crate::state::{Mood, Trick};
 use crate::timers::Timers;
 use crate::weather::Weather;
 use anyhow::Result;
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::ZonedDateTime;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -239,14 +239,6 @@ impl Reply {
 fn pair(value: &str) -> (String, String) {
     let (first, second) = value.split_once('|').unwrap_or(("", value));
     (first.trim().into(), second.trim().into())
-}
-
-fn unquoted(note: &str) -> &str {
-    let is_a_day = |end: &str| end.rsplit([' ', '(']).next().is_some_and(|day| day.parse::<Date>().is_ok());
-    let is_an_origin = |end: &str| end.strip_prefix(" (").and_then(|end| end.strip_suffix(')')).is_some_and(is_a_day);
-    let inside = note.strip_prefix('"').and_then(|note| note.rsplit_once('"'));
-    let whole = inside.filter(|(text, end)| !text.contains('"') && (end.is_empty() || is_an_origin(end)));
-    whole.map_or(note, |(text, _)| text)
 }
 
 pub fn parse(raw: &str) -> Reply {

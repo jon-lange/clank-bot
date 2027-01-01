@@ -1,5 +1,6 @@
 use crate::store;
 use anyhow::Result;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -351,6 +352,14 @@ pub fn without_refrains(turns: Vec<Turn>) -> Vec<Turn> {
         lines[at].is_empty() || (same(&lines) < STUCK && same(&lines[at + 1..]) == 0)
     };
     turns.chunks(2).enumerate().filter(|(at, _)| fresh(*at)).flat_map(|(_, pair)| pair.to_vec()).collect()
+}
+
+pub(super) fn unquoted(note: &str) -> &str {
+    let is_a_day = |end: &str| end.rsplit([' ', '(']).next().is_some_and(|day| day.parse::<Date>().is_ok());
+    let is_an_origin = |end: &str| end.strip_prefix(" (").and_then(|end| end.strip_suffix(')')).is_some_and(is_a_day);
+    let inside = note.strip_prefix('"').and_then(|note| note.rsplit_once('"'));
+    let whole = inside.filter(|(text, end)| !text.contains('"') && (end.is_empty() || is_an_origin(end)));
+    whole.map_or(note, |(text, _)| text)
 }
 
 pub fn trim<T>(items: &mut Vec<T>, most: usize) {
