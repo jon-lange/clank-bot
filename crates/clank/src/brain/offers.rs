@@ -136,6 +136,11 @@ impl Brain {
     }
 
     pub(super) fn gate(&mut self, said: &str, looked: bool, reply: &mut Reply) {
+        reply.plays_only_when_asked(said);
+        if reply.plays.is_some() {
+            self.drop_offer();
+            reply.only_plays(said);
+        }
         let mut waiting = self.offer.take();
         let agreed = waiting.take_if(|offer| self.drops_one_of(&offer.drops, reply));
         waiting.take_if(|offer| !offer.drops.is_empty());

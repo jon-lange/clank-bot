@@ -10,6 +10,7 @@ const ONLY_WHAT_WAS_ASKED: &str = "I only did what you asked for.";
 impl Reply {
     fn stands(&self, ending: &str) -> bool {
         match ending {
+            "play" => self.plays.is_some(),
             "sleep" => self.sleep,
             "off" => self.off,
             "ai" => self.ai.is_some(),

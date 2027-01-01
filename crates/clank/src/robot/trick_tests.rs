@@ -176,3 +176,66 @@ fn every_act_is_over_before_a_trick_is_forgotten() {
         }
     }
 }
+
+const OTHER_WORDS: &str = "Could we see one of your board games?";
+
+fn answered(said: &'static str, raw: &'static str, stops: bool) -> (Robot, Vec<(String, Option<Trick>, String)>) {
+    let folder = tempfile::tempdir().unwrap();
+    let (mut clank, _, _, _) = robot(&folder, said);
+    let ai = Choice { name: "Scripted".into(), ai: Arc::new(Answers(raw)) };
+    clank.brain.ais = Ais::open(vec![ai], folder.path().join("ai.json")).unwrap();
+    let (tell, told) = channel();
+    let voice = Watched(clank.shared.clone(), tell);
+    clank.voice = if stops { Box::new(CutOff(voice)) } else { Box::new(voice) };
+    clank.chat = true;
+    clank.handle(Event::Talk);
+    (clank, told.try_iter().collect())
+}
+
+struct Answers(&'static str);
+
+impl Ai for Answers {
+    fn model(&self) -> &str {
+        "answers"
+    }
+    fn ask(&self, _: &str, _: &[Turn], _: Option<&[u8]>) -> Result<String> {
+        Ok(self.0.into())
+    }
+}
+
+struct CutOff(Watched);
+
+impl Voice for CutOff {
+    fn say(&mut self, spoken: &str, volume: f32, stop: &AtomicBool, meter: &Arc<Meter>) -> Result<()> {
+        self.0.say(spoken, volume, stop, meter)?;
+        self.0.0.hushed();
+        Ok(())
+    }
+}
+
+#[test]
+fn a_game_his_ai_starts_begins_after_his_words_and_he_stops_listening_to_play() {
+    let (clank, told) = answered(OTHER_WORDS, "[playful] I play it myself, you watch. [play: pong]", false);
+    let words = "I play it myself, you watch.".to_owned();
+    assert_eq!(told, [(words.clone(), None, words)], "he speaks once and hears nothing more");
+    let view = clank.shared.view();
+    assert_eq!((view.trick, view.phase, view.caption.as_str()), (Some(Trick::Pong), Phase::Idle, ""));
+}
+
+#[test]
+fn he_plays_nothing_when_he_goes_to_sleep_is_stopped_or_waits_for_an_answer() {
+    for (said, raw, stops) in [
+        ("Good night.", "[sleepy] Good night. [sleep] [play: pong]", false),
+        (OTHER_WORDS, "[playful] I play it myself, you watch. [play: pong]", true),
+        (OTHER_WORDS, "[happy] Sure. [play: pong] [bot: inbox | pay the rent]", false),
+    ] {
+        assert_eq!(answered(said, raw, stops).0.shared.view().trick, None, "{raw}");
+    }
+}
+
+#[test]
+fn he_remembers_which_trick_he_just_did_so_again_means_something() {
+    let (clank, _) = asked("Hit the corner.");
+    let turns = clank.brain.memory.turns();
+    assert_eq!(turns.last().map(|turn| turn.content.as_str()), Some("[neutral] Watch. [play: corner]"));
+}

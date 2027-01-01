@@ -35,7 +35,8 @@ After that, say "Hey Clank" and carry on. He listens a few seconds more after ea
 | "I'm stuck." | He asks you one question at a time until you find the answer. That is [a skill](skills.md), and you can add more |
 | "Flip a coin." | Heads or tails, by a real random number and not by the AI. His eyes land the way he says. Say his name again to flip once more |
 | "What do you do when you're bored?" | He shows you |
-| "Play Pong.", "Hit the corner." | He plays with his own eyes, and you watch. One try in three goes right into the corner |
+| "Play one of your bored games." | He picks one and plays it with his own eyes, and you watch. Ask in any words. If you want to play against him, he says that he plays both sides himself |
+| "Play Pong.", "Hit the corner.", "Make faces.", "Staring contest!" | He starts that one at once, without asking his AI. Other words work too, such as "Can we see some Pong?", and take about as long as an answer. One try in three goes right into the corner |
 | "I have a feature request." | He asks what it should do, reads it back and, after your yes, gives it to [your coding agent](coding-agent.md) |
 | "What have you sent today?" | He counts what went out and to whom, such as "words to Grok 12 times". [More about that](privacy.md) |
 | "Good night." | He sleeps, shows the time and keeps your messages until you talk to him |

@@ -1,4 +1,5 @@
 use crate::bots::Status;
+use crate::brain::Reply;
 use crate::lock;
 use crate::robot::mind::Welcome;
 use crate::robot::shared::{Event, minds_a_poke};
@@ -86,8 +87,26 @@ impl Robot {
             Trick::Game => self.speak("", "This."),
             Trick::Toss | Trick::Landed { .. } => return self.flip_a_coin(said),
         }
+        if let Some(name) = trick.word() {
+            self.brain.keep_words(said, &format!("Watch. [play: {name}]"))?;
+        }
         self.shared.change(|view| view.trick = Some(trick));
         Ok(())
+    }
+
+    pub(super) fn plays(&self, reply: &Reply) -> bool {
+        let leaves = reply.sleep || reply.off || reply.call.is_some() || reply.friend.is_some();
+        let is_stopped = self.shared.stop.load(Ordering::Relaxed);
+        let trick = reply.plays.filter(|_| !leaves && !is_stopped && !self.brain.awaits_an_answer());
+        if trick.is_some() {
+            self.shared.change(|view| {
+                view.trick = trick;
+                if view.caption == reply.text {
+                    view.caption.clear();
+                }
+            });
+        }
+        trick.is_some()
     }
 
     fn flip_a_coin(&mut self, said: &str) -> Result<()> {

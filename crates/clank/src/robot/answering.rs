@@ -126,7 +126,7 @@ impl Robot {
                 *view = View { rest: Rest::Asked, muted: view.muted, ..View::default() };
             });
         }
-        Ok(false)
+        Ok(self.plays(&reply))
     }
 
     fn think_and_speak(&mut self, said: &str) -> Result<Reply> {

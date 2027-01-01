@@ -86,6 +86,10 @@ pub(super) fn acts(reply: &Reply) -> bool {
     reply.look || !deeds(reply).is_empty()
 }
 
+fn acts_beyond_play(reply: &Reply) -> bool {
+    reply.look || !without(&deeds(reply), &["play"]).is_empty()
+}
+
 fn does_something(reply: &Reply) -> bool {
     !deeds(reply).is_empty() || !reply.facts.is_empty()
 }
@@ -192,7 +196,7 @@ impl Brain {
         } else {
             self.first_thought(said, &now, ahead, with_skills, &turns, &mut aloud)?
         };
-        let is_checked = acts(&reply) || !reply.facts.iter().all(|fact| told_us(said, fact));
+        let is_checked = acts_beyond_play(&reply) || !reply.facts.iter().all(|fact| told_us(said, fact));
         if with_skills && !reply.silent && is_checked {
             let raw = self.first_answer(|one| {
                 self.ask(one, self.system(&now, one, true), &without_skills(&turns), None, &mut |_| {})

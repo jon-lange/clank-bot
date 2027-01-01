@@ -81,7 +81,7 @@ or, for a light, [house: name | 40]. You can't see whether they are on. You can 
     }
 
     pub(super) fn distrust_the_photo(said: &str, looked: bool, reply: &mut Reply) {
-        reply.off = false;
+        (reply.off, reply.plays) = (false, None);
         if !asks_to_remember(said) {
             reply.facts.clear();
         }

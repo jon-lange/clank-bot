@@ -5,6 +5,7 @@ mod beside;
 mod company;
 mod deeds;
 mod features;
+mod games;
 mod harm;
 pub(crate) mod introductions;
 mod keeping;
@@ -37,7 +38,7 @@ use crate::gadgets::Gadgets;
 use crate::house::House;
 use crate::skills::Skills;
 use crate::speech::{Piece, SOUNDS, pieces, plain, speakable};
-use crate::state::Mood;
+use crate::state::{Mood, Trick};
 use crate::timers::Timers;
 use crate::weather::Weather;
 use anyhow::Result;
@@ -151,6 +152,7 @@ pub struct Reply {
     pub friend: Option<(String, String)>,
     pub lookouts: Vec<(String, String)>,
     pub skill: Option<String>,
+    pub plays: Option<Trick>,
     pub silent: bool,
     pub sleep: bool,
     pub off: bool,
@@ -220,6 +222,7 @@ impl Reply {
                 (None, _) if self.call.is_some() => "Putting you through.",
                 (None, _) if self.asks.is_some() || !self.uses.is_empty() => return,
                 (None, _) if self.friend.is_some() => "Let me call them.",
+                (None, _) if self.plays.is_some() => "Watch.",
                 (None, false) => "I'll remember that.",
                 (None, true) if self.acted() => "Done.",
                 (None, true) if looked => "I looked, but I'm not sure what I'm seeing.",
@@ -248,6 +251,7 @@ pub fn parse(raw: &str) -> Reply {
         match name.as_str() {
             "silent" => reply.silent = true,
             "look" => reply.look = true,
+            "play" => reply.plays = Trick::named(value),
             "skill" if !value.is_empty() => reply.skill = Some(value.into()),
             "bot" if !value.is_empty() => reply.job = Some(pair(value)),
             "reply" if value.contains('|') => reply.answers = Some(pair(value)),
@@ -358,7 +362,7 @@ impl Brain {
             "{}\n\n{}{}\n\nRight now your thinking is done by {} ({}). AIs you can use: {}.\n\
 Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt is {clock}.",
             self.character.words,
-            rules(),
+            rules() + games::RULE,
             if may_look { LOOK_RULE } else { "" }.to_owned() + if self.follows_up { offers::SILENCE_RULE } else { "" },
             ai.name,
             ai.ai.model(),

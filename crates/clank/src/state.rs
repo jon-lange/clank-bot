@@ -99,6 +99,24 @@ pub enum Trick {
     Landed { heads: bool },
 }
 
+impl Trick {
+    const ALL: [(&str, Self); 5] = [
+        ("pong", Self::Pong),
+        ("corner", Self::Corner),
+        ("faces", Self::Faces),
+        ("staring", Self::Staring),
+        ("any", Self::Game),
+    ];
+
+    pub fn named(word: &str) -> Option<Self> {
+        Self::ALL.iter().find(|(name, _)| name.eq_ignore_ascii_case(word)).map(|(_, trick)| *trick)
+    }
+
+    pub fn word(self) -> Option<&'static str> {
+        Self::ALL.iter().find(|(_, trick)| *trick == self).map(|(name, _)| *name)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Poke {
     Look,

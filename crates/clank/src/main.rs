@@ -249,6 +249,9 @@ fn ask(config: &Config, words: &str) -> Result<()> {
     brain.gadgets.look(&brain.faults);
     let reply = brain.answer(words, || to_jpeg(&camera::of(config).photo()?))?;
     println!("[{}] {}", reply.mood.word(), reply.text);
+    if reply.plays.is_some() {
+        println!("He plays on his own screen. Ask him aloud to see it.");
+    }
     Ok(())
 }
 
