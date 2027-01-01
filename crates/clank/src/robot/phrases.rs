@@ -5,6 +5,10 @@ pub fn is_enough(said: &str) -> bool {
     enough.contains(&simple(said).trim())
 }
 
+pub fn is_a_thank_you(said: &str) -> bool {
+    ["you", "thank you", "thanks", "thats all"].contains(&simple(said).trim())
+}
+
 pub fn is_noise(said: &str) -> bool {
     let scraps = ["a", "the", "an", "oh", "ah", "um", "uh", "hm", "hmm", "huh", "so", "and", "but", "ok", "okay"];
     !said.contains(char::is_numeric) && simple(said).split_whitespace().all(|word| scraps.contains(&word))

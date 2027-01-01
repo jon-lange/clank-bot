@@ -161,6 +161,10 @@ impl Senses {
         }
     }
 
+    pub(super) fn sees_somebody(&self) -> bool {
+        lock(&self.visitor).presence.is_in_sight(Instant::now())
+    }
+
     fn still_sure(&self) -> bool {
         lock(&self.visitor).named_at.is_some_and(|at| at.elapsed() < DOUBT_AFTER)
     }

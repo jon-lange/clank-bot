@@ -1,6 +1,7 @@
 mod answering;
 mod company;
 mod eyes;
+mod lookback;
 mod mind;
 mod phrases;
 mod pokes;
@@ -22,7 +23,7 @@ use crate::lock;
 pub use crate::robot::eyes::Eyes;
 pub use crate::robot::mind::Mind;
 use crate::robot::mind::Welcome;
-use crate::robot::phrases::{is_enough, is_for_him, is_goodbye, is_noise};
+use crate::robot::phrases::{is_a_thank_you, is_enough, is_for_him, is_goodbye, is_noise};
 pub use crate::robot::shared::{Event, Shared, Visit};
 use crate::state::{Company, Mood, Phase, Rest, Sender, View};
 use anyhow::Result;
@@ -32,7 +33,6 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
-use tiny_skia::{Pixmap, PremultipliedColorU8};
 
 const PATIENCE: f32 = 6.0;
 const CHAT_PATIENCE: f32 = 4.0;
@@ -46,14 +46,6 @@ enum Start {
     Called,
     OnlyName,
     Chat,
-}
-
-fn picture(photo: &image::RgbImage) -> Option<Pixmap> {
-    let mut picture = Pixmap::new(photo.width(), photo.height())?;
-    for (to, from) in picture.pixels_mut().iter_mut().zip(photo.pixels()) {
-        *to = PremultipliedColorU8::from_rgba(from[0], from[1], from[2], 255)?;
-    }
-    Some(picture)
 }
 
 pub struct Robot {
@@ -106,7 +98,7 @@ impl Robot {
             if let Some(ring) = self.keep_time() {
                 return Some(ring);
             }
-            self.watch(false);
+            self.watch(self.brain.is_looking_back());
             self.show_what_waited();
             if self.may_welcome() {
                 return Some(Event::Welcome);
@@ -117,6 +109,9 @@ impl Robot {
             let showing = lock(&self.shared.view).card.is_some();
             if let Some(event) = self.mind.next(showing) {
                 return Some(event);
+            }
+            if self.has_something_to_ask() {
+                return Some(Event::LookBack);
             }
             self.own_up();
             self.note_what_he_asks();
@@ -216,6 +211,9 @@ impl Robot {
             lock(&self.shared.pokes).forget();
         }
         let stranger = self.put_private_things_away();
+        if !matches!(event, Event::LookBack) {
+            self.brain.begin_a_talk();
+        }
         let rest = lock(&self.shared.view).rest;
         let resting = rest != Rest::Awake;
         self.mind.acted = Some(Instant::now());
@@ -240,7 +238,9 @@ impl Robot {
                 self.shared.change(|view| view.rest = rest);
                 Ok(())
             }
-            Event::Back(_) | Event::Morning(_) | Event::Visit(_) | Event::Complain(_) if resting => Ok(()),
+            Event::Back(_) | Event::Morning(_) | Event::Visit(_) | Event::Complain(_) | Event::LookBack if resting => {
+                Ok(())
+            }
             event => {
                 self.wake_up();
                 self.act(event)
@@ -253,14 +253,14 @@ impl Robot {
             let done = self.converse(Start::Called);
             self.excuse(done);
         }
-        self.ears.talk_ends();
+        self.end_the_talk();
         self.shared.rest();
         self.brain.take_on(Errand::default());
         self.mind.rested = Some(Instant::now());
         if !stranger && self.shared.bots.owners.is_stranger() {
             self.shared.change(|view| view.caption.clear());
         }
-        self.watch(false);
+        self.watch(self.brain.is_looking_back());
     }
 
     fn put_private_things_away(&mut self) -> bool {
@@ -286,6 +286,7 @@ impl Robot {
                 Ok(())
             }
             Event::Welcome => self.welcome(),
+            Event::LookBack => self.ask_about_the_talk(),
             Event::Back(_) | Event::Morning(_) if self.mind.just_met() => Ok(()),
             Event::Talk => {
                 self.ears.talk_begins();
@@ -371,7 +372,7 @@ impl Robot {
         }
         let nodded = self.shared.take_nod() && !self.mind.asked_to_turn_off && !self.brain.needs_a_spoken_yes();
         if matches!(start, Start::Chat) && !nodded && (sound.is_empty() || self.shared.stop.load(Ordering::Relaxed)) {
-            return Ok(None);
+            return self.pause();
         }
         self.shared.begin_thinking()?;
         let began = Instant::now();
@@ -385,13 +386,13 @@ impl Robot {
         }
         match start {
             Start::Called if said.is_empty() => return Ok(Some(Start::OnlyName)),
-            Start::Chat if said.is_empty() => return Ok(None),
+            Start::Chat if said.is_empty() => return self.pause(),
             Start::Chat | Start::Called if is_enough(said) => {
                 self.brain.drop_offer();
-                return Ok(None);
+                return if is_a_thank_you(said) { self.pause() } else { Ok(None) };
             }
             Start::Chat if is_noise(said) && !self.mind.asked_to_turn_off && !self.brain.agrees_to_the_offer(said) => {
-                return Ok(None);
+                return self.pause();
             }
             _ => {}
         }

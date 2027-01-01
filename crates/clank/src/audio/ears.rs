@@ -1,5 +1,5 @@
 use crate::audio::model::{Model, RATE};
-use crate::audio::name::{Spotter, without_name};
+use crate::audio::name::{Spotter, has_gone_quiet, without_name};
 use crate::audio::sound::{Meter, Microphone, Room, ThisRoom, loudness, shrink};
 use crate::config::Config;
 use crate::speech::bare;
@@ -35,6 +35,9 @@ pub trait Ears: Send {
     }
     fn talk_begins(&mut self) {}
     fn talk_ends(&mut self) {}
+    fn room_is_quiet(&mut self) -> bool {
+        true
+    }
 
     fn record_and_tell(
         &mut self,
@@ -209,6 +212,13 @@ impl Ears for Listener {
 
     fn talk_ends(&mut self) {
         self.room.talk_ends();
+    }
+
+    fn room_is_quiet(&mut self) -> bool {
+        let (Some(model), Some((microphone, sound))) = (&self.model, &self.open) else { return false };
+        let tick = (microphone.rate as f32 * TICK) as usize;
+        let mut detector = model.detector();
+        has_gone_quiet(sound, tick, |now| detector.hears_voice(&shrink(now, microphone.rate, RATE)))
     }
 
     fn load(&mut self) -> Result<()> {

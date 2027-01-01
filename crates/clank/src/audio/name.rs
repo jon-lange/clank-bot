@@ -7,6 +7,7 @@ const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/name");
 const EAGER: f32 = 3.0;
 const SURE: f32 = 0.05;
 const WORDS_BEFORE_NAME: usize = 6;
+const QUIET_TICKS: usize = 7;
 
 pub struct Spotter {
     spotter: KeywordSpotter,
@@ -85,6 +86,11 @@ impl Spotter {
     }
 }
 
+pub fn has_gone_quiet(sound: &[f32], tick: usize, mut hears_voice: impl FnMut(&[f32]) -> bool) -> bool {
+    let quiet = |ticks, now: &[f32]| if hears_voice(now) { 0 } else { ticks + 1 };
+    sound.chunks_exact(tick.max(1)).fold(0, quiet) >= QUIET_TICKS
+}
+
 pub fn without_name<'a>(said: &'a str, name: &str) -> &'a str {
     let mut at = 0;
     for (place, word) in said.split_inclusive(char::is_whitespace).enumerate() {
@@ -117,6 +123,19 @@ mod tests {
         for name in ["", "R2D2", "名前"] {
             assert!(spellings(name, TOKENS).unwrap_err().to_string().contains("letters A to Z"));
         }
+    }
+
+    #[test]
+    fn the_room_is_quiet_only_when_nobody_spoke_for_a_moment() {
+        let tick = |level: f32| vec![level; 4800];
+        let quiet = |ticks: &[f32]| {
+            let sound: Vec<f32> = ticks.iter().flat_map(|level| tick(*level)).collect();
+            has_gone_quiet(&sound, 4800, |sound| sound.iter().any(|sample| *sample > 0.05))
+        };
+        assert!(!quiet(&[]) && !quiet(&[0.0; 5]), "he had not listened long enough to know");
+        assert!(!quiet(&[[0.0; 10].as_slice(), &[0.1; 2]].concat()), "somebody was speaking");
+        assert!(!quiet(&[[0.0; 5].as_slice(), &[0.1; 2], &[0.0; 4]].concat()), "somebody took a short breath");
+        assert!(quiet(&[[0.1; 5].as_slice(), &[0.0; 8]].concat()));
     }
 
     #[test]

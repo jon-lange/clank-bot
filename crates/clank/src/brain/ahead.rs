@@ -5,7 +5,7 @@ use anyhow::Result;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 
-enum News {
+pub(super) enum News {
     SoFar(String),
     Whole(Result<String>),
 }
@@ -30,8 +30,20 @@ impl Ahead {
         Self { model, turns, with_skills, news }
     }
 
+    #[cfg(test)]
+    pub(super) fn waiting_for(news: Receiver<News>) -> Self {
+        Self { model: String::new(), turns: Vec::new(), with_skills: false, news }
+    }
+
     pub fn answers(&self, model: &str, turns: &[Turn], with_skills: bool) -> bool {
         self.model == model && self.turns == turns && self.with_skills == with_skills
+    }
+
+    pub fn whole(&self) -> Option<Result<String>> {
+        self.news.try_iter().find_map(|news| match news {
+            News::SoFar(_) => None,
+            News::Whole(whole) => Some(whole),
+        })
     }
 
     pub fn finish(self, errand: &Errand, hear: &mut dyn FnMut(&str)) -> Result<String> {

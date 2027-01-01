@@ -131,6 +131,10 @@ impl Robot {
 
     fn is_heard(&mut self, shown: &str, spoken: &str) -> bool {
         self.brain.drop_offer();
+        self.speak_on(shown, spoken)
+    }
+
+    pub(super) fn speak_on(&mut self, shown: &str, spoken: &str) -> bool {
         if self.shared.leaving() {
             return true;
         }

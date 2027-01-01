@@ -24,6 +24,10 @@ pub trait Ai: Send + Sync {
     }
 
     fn get_ready(&self) {}
+
+    fn takes_one_at_a_time(&self) -> bool {
+        false
+    }
 }
 
 fn parcel(photo: Option<&[u8]>, to: To) -> Parcel {
@@ -163,6 +167,10 @@ struct OwnServer {
 impl Ai for OwnServer {
     fn model(&self) -> &str {
         &self.model
+    }
+
+    fn takes_one_at_a_time(&self) -> bool {
+        true
     }
 
     fn ask(&self, system: &str, turns: &[Turn], photo: Option<&[u8]>) -> Result<String> {
@@ -375,6 +383,7 @@ mod tests {
             asked
         });
         let own = OwnServer { url, key: None, model: "llama".into() };
+        assert!(own.takes_one_at_a_time());
         assert_eq!(own.ask("s", &[Turn::new(Role::User, "hi")], None).unwrap(), "[happy] Hi.");
         let asked = served.join().unwrap();
         assert!(asked.starts_with("POST /v1/chat/completions ") && !asked.to_lowercase().contains("authorization"));

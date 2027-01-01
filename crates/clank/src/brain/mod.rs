@@ -8,6 +8,7 @@ mod features;
 mod harm;
 pub(crate) mod introductions;
 mod keeping;
+mod lookback;
 pub mod memory;
 mod notes;
 mod offers;
@@ -305,6 +306,7 @@ pub struct Brain {
     pub sees: String,
     pub follows_up: bool,
     offer: Option<offers::Offer>,
+    talk: lookback::Talk,
     features: features::Features,
     wants_a_name: Option<Instant>,
     pub weather: Arc<Weather>,
@@ -335,6 +337,7 @@ impl Brain {
             sees: String::new(),
             follows_up: false,
             offer: None,
+            talk: lookback::Talk::default(),
             features: features::Features::default(),
             wants_a_name: None,
             house: House::new(None),
@@ -415,8 +418,10 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         self.errand.check()?;
         let now = ZonedDateTime::now();
         self.see_who_it_is();
+        let speaker = self.bots.owners.here();
         self.follow_the_feature(said);
-        let accepted = self.settle_the_feature(said).or_else(|| self.accepted(said));
+        let accepted = self.settle_the_feature(said).or_else(|| self.declined(said));
+        let accepted = accepted.or_else(|| self.accepted(said));
         let accepted = accepted.or_else(|| self.introduced(said)).or_else(|| self.nothing_connected(said));
         let accepted = accepted.or_else(|| Self::keeps_no_secret(said)).or_else(|| self.tells_what_was_sent(said));
         let agreed = accepted.is_some();
@@ -440,6 +445,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         self.carry_out(&now, &mut reply);
         self.use_gadgets(said, &mut reply);
         self.errand.check()?;
+        self.note_the_talk(said, speaker, &reply);
         Ok(reply)
     }
 

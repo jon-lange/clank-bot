@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MAX_FILE_LINES: usize = 500;
-const LAYERS: [&str; 106] = [
+const LAYERS: [&str; 108] = [
     "computer",
     "faults",
     "store",
@@ -52,6 +52,7 @@ const LAYERS: [&str; 106] = [
     "brain::strangers",
     "brain::introductions",
     "brain::offers",
+    "brain::lookback",
     "brain::features",
     "brain::deeds",
     "audio::sound",
@@ -92,6 +93,7 @@ const LAYERS: [&str; 106] = [
     "robot::company",
     "robot::answering",
     "robot::speaking",
+    "robot::lookback",
     "robot::tricks",
     "robot::welcome",
     "robot::power",

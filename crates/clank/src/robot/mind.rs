@@ -43,6 +43,7 @@ pub struct Mind {
     pub(super) hearing: Option<Instant>,
     pub(super) hushed: bool,
     pub(super) interrupted: bool,
+    pub(super) paused: bool,
     pub(super) asked_to_turn_off: bool,
     pub(super) welcome: Welcome,
     pub(super) touring: bool,

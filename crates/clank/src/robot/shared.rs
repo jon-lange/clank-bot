@@ -37,6 +37,7 @@ pub enum Event {
     Visit(Visit),
     Card { card: Card, aloud: bool, job: Option<String> },
     Welcome,
+    LookBack,
     Quit,
 }
 
@@ -60,6 +61,7 @@ pub struct Shared {
     pub(super) view: Mutex<View>,
     pub(super) stop: AtomicBool,
     pub(super) called: AtomicBool,
+    pub(super) let_go: AtomicBool,
     errand: Mutex<Errand>,
     leaving: AtomicBool,
     waiting: AtomicUsize,
@@ -94,6 +96,7 @@ impl Shared {
             view: Mutex::default(),
             stop: AtomicBool::new(false),
             called: AtomicBool::new(false),
+            let_go: AtomicBool::new(false),
             errand: Mutex::default(),
             leaving: AtomicBool::new(false),
             waiting: AtomicUsize::new(0),
@@ -250,6 +253,7 @@ impl Shared {
 
     pub(super) fn hushed(&self) {
         let mut view = lock(&self.view);
+        self.let_go.store(true, Ordering::Relaxed);
         if view.phase != Phase::Idle {
             self.hush(&mut view);
         }
@@ -296,6 +300,7 @@ impl Shared {
                 && (view.card.is_some() || view.photo.is_some() || view.guilt.is_some());
             (covered, free && !view.muted)
         };
+        self.let_go.store(true, Ordering::Relaxed);
         if covered {
             self.clear()
         } else {
@@ -321,6 +326,7 @@ impl Shared {
     pub fn toggle_mute(&self) {
         let mut view = lock(&self.view);
         view.muted = !view.muted;
+        self.let_go.store(true, Ordering::Relaxed);
         if view.muted && view.phase == Phase::Listening {
             self.stop.store(true, Ordering::Relaxed);
         }

@@ -3,6 +3,7 @@ use super::tests::{Heard, robot};
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::sync::mpsc::channel;
+use tiny_skia::Pixmap;
 
 type Count = Arc<AtomicUsize>;
 

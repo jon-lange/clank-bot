@@ -52,12 +52,15 @@ impl Brain {
     }
 
     pub fn drop_offer(&mut self) {
-        self.offer = None;
+        if let Some(Offer { facts, told_by: Some(who), .. }) = self.offer.take() {
+            self.note_a_no(&who, facts);
+        }
     }
 
     pub(super) fn needs_no_ai(&self, said: &str) -> bool {
         self.settles_a_feature(said)
             || self.agrees_to_the_offer(said)
+            || self.declines(said)
             || self.introduction(said).is_some()
             || self.cannot_switch(said)
             || Self::wants_a_secret_kept(said)
@@ -187,6 +190,7 @@ impl Brain {
     ) {
         let here = self.bots.owners.here();
         reply.facts.retain(|fact| asks_to_remember(said) || !self.memory.has_just_noted(fact, here.as_deref()));
+        self.leave_out_what_was_refused(said, here.as_deref(), reply);
         reply.told_by = here;
         let may_keep = asks_to_remember(said) || agreed.is_some();
         let unsure = if let Some(offer) = agreed {
@@ -252,6 +256,35 @@ impl Brain {
         }
         let offers = offer.everyone || offer.job.is_some() || !(offer.facts.is_empty() && offer.drops.is_empty());
         self.offer = offers.then_some(offer);
+    }
+
+    fn leave_out_what_was_refused(&self, said: &str, here: Option<&str>, reply: &mut Reply) {
+        let is_refused = |fact: &String| !asks_to_remember(said) && self.was_refused(fact, here);
+        let (refused, others): (Vec<_>, _) = std::mem::take(&mut reply.facts).into_iter().partition(is_refused);
+        reply.facts = others;
+        reply.leave_out_promises_about(&refused);
+    }
+
+    pub(super) fn offered_facts(&self) -> &[String] {
+        self.offer.as_ref().map_or(&[], |offer| &offer.facts)
+    }
+
+    pub(super) fn offer_from_the_talk(&mut self, facts: Vec<String>, who: String) -> Reply {
+        let mut reply = Reply::default();
+        let mut offer = Offer {
+            everyone: false,
+            facts,
+            drops: Vec::new(),
+            job: None,
+            told_by: Some(who),
+            waited: true,
+            last_question: self.bots.last_question(),
+            made: Instant::now(),
+        };
+        self.make_room(&mut offer, &mut reply);
+        self.read_back("", &offer, &mut reply);
+        self.offer = Some(offer);
+        reply
     }
 
     fn ask_once_more(&self, waiting: Option<Offer>, offer: &mut Offer, reply: &Reply) {

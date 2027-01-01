@@ -102,11 +102,14 @@ impl Brain {
         if self.with_stranger {
             return STRANGER_NOTE.into();
         }
-        let facts: String = self.memory.notes().iter().filter(|note| !holds_a_secret(&note.text)).map(told).collect();
-        let known = if facts.is_empty() { facts } else { format!("{NOTES}{facts}") };
         let timers = self.timers.report(now);
         let timers = if timers.is_empty() { timers } else { format!("\n\nTimers and reminders set:{timers}") };
-        known + &timers
+        self.notes_part() + &timers
+    }
+
+    pub(super) fn notes_part(&self) -> String {
+        let facts: String = self.memory.notes().iter().filter(|note| !holds_a_secret(&note.text)).map(told).collect();
+        if facts.is_empty() { facts } else { format!("{NOTES}{facts}") }
     }
 
     pub(super) fn bots_part(&self) -> String {

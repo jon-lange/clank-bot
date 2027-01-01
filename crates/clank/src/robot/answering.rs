@@ -6,7 +6,7 @@ use crate::brain::{Reply, excuse};
 use crate::faults::Step;
 use crate::lock;
 use crate::robot::phrases::is_enough;
-use crate::robot::{Robot, Shared, picture};
+use crate::robot::{Robot, Shared};
 use crate::sight::camera::to_jpeg;
 use crate::state::{Phase, Rest, View};
 use anyhow::{Result, anyhow};
@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Instant;
+use tiny_skia::{Pixmap, PremultipliedColorU8};
 
 const WATCHING_IS_OFF: &str = "But noticing people is off in my settings.";
 pub(super) const CANNOT_WATCH: &str = "But I'm not allowed to watch right now, so I can't do that.";
@@ -68,6 +69,14 @@ impl Mouth<'_> {
         }
         (said, called)
     }
+}
+
+fn picture(photo: &image::RgbImage) -> Option<Pixmap> {
+    let mut picture = Pixmap::new(photo.width(), photo.height())?;
+    for (to, from) in picture.pixels_mut().iter_mut().zip(photo.pixels()) {
+        *to = PremultipliedColorU8::from_rgba(from[0], from[1], from[2], 255)?;
+    }
+    Some(picture)
 }
 
 impl Robot {

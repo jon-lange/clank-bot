@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 const SURE_AFTER: usize = 3;
 const FORGETS_A_GLIMPSE: Duration = Duration::from_secs(4);
+const IN_SIGHT: Duration = Duration::from_secs(2);
 const GONE_AFTER: Duration = Duration::from_secs(180);
 const BORED_AFTER: Duration = Duration::from_secs(900);
 const MISSED_AFTER: Duration = Duration::from_secs(1800);
@@ -26,6 +27,10 @@ pub struct Presence {
 impl Presence {
     pub fn company(&self) -> Company {
         self.company
+    }
+
+    pub fn is_in_sight(&self, now: Instant) -> bool {
+        self.seen.is_some_and(|seen| now.duration_since(seen) <= IN_SIGHT)
     }
 
     pub fn paused(&mut self) {
@@ -94,6 +99,16 @@ mod tests {
             });
             changes.collect()
         }
+    }
+
+    #[test]
+    fn someone_who_walked_off_is_out_of_sight_long_before_he_counts_them_as_gone() {
+        let mut day = Day::new();
+        assert!(!day.0.is_in_sight(day.1));
+        day.passes(5, true);
+        assert!(day.0.is_in_sight(day.1));
+        day.passes(3, false);
+        assert_eq!((day.0.is_in_sight(day.1), day.0.company()), (false, Company::Here));
     }
 
     #[test]

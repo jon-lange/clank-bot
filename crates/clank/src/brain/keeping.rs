@@ -237,7 +237,7 @@ pub(super) fn tells_something(said: &str) -> bool {
     is_short && is_worth_it && !points && (!is_a_request || asks_to_remember(said))
 }
 
-fn only_refuses(said: &str) -> bool {
+pub(super) fn only_refuses(said: &str) -> bool {
     let says_no = ["think", "rather", "want", "mind", "need", "thank"];
     let adds_nothing = telling_words(said).iter().all(|word| says_no.contains(&word.as_str()));
     consents(said) == Some(false) && (adds_nothing || !tells_something(said))
