@@ -253,3 +253,17 @@ fn only_the_second_request_opens_a_new_connection() {
     };
     assert_eq!([opened(false), opened(false), opened(true)], [1, 1, 2]);
 }
+
+#[test]
+fn a_timer_is_set_once_even_if_both_requests_answer() {
+    const LATE: Parts = &[(600, "[happy] Tea it is. [timer: 10m | tea]")];
+    const SOON: Parts = &[(150, "[happy] Tea time. [timer: 10m | green tea]")];
+    let server = pretend(&[LATE, SOON]);
+    let mut talk = talk(vec![server.ai(To::Grok)]);
+    talk.clank.answer("Set a timer for 10 minutes for tea.", no_photo).unwrap();
+    let (_open, never) = channel::<()>();
+    let _ = never.recv_timeout(Duration::from_millis(300));
+    let later = jiff::ZonedDateTime::now() + jiff::SignedDuration::from_mins(11);
+    let rung: Vec<_> = (0..2).filter_map(|_| talk.clank.timers.due(&later).unwrap()).collect();
+    assert_eq!((rung.len(), server.requests()), (1, 2), "{rung:?}");
+}
