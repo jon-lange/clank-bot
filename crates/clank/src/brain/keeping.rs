@@ -6,6 +6,7 @@ use crate::brain::topics::{POLITE, asks_to_forget, has_a_word, is_question, nega
 use crate::speech::{bare, open_styles, plain, quoted};
 
 pub(super) const NOT_NOTED: &str = "But I haven't noted anything. Say \"remember\" and what I should keep.";
+const SAME_AS_BEFORE: &str = "Tell me what is right, or say \"forget it\", and the note can go.";
 const LONGEST_NOTE: usize = 200;
 const AGREES: [&str; 63] = [
     "yes",
@@ -393,7 +394,22 @@ impl Brain {
         self.memory.facts().iter().any(says_it)
     }
 
+    fn keep_the_correction(&self, said: &str, reply: &mut Reply) {
+        reply.take_back_his_own_question(said);
+        let told = reply.facts.len();
+        reply.facts.retain(|fact| !self.is_the_corrected_note(fact));
+        self.aim_at_the_corrected_note(reply);
+        if reply.facts.len() < told && reply.facts.is_empty() {
+            reply.say(SAME_AS_BEFORE);
+        } else if reply.facts.is_empty() && promises_to_remember(&reply.text) {
+            reply.say(NOT_NOTED);
+        }
+    }
+
     pub(super) fn keep_the_promise(&self, saw_a_photo: bool, waiting: &[String], said: &str, reply: &mut Reply) {
+        if self.corrects_a_note() {
+            return self.keep_the_correction(said, reply);
+        }
         if asks_about_his_notes(said) {
             reply.facts.clear();
         }

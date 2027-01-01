@@ -59,7 +59,9 @@ impl Offer {
     }
 
     pub(super) fn belongs_to(&mut self, note: &Note) {
-        self.told_by.clone_from(&note.who);
+        if self.drops.contains(&note.text) {
+            self.told_by.clone_from(&note.who);
+        }
     }
 }
 

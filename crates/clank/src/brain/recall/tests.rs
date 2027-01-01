@@ -2,9 +2,9 @@ use super::*;
 use crate::brain::tests::{Calls, brain, no_photo};
 use crate::lock;
 
-struct Desk {
-    clank: Brain,
-    calls: Calls,
+pub(super) struct Desk {
+    pub(super) clank: Brain,
+    pub(super) calls: Calls,
     _folder: tempfile::TempDir,
 }
 
@@ -17,7 +17,7 @@ const TOLD: [(&str, Option<&str>); 5] = [
 ];
 
 impl Desk {
-    fn with(told: &[(&str, Option<&str>)], answers: &[&'static str], has_a_screen: bool) -> Self {
+    pub(super) fn with(told: &[(&str, Option<&str>)], answers: &[&'static str], has_a_screen: bool) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let (mut clank, calls) = brain(&folder, answers);
         for (text, who) in told {
@@ -31,26 +31,26 @@ impl Desk {
         Self { clank, calls, _folder: folder }
     }
 
-    fn new(answers: &[&'static str]) -> Self {
+    pub(super) fn new(answers: &[&'static str]) -> Self {
         Self::with(&TOLD, answers, true)
     }
 
-    fn says(&mut self, said: &str) -> String {
+    pub(super) fn says(&mut self, said: &str) -> String {
         self.clank.answer(said, no_photo).unwrap().text
     }
 
-    fn opened(answers: &[&'static str]) -> Self {
+    pub(super) fn opened(answers: &[&'static str]) -> Self {
         let mut desk = Self::new(answers);
         assert_eq!(desk.says("Show me your notes."), HERE_IT_IS);
         assert!(desk.clank.list.is_open());
         desk
     }
 
-    fn asked(&self) -> usize {
+    pub(super) fn asked(&self) -> usize {
         lock(&self.calls).len()
     }
 
-    fn notes(&self) -> Vec<String> {
+    pub(super) fn notes(&self) -> Vec<String> {
         self.clank.memory.facts()
     }
 }
@@ -91,7 +91,7 @@ fn a_subject_is_chosen_by_its_words_and_a_missing_one_is_admitted() {
     let told = desk.says("What do you remember about Rome?");
     assert!(told.starts_with("1 of my 5 notes fits. It says: Alex told me: \"The trip to Rome is in May\"."), "{told}");
     assert_eq!(
-        desk.says("What do you remember about Paris?"),
+        desk.says("What do you remember about my job?"),
         "None of my 5 notes is about that. Want to see them all?"
     );
     assert_eq!(desk.says("No, thanks."), AS_YOU_LIKE);

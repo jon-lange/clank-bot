@@ -153,7 +153,7 @@ impl Brain {
             || names_a_bot(said, &self.bots.names())
             || self.friends.is_named_in(said);
         let may_use_one = goes_on || is_stuck(said) || self.skills.is_named_in(said) || !is_an_order;
-        let may_use_one = may_use_one && !self.is_on_a_feature();
+        let may_use_one = may_use_one && !self.is_on_a_feature() && !self.corrects_a_note();
         if may_use_one && !self.skills.is_empty() { (true, turns) } else { (false, without_skills(&turns)) }
     }
 

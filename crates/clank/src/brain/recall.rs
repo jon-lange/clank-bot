@@ -1,18 +1,21 @@
 use super::{Brain, Reply, has_a_word};
 use crate::brain::beside::is_about_health;
-use crate::brain::harm::{holds_a_secret, without_secrets};
+use crate::brain::harm::holds_a_secret;
 use crate::brain::keeping::consents;
 use crate::brain::list::{NoteList, Numbers, from_whom};
-use crate::brain::memory::{Note, telling_words};
+use crate::brain::memory::{Note, is_same};
 use crate::brain::offers::Offer;
-use crate::brain::topics::{asks_to_forget, is_question, is_yes, names};
+use crate::brain::orders::asks_to_remember;
+use crate::brain::topics::{asks_to_forget, is_question, is_yes};
 use crate::speech::quoted;
 use crate::state::Mood;
+use hints::{Hint, in_its_words};
 use jiff::civil::Date;
-use matching::{Row, Topic, Whose, corrects, forgets, topic_of};
+use matching::{Row, Topic, corrects, fitting, forgets, topic_of};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+mod hints;
 mod matching;
 
 const A_QUESTION_LASTS: Duration = Duration::from_secs(60);
@@ -32,9 +35,10 @@ const AS_YOU_LIKE: &str = "As you like.";
 const KEPT: &str = "I kept it.";
 const CLOSED: &str = "Closed.";
 const WHICH: &str = "Which one? Say its number and what is right, such as: number two is wrong, it's Denver.";
-const ONE_AT_A_TIME: &str = "One at a time, please. I deleted nothing.";
-const NOT_THERE: &str = "I have no such number in front of you, so I deleted nothing.";
+const ONE_AT_A_TIME: &str = "One at a time, please. I changed nothing.";
+const NOT_THERE: &str = "I have no such number in front of you, so I changed nothing.";
 const A_SECRET: &str = "A password or code. Hidden.";
+const NO_SECRETS_ALOUD: &str = "That one is a password or a code. I don't read those aloud.";
 const CHANGED: &str = "My list changed while you spoke, so I did nothing. Which number do you mean now?";
 
 #[derive(Default)]
@@ -42,8 +46,17 @@ pub(super) struct Recall {
     answered: bool,
     shows: Option<(Instant, Vec<Note>)>,
     offer: Option<Offer>,
-    corrects: Option<Note>,
+    hint: Hint,
     asked_what_is_right: Option<Note>,
+    spoke_of: Option<Note>,
+    does: Option<Does>,
+}
+
+#[derive(Clone)]
+enum Does {
+    Read,
+    Forget,
+    Correct(String),
 }
 
 enum Wish {
@@ -52,8 +65,10 @@ enum Wish {
     Keep,
     Close,
     Turn(bool),
+    Read(Vec<Row>),
     Forget(Vec<Row>),
-    Correct(Vec<Row>),
+    Correct { rows: Vec<Row>, said_before: Option<String> },
+    Mention(Vec<Row>),
     SayWhatIsRight(Note),
     Tell { topic: Topic, shows: bool },
 }
@@ -99,30 +114,6 @@ fn brief(text: &str) -> String {
     format!("{}…", kept.rsplit_once(' ').map_or(kept.as_str(), |(whole, _)| whole))
 }
 
-fn fitting(topic: &Topic, notes: &[Note], here: Option<&str>) -> Vec<Note> {
-    let of = |person: &str, note: &Note| {
-        note.who.as_ref().is_some_and(|who| who.eq_ignore_ascii_case(person)) || names(&note.text, person)
-    };
-    let kept = |keep: &dyn Fn(&Note) -> bool| notes.iter().filter(|note| keep(note)).cloned().collect();
-    match (topic, here) {
-        (Topic::All, _) | (Topic::Me, None) => notes.to_vec(),
-        (Topic::Me, Some(here)) => kept(&|note| of(here, note)),
-        (Topic::Person(name), _) => kept(&|note| of(name, note)),
-        (Topic::Health(Whose::Mine), Some(here)) => kept(&|note| is_about_health(&note.text) && of(here, note)),
-        (Topic::Health(Whose::Of(name)), _) => kept(&|note| is_about_health(&note.text) && of(name, note)),
-        (Topic::Health(_), _) => kept(&|note| is_about_health(&note.text)),
-        (Topic::About(words), _) => {
-            let asked = telling_words(words);
-            let score = |note: &Note| {
-                let who = note.who.as_deref().unwrap_or_default();
-                telling_words(&format!("{who} {}", note.text)).intersection(&asked).count()
-            };
-            let best = notes.iter().map(score).max().filter(|best| *best > 0);
-            kept(&|note| best == Some(score(note)))
-        }
-    }
-}
-
 impl Brain {
     pub fn use_list(&mut self, list: Arc<NoteList>) {
         self.list = list;
@@ -156,20 +147,36 @@ impl Brain {
         if let Some(older) = matching::turns(said).filter(|_| is_open) {
             return Some(Wish::Turn(older));
         }
+        let has_one = self.list.picked().or(self.recall.spoke_of.clone()).is_some();
+        if let Some(rows) = matching::reads(said).filter(|rows| has_numbers && (has_one || *rows != [Row::ThatOne])) {
+            return Some(Wish::Read(rows));
+        }
+        if let Some(rows) = matching::only_a_row(said).filter(|_| has_numbers)
+            && let Some(does) = &self.recall.does
+        {
+            return Some(match does {
+                Does::Read => Wish::Read(rows),
+                Does::Forget => Wish::Forget(rows),
+                Does::Correct(before) => Wish::Correct { rows, said_before: Some(before.clone()) },
+            });
+        }
         if has_numbers && asks_to_forget(said) {
-            let rows = forgets(said).filter(|rows| *rows != [Row::ThatOne] || self.list.picked().is_some());
+            let rows = forgets(said).filter(|rows| *rows != [Row::ThatOne] || has_one);
             if rows.is_some() && !(self.list.is_asking() && rows.as_deref() == Some(&[Row::ThatOne])) {
                 return rows.map(Wish::Forget);
             }
         }
         if let Some(rows) = corrects(said).filter(|_| has_numbers && !matching::only_says_no(said))
-            && (!rows.is_empty() || is_open || self.recall.answered)
+            && (!rows.is_empty() || is_open || self.recall.answered || self.recall.spoke_of.is_some())
         {
-            return Some(Wish::Correct(rows));
+            return Some(Wish::Correct { rows, said_before: None });
         }
         let people = self.memory.notes().iter().filter_map(|note| note.who.as_deref());
         let Some((topic, shows)) = topic_of(said, &people.collect::<Vec<_>>()) else {
-            return self.says_what_is_right(said);
+            return self.says_what_is_right(said).or_else(|| {
+                let rows = matching::mentions(said).filter(|_| has_numbers && !asks_to_remember(said));
+                rows.map(Wish::Mention)
+            });
         };
         Some(Wish::Tell { topic, shows })
     }
@@ -187,10 +194,10 @@ impl Brain {
 
     pub(super) fn recalls(&mut self, said: &str) -> Option<Reply> {
         let wish = self.wish(said);
-        self.recall = Recall::default();
+        let spoke_of = std::mem::take(&mut self.recall).spoke_of;
         if !self.may_tell_notes() {
             self.list.wipe();
-            let asks = matches!(wish, Some(Wish::Tell { .. } | Wish::Open(_)));
+            let asks = matches!(wish, Some(Wish::Tell { .. } | Wish::Open(_) | Wish::Read(_)));
             return asks.then(|| self.keeps_notes_to_himself());
         }
         let wish = wish?;
@@ -211,18 +218,35 @@ impl Brain {
                 let page = self.list.turn(older, now);
                 reply.say(&format!("Page {page}."));
             }
-            Wish::Forget(rows) => reply.say(&self.asks_to_forget_row(&rows)),
-            Wish::Correct(rows) => match self.row_meant(&rows) {
-                Ok(note) => {
-                    self.recall.corrects = Some(note);
-                    self.list.reads_aloud();
-                    return None;
+            Wish::Read(rows) => {
+                self.recall.does = Some(Does::Read);
+                match self.row_meant(&rows, spoke_of) {
+                    Ok(note) => reply.say(&self.reads_row(note)),
+                    Err(problem) => reply.say(problem),
                 }
-                Err(problem) => reply.say(problem),
-            },
+            }
+            Wish::Forget(rows) => {
+                self.recall.does = Some(Does::Forget);
+                match self.row_meant(&rows, spoke_of) {
+                    Ok(note) => reply.say(&self.asks_to_forget_row(note)),
+                    Err(problem) => reply.say(problem),
+                }
+            }
+            Wish::Correct { rows, said_before } => {
+                let said = said_before.unwrap_or_else(|| said.to_owned());
+                self.recall.does = Some(Does::Correct(said.clone()));
+                match self.row_meant(&rows, spoke_of) {
+                    Ok(note) => return self.lets_the_ai_word(note, &said),
+                    Err(problem) => reply.say(problem),
+                }
+            }
             Wish::SayWhatIsRight(note) => {
-                (self.recall.corrects, self.recall.answered) = (Some(note), true);
-                self.list.reads_aloud();
+                (self.recall.does, self.recall.answered) = (Some(Does::Correct(said.to_owned())), true);
+                return self.lets_the_ai_word(note, said);
+            }
+            Wish::Mention(rows) => return self.hints_at(&rows),
+            Wish::Tell { topic, .. } if self.has_no_note_on(&topic, said) => {
+                self.recall.hint = Hint::NoNoteOnIt(topic.subject());
                 return None;
             }
             Wish::Tell { topic, shows } => self.tell_notes(&topic, shows, &mut reply),
@@ -246,8 +270,45 @@ impl Brain {
         self.list.open(self.memory.path(), self.memory.notes(), notes, Instant::now());
     }
 
-    fn row_meant(&self, rows: &[Row]) -> Result<Note, &'static str> {
-        if let Some(picked) = self.list.picked().filter(|_| matches!(rows, [] | [Row::ThatOne])) {
+    fn lets_the_ai_word(&mut self, note: Note, said: &str) -> Option<Reply> {
+        self.offer = None;
+        self.recall.spoke_of = Some(note.clone());
+        self.recall.hint = Hint::Corrects { said: matching::with_the_row_named(said, &in_its_words(&note)), note };
+        self.list.reads_aloud();
+        None
+    }
+
+    fn hints_at(&mut self, rows: &[Row]) -> Option<Reply> {
+        let Numbers::Are(notes) = self.list.numbers(Instant::now()) else { return None };
+        let called = |row: &Row| match row {
+            Row::Number(number) => Some((format!("number {number}"), notes.get(number.checked_sub(1)?)?.clone())),
+            Row::Last => Some(("the last one".into(), notes.last()?.clone())),
+            Row::ThatOne => None,
+        };
+        let notes: Vec<_> = rows.iter().filter_map(called).collect();
+        if !notes.is_empty() {
+            self.recall.hint = Hint::Mentions(notes);
+            self.recall.spoke_of = self.recall.hint.only_note().cloned();
+            self.list.reads_aloud();
+        }
+        None
+    }
+
+    fn has_no_note_on(&self, topic: &Topic, said: &str) -> bool {
+        let is_theirs = has_a_word(said, &["my", "our", "mine", "ours"]);
+        matches!(topic, Topic::About(_)) && !is_theirs && fitting(topic, self.memory.notes(), None).is_empty()
+    }
+
+    fn reads_row(&mut self, note: Note) -> String {
+        let words = if holds_a_secret(&note.text) { NO_SECRETS_ALOUD.into() } else { format!("{}.", self.told(&note)) };
+        self.recall.spoke_of = Some(note);
+        self.list.reads_aloud();
+        words
+    }
+
+    fn row_meant(&self, rows: &[Row], spoke_of: Option<Note>) -> Result<Note, &'static str> {
+        let spoke_of = spoke_of.filter(|note| self.memory.notes().contains(note));
+        if let Some(picked) = self.list.picked().or(spoke_of).filter(|_| matches!(rows, [] | [Row::ThatOne])) {
             return Ok(picked);
         }
         let notes = match self.list.numbers(Instant::now()) {
@@ -265,11 +326,7 @@ impl Brain {
         note.cloned().ok_or(NOT_THERE)
     }
 
-    fn asks_to_forget_row(&mut self, rows: &[Row]) -> String {
-        let note = match self.row_meant(rows) {
-            Ok(note) => note,
-            Err(problem) => return problem.into(),
-        };
+    fn asks_to_forget_row(&mut self, note: Note) -> String {
         let what = if is_about_health(&note.text) {
             "the one about health".into()
         } else if holds_a_secret(&note.text) {
@@ -363,26 +420,36 @@ impl Brain {
         self.asks_to_show().is_some()
     }
 
-    pub(super) fn note_he_corrects(&self) -> String {
-        let Some(note) = &self.recall.corrects else { return String::new() };
-        let whose = note.who.as_ref().map(|who| format!(", which {who} told you")).unwrap_or_default();
-        format!(
-            "(Added by your own memory, not said by the person: their next words correct this note of yours: {}{whose}. If they say what is \
-right, end with [remember: the whole note as it should be], in the words of the old one. If they don't, ask what is right and write no \
-ending. Talk only about this note.)\n\n",
-            quoted(&without_secrets(&note.text))
-        )
+    pub(super) fn with_the_note_meant(&self, said: &str) -> String {
+        self.recall.hint.with(said)
+    }
+
+    pub(super) fn corrects_a_note(&self) -> bool {
+        self.recall.hint.corrects().is_some()
+    }
+
+    pub(super) fn is_the_corrected_note(&self, fact: &str) -> bool {
+        self.recall.hint.corrects().is_some_and(|note| is_same(&note.text, fact))
+    }
+
+    pub(super) fn is_on_a_note(&self) -> bool {
+        self.recall.hint.is_on_a_note()
     }
 
     pub(super) fn aim_at_the_corrected_note(&self, reply: &mut Reply) {
-        if let Some(note) = &self.recall.corrects {
-            reply.drops = if reply.facts.is_empty() { Vec::new() } else { vec![note.text.clone()] };
+        let Some(note) = self.recall.hint.only_note() else { return };
+        if !reply.facts.is_empty() && (self.corrects_a_note() || !reply.drops.is_empty()) {
+            reply.drops = vec![note.text.clone()];
+        } else if self.corrects_a_note() {
+            reply.drops.clear();
         }
     }
 
     pub(super) fn keep_whose_note_it_was(&mut self, reply: &mut Reply) {
-        let Some(note) = &self.recall.corrects else { return };
-        reply.told_by.clone_from(&note.who);
+        let Some(note) = self.recall.hint.only_note() else { return };
+        if self.recall.hint.corrects().is_some() {
+            reply.told_by.clone_from(&note.who);
+        }
         if let Some(offer) = &mut self.offer {
             offer.belongs_to(note);
         }
@@ -395,17 +462,19 @@ ending. Talk only about this note.)\n\n",
         if self.offer.is_none() {
             self.list.stop_asking();
             if !self.recall.answered && reply.facts.is_empty() {
-                self.recall.asked_what_is_right.clone_from(&self.recall.corrects);
+                self.recall.asked_what_is_right = self.recall.hint.corrects().cloned();
             }
         }
-        let is_about_it = self.recall.answered || self.recall.corrects.is_some() || self.offer.is_some();
+        let is_about_it = self.recall.answered || self.is_on_a_note() || self.offer.is_some();
         let goes_on = is_about_it || !reply.drops.is_empty() || !reply.facts.is_empty();
         if !goes_on {
             self.list.close(Instant::now());
         }
-        self.recall.corrects = None;
+        self.recall.hint = Hint::Nothing;
     }
 }
 
+#[cfg(test)]
+mod number_tests;
 #[cfg(test)]
 mod tests;

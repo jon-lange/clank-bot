@@ -55,6 +55,7 @@ const LAYERS: [&str; 117] = [
     "brain::strangers",
     "brain::introductions",
     "brain::offers",
+    "brain::recall::hints",
     "brain::recall::matching",
     "brain::recall",
     "brain::lookback",

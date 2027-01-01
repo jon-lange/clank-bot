@@ -46,6 +46,7 @@ use crate::timers::Timers;
 use crate::weather::Weather;
 use anyhow::Result;
 use jiff::ZonedDateTime;
+use jiff::civil::Date;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -241,7 +242,11 @@ fn pair(value: &str) -> (String, String) {
 }
 
 fn unquoted(note: &str) -> &str {
-    note.strip_prefix('"').and_then(|note| note.strip_suffix('"')).filter(|note| !note.contains('"')).unwrap_or(note)
+    let is_a_day = |end: &str| end.rsplit([' ', '(']).next().is_some_and(|day| day.parse::<Date>().is_ok());
+    let is_an_origin = |end: &str| end.strip_prefix(" (").and_then(|end| end.strip_suffix(')')).is_some_and(is_a_day);
+    let inside = note.strip_prefix('"').and_then(|note| note.rsplit_once('"'));
+    let whole = inside.filter(|(text, end)| !text.contains('"') && (end.is_empty() || is_an_origin(end)));
+    whole.map_or(note, |(text, _)| text)
 }
 
 pub fn parse(raw: &str) -> Reply {
@@ -398,8 +403,9 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         }
         trim(&mut turns, TURNS_SENT);
         let jobs = if about_bots { self.bots.report() } else { self.bots.just_asked() };
-        let asked = if jobs.is_empty() { said.into() } else { format!("{JOBS_NOTE}{jobs}\n\n{said}") };
-        turns.push(Turn::new(Role::User, self.note_he_corrects() + &asked));
+        let asked = self.with_the_note_meant(said);
+        let asked = if jobs.is_empty() { asked } else { format!("{JOBS_NOTE}{jobs}\n\n{asked}") };
+        turns.push(Turn::new(Role::User, asked));
         turns
     }
 

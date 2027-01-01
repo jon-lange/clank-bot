@@ -112,6 +112,9 @@ fn he_hears_that_a_note_is_wrong_and_which_one() {
     ] {
         assert_eq!(corrects(said), Some(rows), "{said}");
     }
+    for said in ["Note to self: it's Tuesday.", "Two, it's two o'clock.", "A note for Sam: it's late."] {
+        assert_eq!((corrects(said), mentions(said)), (None, None), "{said}");
+    }
     for said in ["Is that wrong?", "Change the volume.", "Thanks, good.", "No.", "Something is wrong with my car."] {
         assert_eq!(corrects(said), None, "{said}");
     }

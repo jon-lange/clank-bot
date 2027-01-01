@@ -114,6 +114,7 @@ impl Brain {
             || asks_to_forget(said)
             || self.may_agree_to_the_note(said)
             || self.is_on_a_feature()
+            || self.is_on_a_note()
             || self.bots.coder_may_work().is_ok() && may_be_an_answer()
     }
 
