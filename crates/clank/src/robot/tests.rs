@@ -117,6 +117,7 @@ x",
     let ais = Ais::open(ais, folder.path().join("ai.json")).unwrap();
     let mut brain = Brain::new(ais, staff, character, folder.path()).unwrap();
     brain.faults = shared.faults.clone();
+    brain.use_list(shared.notes.clone());
     let heard = Heard::default();
     let voice = Box::new(Loud(heard.clone()));
     (

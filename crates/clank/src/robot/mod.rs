@@ -3,6 +3,7 @@ mod company;
 mod eyes;
 mod lookback;
 mod mind;
+mod notes;
 mod phrases;
 mod pokes;
 pub mod power;
@@ -388,7 +389,7 @@ impl Robot {
             Start::Called if said.is_empty() => return Ok(Some(Start::OnlyName)),
             Start::Chat if said.is_empty() => return self.pause(),
             Start::Chat | Start::Called if is_enough(said) => {
-                self.brain.drop_offer();
+                self.let_the_list_go();
                 return if is_a_thank_you(said) { self.pause() } else { Ok(None) };
             }
             Start::Chat if is_noise(said) && !self.mind.asked_to_turn_off && !self.brain.agrees_to_the_offer(said) => {
@@ -443,6 +444,9 @@ impl Robot {
 
     fn begin(&mut self, phase: Phase) {
         self.note_what_he_asks();
+        if phase == Phase::Listening {
+            self.shared.notes.listen(Instant::now());
+        }
         self.brain.take_on(self.shared.begin(phase));
     }
 
@@ -452,21 +456,6 @@ impl Robot {
             && lock(&self.shared.view).rest == Rest::Awake
             && !self.shared.stop.load(Ordering::Relaxed)
             && !lock(&self.shared.view).muted
-    }
-
-    fn watch(&mut self, talking: bool) {
-        let (awake, muted) = {
-            let view = lock(&self.shared.view);
-            (view.rest == Rest::Awake, view.muted)
-        };
-        let wanted = self.notice || talking && self.follow;
-        let wanted = wanted && awake && !muted && self.brain.dials.watching();
-        if wanted {
-            self.eyes.open();
-        } else {
-            self.eyes.close();
-            self.shared.meet(None);
-        }
     }
 }
 
@@ -482,6 +471,8 @@ mod guilt_tests;
 mod keep_tests;
 #[cfg(test)]
 mod lost_tests;
+#[cfg(test)]
+mod notes_tests;
 #[cfg(test)]
 mod palm_tests;
 #[cfg(test)]

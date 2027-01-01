@@ -6,6 +6,8 @@ use clank::bots::link::{self, Door, Note};
 use clank::bots::{Bots, Web};
 use clank::brain::Brain;
 use clank::brain::ai::Ais;
+use clank::brain::memory::Memory;
+use clank::brain::recall;
 use clank::character::Character;
 use clank::computer::{is_his_own_pi, is_the_robot};
 use clank::config::{Config, HOME};
@@ -21,6 +23,7 @@ use clank::sight::camera::{self, to_jpeg};
 use clank::skills::Skills;
 use clank::weather::Weather;
 use clank::{checkup, store, visitors, web};
+use jiff::ZonedDateTime;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, mpsc::RecvTimeoutError, mpsc::channel};
@@ -47,6 +50,8 @@ clank skills                    list your skills, and say what is wrong with one
 clank friends                   show how another robot can chat with this one
 clank phone                     show your iPhone's notifications, on the robot
 clank screen                    show the address for a phone as his screen
+clank notes                     list what he remembers, newest first
+clank notes forget NUMBER       forget one of them, after your yes
 clank sent                      list what he sent to others: the kind, to whom and when
 clank stackchan pair NAME       let a StackChan be his body, or cancel one with: clank stackchan cancel NAME
 clank link                      open a public address so Bots can answer, until you press Control-C
@@ -121,6 +126,7 @@ fn start(config: &Config, whole_robot: bool) -> Result<()> {
     );
     let shared = Arc::new(Shared::new(bots, events.clone()));
     brain.faults = shared.faults.clone();
+    brain.use_list(shared.notes.clone());
     let _ = shared.own_pi.set(is_his_own_pi(!whole_robot));
     let _ = shared.weather.set(brain.weather.clone());
     let _ = shared.clock.set(brain.dials.clock.clone());
@@ -303,6 +309,27 @@ fn show_on_phone(config: &Config) -> Result<()> {
     remote::explain(config, &screen_key(config)?)
 }
 
+fn show_notes(config: &Config) -> Result<()> {
+    let memory = Memory::open(config.data("memory.json"))?;
+    println!("{}", recall::listed(&recall::newest_first(memory.notes()), ZonedDateTime::now().date()));
+    Ok(())
+}
+
+fn forget_note(config: &Config, number: &str) -> Result<()> {
+    let mut memory = Memory::open(config.data("memory.json"))?;
+    let notes = recall::newest_first(memory.notes());
+    let wanted = number.parse::<usize>().ok().and_then(|number| number.checked_sub(1));
+    let Some(note) = wanted.and_then(|at| notes.get(at)) else {
+        return Err(clank::Plain::error(format!("There is no note {number}. The numbers are in: clank notes")));
+    };
+    println!("{}\nForget this one? Type yes:", recall::in_a_line(note, ZonedDateTime::now().date()));
+    let mut typed = String::new();
+    std::io::stdin().read_line(&mut typed)?;
+    let is_gone = typed.trim().eq_ignore_ascii_case("yes") && memory.forget(note)?;
+    println!("{}", if is_gone { "It's gone." } else { "Kept it." });
+    Ok(())
+}
+
 fn show_sent() -> Result<()> {
     println!("{}", sent::list()?);
     Ok(())
@@ -344,6 +371,8 @@ fn run() -> Result<()> {
             checkup::skills(&config);
             Ok(())
         }
+        ["notes"] => show_notes(&config),
+        ["notes", "forget", number] => forget_note(&config, number),
         ["sent"] => show_sent(),
         ["friends"] => show_friends(&config),
         ["phone"] => pair_phone(&config),

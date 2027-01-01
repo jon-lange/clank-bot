@@ -90,6 +90,10 @@ impl Brain {
             self.aside.clear();
             self.ahead = None;
         }
+        let refreshed = self.memory.refresh();
+        if self.faults.blame(Step::Memory, refreshed).unwrap_or(false) {
+            self.ahead = None;
+        }
     }
 
     pub(super) fn earlier(&self) -> Vec<Turn> {

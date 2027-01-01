@@ -1,4 +1,5 @@
 use super::*;
+use crate::brain::memory::Memory;
 use crate::robot::Event;
 use crate::robot::tests::robot;
 use crate::state::{Card, Phase, Rest, Sender};
@@ -202,4 +203,112 @@ fn the_buttons_are_as_large_as_they_look_and_the_camera_sign_stays() {
     assert!(watched.iter().filter(|pixel| **pixel == 0x00e6_463c).count() > 200, "the camera sign is gone");
     assert!(watched[..590 * 720] == quiet[..590 * 720], "the sign covers a button");
     assert!(drawn(&View::default(), false) != quiet, "on a computer it does not say that the computer stays on");
+}
+
+const ROW: Option<(f32, f32)> = Some((300.0, 180.0));
+const OLDER: Option<(f32, f32)> = Some((600.0, 560.0));
+const CLOSE: Option<(f32, f32)> = Some((600.0, 60.0));
+const KEEP: Option<(f32, f32)> = Some((200.0, 560.0));
+const FORGET: Option<(f32, f32)> = Some((520.0, 560.0));
+
+impl Desk {
+    fn with_notes() -> Self {
+        let mut desk = Self::new();
+        let path = desk._folder.path().join("memory.json");
+        let mut memory = Memory::open(path.clone()).unwrap();
+        memory.keep([], ["tea", "jam", "rum", "cat"].map(str::to_owned)).unwrap();
+        desk.robot.notes.open(&path, memory.notes(), memory.notes().to_vec(), desk.now);
+        desk.wait(600, false, None);
+        desk
+    }
+
+    fn left(&self) -> Vec<String> {
+        Memory::open(self._folder.path().join("memory.json")).unwrap().facts()
+    }
+
+    fn picked(&self) -> Option<String> {
+        self.panel.notes().and_then(|page| page.picked.as_ref()).map(|note| note.text.clone())
+    }
+}
+
+#[test]
+fn a_tap_on_a_note_asks_once_and_then_forgets_it() {
+    let mut desk = Desk::with_notes();
+    desk.press(90, ROW);
+    desk.wait(600, false, None);
+    assert_eq!((desk.picked().as_deref(), desk.left().len()), (Some("tea"), 4));
+    desk.press(90, KEEP);
+    desk.wait(600, false, None);
+    assert_eq!((desk.picked(), desk.left().len()), (None, 4));
+    desk.press(90, ROW);
+    desk.wait(600, false, None);
+    desk.press(90, FORGET);
+    desk.wait(600, false, None);
+    assert_eq!((desk.picked(), desk.left()), (None, vec!["jam".to_owned(), "rum".into(), "cat".into()]));
+    assert!(desk.robot.notes.is_open());
+}
+
+#[test]
+fn touching_the_list_is_not_poking_his_face_and_starts_no_talk() {
+    let mut desk = Desk::with_notes();
+    desk.robot.expects_nothing();
+    for _ in 0..6 {
+        assert!(!desk.step(true, BESIDE), "his hidden eye felt it");
+        desk.step(false, BESIDE);
+        desk.wait(150, false, None);
+    }
+    desk.press(90, OLDER);
+    assert!(desk.asked().is_empty() && desk.robot.view().poked.is_none());
+    assert!(desk.robot.notes.is_open());
+    desk.press(90, CLOSE);
+    desk.wait(60, false, None);
+    assert!(desk.panel.notes().is_none() && desk.asked().is_empty());
+    desk.press(90, ROW);
+    assert_eq!(desk.asked(), ["talk"]);
+}
+
+#[test]
+fn a_second_tap_in_a_hurry_never_forgets_a_note() {
+    let mut desk = Desk::with_notes();
+    desk.press(60, ROW);
+    desk.wait(90, false, None);
+    desk.press(60, FORGET);
+    desk.wait(600, false, None);
+    assert!(desk.left().len() == 4 && desk.picked().is_some());
+}
+
+#[test]
+fn pages_turn_as_fast_as_a_finger_taps() {
+    let mut desk = Desk::with_notes();
+    desk.press(60, OLDER);
+    desk.wait(60, false, None);
+    desk.press(60, Some((120.0, 560.0)));
+    desk.wait(60, false, None);
+    assert_eq!(desk.panel.notes().map(|page| page.at), Some(0), "the second tap was ignored");
+}
+
+#[test]
+fn a_finger_that_slides_off_or_was_down_before_the_list_came_does_nothing() {
+    let mut desk = Desk::with_notes();
+    desk.step(true, ROW);
+    desk.wait(90, true, OLDER);
+    desk.step(false, ROW);
+    assert!(desk.picked().is_none());
+    desk.robot.notes.close(desk.now);
+    desk.wait(600, false, None);
+    desk.step(true, ROW);
+    let path = desk._folder.path().join("memory.json");
+    let memory = Memory::open(path.clone()).unwrap();
+    desk.robot.notes.open(&path, memory.notes(), memory.notes().to_vec(), desk.now);
+    desk.wait(90, true, ROW);
+    desk.step(false, ROW);
+    desk.wait(60, false, None);
+    assert!(desk.picked().is_none() && desk.asked().is_empty());
+}
+
+#[test]
+fn he_can_be_turned_off_over_an_open_list() {
+    let mut desk = Desk::with_notes();
+    desk.press(2100, ROW);
+    assert!(desk.panel.is_open() && desk.picked().is_none());
 }

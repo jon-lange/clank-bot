@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MAX_FILE_LINES: usize = 500;
-const LAYERS: [&str; 111] = [
+const LAYERS: [&str; 117] = [
     "computer",
     "faults",
     "private",
@@ -25,6 +25,7 @@ const LAYERS: [&str; 111] = [
     "dials",
     "timers",
     "brain::memory",
+    "brain::list",
     "brain::topics",
     "brain::orders",
     "web",
@@ -54,6 +55,8 @@ const LAYERS: [&str; 111] = [
     "brain::strangers",
     "brain::introductions",
     "brain::offers",
+    "brain::recall::matching",
+    "brain::recall",
     "brain::lookback",
     "brain::features",
     "brain::deeds",
@@ -76,6 +79,7 @@ const LAYERS: [&str; 111] = [
     "sight::lookout",
     "sight::presence",
     "sight::mornings",
+    "sight::doubt",
     "sight::watch",
     "face::canvas",
     "face::marks",
@@ -100,6 +104,8 @@ const LAYERS: [&str; 111] = [
     "robot::tricks",
     "robot::welcome",
     "robot::power",
+    "robot::notes",
+    "face::list",
     "face::panel",
     "neck::motors",
     "bots::link",
@@ -215,6 +221,18 @@ fn only_the_screen_on_the_robot_can_press_turn_off() {
     };
     let found: Vec<_> = tracked(&[".rs"]).into_iter().filter_map(presses).collect();
     assert_eq!(found, ["crates/clank/src/face/panel.rs"], "a phone, a Bot or a program could turn him off");
+}
+
+#[test]
+fn only_the_screen_on_the_robot_shows_his_notes() {
+    for (sign, place) in [
+        (".show_on_his_own_screen(", vec!["crates/clank/src/face/window.rs"]),
+        (".open_notes(", vec!["crates/clank/src/face/panel.rs"]),
+        ("list::draw(", vec!["crates/clank/src/face/window.rs"]),
+    ] {
+        let found: Vec<_> = holders(&[sign]).into_iter().map(|(path, _)| path).collect();
+        assert_eq!(found, place, "a phone, a StackChan, a Bot or another robot could show his notes");
+    }
 }
 
 #[test]

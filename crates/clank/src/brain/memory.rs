@@ -2,7 +2,7 @@ use crate::store;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const MOST_TURNS: usize = 40;
 pub const MOST_FACTS: usize = 300;
@@ -50,7 +50,7 @@ struct Origin {
     day: Option<String>,
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
     pub text: String,
     pub who: Option<String>,
@@ -111,6 +111,17 @@ impl Saved {
                 self.facts.remove(at);
             }
         }
+        self.drop_talk_about(dropped);
+    }
+
+    fn drop_note(&mut self, note: &Note) -> bool {
+        let Some(at) = self.facts.iter().position(|known| known == note) else { return false };
+        self.facts.remove(at);
+        self.drop_talk_about(std::slice::from_ref(&note.text));
+        true
+    }
+
+    fn drop_talk_about(&mut self, dropped: &[String]) {
         let quotes_one = |pair: &&[Turn]| dropped.iter().any(|note| is_quoted_in(note, pair));
         self.turns = self.turns.chunks(2).filter(|pair| !quotes_one(pair)).flatten().cloned().collect();
     }
@@ -134,11 +145,45 @@ impl Saved {
 pub struct Memory {
     path: PathBuf,
     saved: Saved,
+    forgotten_elsewhere: Vec<Note>,
 }
 
 impl Memory {
     pub fn open(path: PathBuf) -> Result<Self> {
-        Ok(Self { saved: store::load(&path)?, path })
+        Ok(Self { saved: store::load(&path)?, path, forgotten_elsewhere: Vec::new() })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn notes_in(path: &Path) -> Option<Vec<Note>> {
+        let bytes = std::fs::read(path).ok()?;
+        serde_json::from_slice::<Saved>(&bytes).ok().map(|saved| saved.facts)
+    }
+
+    pub fn refresh(&mut self) -> Result<bool> {
+        let before = self.saved.clone();
+        store::refresh(&self.path, &mut self.saved)?;
+        let notes = before.facts.into_iter();
+        let gone: Vec<_> = notes.filter(|note| !self.saved.facts.contains(note)).collect();
+        let changed = !gone.is_empty();
+        self.forgotten_elsewhere.extend(gone);
+        Ok(changed)
+    }
+
+    pub fn forget(&mut self, note: &Note) -> Result<bool> {
+        self.update(|saved| saved.drop_note(note))
+    }
+
+    fn update<R>(&mut self, change: impl FnOnce(&mut Saved) -> R) -> Result<R> {
+        let Self { path, saved, forgotten_elsewhere } = self;
+        let before = saved.facts.clone();
+        store::update(path, saved, |saved| {
+            let notes = before.into_iter();
+            forgotten_elsewhere.extend(notes.filter(|note| !saved.facts.contains(note)));
+            change(saved)
+        })
     }
 
     pub fn notes(&self) -> &[Note] {
@@ -190,15 +235,20 @@ impl Memory {
         &self.saved.turns
     }
 
-    pub fn saved(&self) -> &Saved {
-        &self.saved
+    pub fn remember_this_moment(&mut self) -> Saved {
+        self.forgotten_elsewhere.clear();
+        self.saved.clone()
     }
 
-    pub fn go_back(&mut self, before: Saved) -> Result<()> {
+    pub fn go_back(&mut self, mut before: Saved) -> Result<()> {
         if self.saved == before {
             return Ok(());
         }
-        store::update(&self.path, &mut self.saved, |saved| *saved = before)
+        self.update(|_| ())?;
+        for note in std::mem::take(&mut self.forgotten_elsewhere) {
+            before.drop_note(&note);
+        }
+        self.update(|saved| *saved = before)
     }
 
     pub fn keep(
@@ -217,7 +267,7 @@ impl Memory {
         who: Option<&str>,
     ) -> Result<()> {
         let day = jiff::ZonedDateTime::now().date().to_string();
-        store::update(&self.path, &mut self.saved, |saved| {
+        self.update(|saved| {
             let turns: Vec<_> = turns.into_iter().collect();
             let talk: Vec<_> = turns.iter().map(|turn| crate::speech::plain(&turn.content)).collect();
             saved.turns.extend(turns);
@@ -335,6 +385,28 @@ mod tests {
         let twice =
             talk(&[("capital of Peru?", "[neutral] Lima."), ("tea?", "[bored] No."), ("again?", "[smug] Lima.")]);
         assert_eq!(without_refrains(twice.clone()), twice[2..]);
+    }
+
+    #[test]
+    fn taking_back_a_talk_never_brings_back_a_note_that_was_forgotten_elsewhere() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("memory.json");
+        let mut memory = Memory::open(path.clone()).unwrap();
+        memory.keep(talk(&[("I like tea", "[happy] Tea it is.")]), ["likes tea".into(), "likes jam".into()]).unwrap();
+        for refreshed in [true, false] {
+            memory.keep([], ["has a cat".into()]).unwrap();
+            let before = memory.remember_this_moment();
+            let mut by_hand = Memory::open(path.clone()).unwrap();
+            assert!(by_hand.forget(&by_hand.notes()[0].clone()).unwrap());
+            if refreshed {
+                assert!(memory.refresh().unwrap() && !memory.refresh().unwrap());
+            }
+            memory.keep(talk(&[("and rum", "[happy] Rum it is.")]), ["likes rum".into()]).unwrap();
+            memory.go_back(before).unwrap();
+            assert!(memory.turns().is_empty(), "the talk that quotes it is back");
+            let left = Memory::open(path.clone()).unwrap().facts();
+            assert_eq!(left, if refreshed { vec!["likes jam", "has a cat"] } else { vec!["has a cat"] });
+        }
     }
 
     #[derive(Deserialize)]

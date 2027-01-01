@@ -20,6 +20,7 @@ After that, say "Hey Clank" and carry on. He listens a few seconds more after ea
 | "Remember that I like tea." | He keeps it at once. "Note down", "keep in mind" and "don't forget that" work too. If he isn't sure that you told him to, he reads it back and asks. If you only mention a lasting fact about yourself, he may ask first: "Want me to remember that you like tea?" Any ordinary yes will do, such as "of course" or "go ahead". If you talk about something else first, he asks once more, then lets it go |
 | "I'm vegan, what can I cook?" | When the talk is over, he looks back at it once and asks: "Want me to remember this: I'm vegan?" He asks about two things at most, and keeps them only if you say yes. If you say no, he doesn't ask you about that again until he restarts. He asks nothing about what he already asked or kept in that talk, and nothing after "stop", "leave me alone", a raised palm, "good night" or angry pokes. He asks only while he sees somebody in front of him. While somebody speaks he waits, and after about four seconds he lets it go. He does this only with people whose face he knows, and only if he keeps listening after an answer (`CLANK_CHAT=on`). He leaves it out on a StackChan, and with your own AI server, because one that takes one request at a time would keep you waiting for your next answer |
 | "Remember I live in Denver now." | He keeps the new note, and asks whether to forget the old one. The newer note counts either way. He keeps 300 notes. When they are full, he reads you the one that hasn't come up for the longest time and asks whether it may go. Notes on health, and on what someone can't eat or have, come last. Without your yes he keeps the old one, not the new one |
+| "What do you remember?" | He says how many notes he has, reads the newest two and offers to show the list. "What do you know about me?" and "What do you remember about Rome?" pick the notes that fit, by their words: a note about Rome doesn't turn up when you ask about Italy. Counting, picking and deleting is done by his own computer, not by the AI. [More about the list](#what-he-remembers) |
 | "Remember my password." | He keeps no passwords, PINs or codes |
 | "Will it rain tomorrow?" | He knows today and tomorrow where you live, and today anywhere else |
 | "Switch to Claude." | Or to Grok or ChatGPT. He stays himself, with the same voice and memories |
@@ -44,6 +45,38 @@ After that, say "Hey Clank" and carry on. He listens a few seconds more after ea
 
 Your Grok Bots work the same way: [connect one](grok-bots.md). So do your lamps: [connect your home](smart-home.md). He can also use
 [other gadgets, and chat with another Clank](gadgets.md), and [learn new skills](skills.md).
+
+## What he remembers
+
+Say "show me your notes", or "yes" when he offers the list. It opens on his own screen: newest first, three notes to a page,
+each with who said it and the day.
+
+| Do this | What happens |
+|---|---|
+| Touch **Older** or **Newer**, or say "next page" | The page turns. With more than ten pages there are also **+10** and **−10** |
+| Touch a note | You see all of it, with **Keep it** and **Forget it**. Nothing goes before you touch **Forget it** |
+| "Forget the second one." | He reads that note back and waits for a yes that you say. The number is the one on the page you see. If the page turned while you spoke, he asks again |
+| "Number two is wrong, it's Denver." | The AI words the new note. He reads the new and the old one to you, and changes nothing without your yes. The note stays under the name of the person who said it |
+| Touch **Close**, say "close the list", or ask something else | His face is back. It also closes by itself after a minute without a touch or a word, and for a card, a call, a photo or sleep. The numbers still count for a minute |
+
+A note about health shows only as "About health" until you touch it, because anyone who passes your desk can read his
+screen. He reads such notes aloud only if you ask for them: "What do you remember about my health?" He spots them by their words, so
+he can miss one. Passwords he kept by mistake are never shown or read.
+
+He tells and shows his notes only to people whose face he knows. If a stranger joins, the list closes, and he stops
+reading notes aloud. His camera checks every face about twice a second while the list is open. That should take one to two
+seconds, and about three if a stranger takes your place alone. It hasn't been timed on the robot yet. If you turn your head far away while someone
+he knows sits next to you, he can take you for a stranger and close it too. Until he knows a face, he shows the list to everyone.
+
+The list isn't on a phone that shows his face, and not on a StackChan. There, and anywhere else, use a terminal on the computer
+he runs on. It shows notes about health too:
+
+```bash
+target/release/clank notes
+target/release/clank notes forget 3
+```
+
+The second one shows you note 3 and deletes it only if you type "yes".
 
 ## When nobody is talking
 
@@ -111,7 +144,7 @@ it judges the mouths even in silence.
 |---|---|
 | Press the button | Talk. Press again to finish early, to interrupt, or to drop your question while he thinks, as with a palm |
 | Hold the button | Microphone and watching off or on |
-| Touch the screen | Put a card or a guilty look away. Otherwise the same as the button. From the third quick tap on, he gets annoyed instead |
+| Touch the screen | Press what you touch on the list of his notes, or put a card or a guilty look away. Otherwise the same as the button. From the third quick tap on, he gets annoyed instead |
 | Hold a finger on the screen for two seconds | **Turn off** and **Cancel** appear. It works without microphone, internet or AI, and closes by itself after ten seconds. Only his own screen has it, not a phone that shows his face |
 
 | On a Mac or Linux PC | What it does |

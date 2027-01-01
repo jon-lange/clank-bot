@@ -1,5 +1,6 @@
 use crate::audio::sound::Meter;
 use crate::bots::{Bots, Job, Status, now};
+use crate::brain::list::NoteList;
 use crate::dials::Clock;
 use crate::errand::Errand;
 use crate::faults::Faults;
@@ -55,6 +56,7 @@ pub struct Shared {
     pub weather: OnceLock<Arc<Weather>>,
     pub clock: OnceLock<Clock>,
     pub faults: Faults,
+    pub notes: Arc<NoteList>,
     pub own_pi: OnceLock<bool>,
     off: Mutex<Off>,
     events: mpsc::Sender<Event>,
@@ -90,6 +92,7 @@ impl Shared {
             weather: OnceLock::new(),
             clock: OnceLock::new(),
             faults: Faults::default(),
+            notes: Arc::default(),
             own_pi: OnceLock::new(),
             off: Mutex::default(),
             events,
@@ -126,6 +129,7 @@ impl Shared {
             self.announce_untold();
         }
         if trusted && self.bots.owners.is_stranger() {
+            self.put_notes_away();
             self.change(|view| {
                 view.line = None;
                 if view.phase == Phase::Idle {
@@ -152,6 +156,7 @@ impl Shared {
             view.photo = None;
         }
         view.poked = lock(&self.pokes).shown(Instant::now()).filter(|_| shows_a_poke(&view));
+        view.still |= self.notes.is_open();
         view.loudness = self.meter.get();
         view.sending = sent::sign();
         view.clock = ZonedDateTime::now().strftime(self.clock.get_or_init(Clock::default).style()).to_string();

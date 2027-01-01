@@ -8,6 +8,7 @@ pub struct Owners {
     here: Mutex<Option<String>>,
     trusted: AtomicBool,
     guarded: AtomicBool,
+    with_a_stranger: AtomicBool,
 }
 
 impl Owners {
@@ -31,8 +32,19 @@ impl Owners {
     }
 
     pub fn is_stranger(&self) -> bool {
-        let guarded = self.guarded.load(Ordering::Relaxed) && !self.trusted.load(Ordering::Relaxed);
-        guarded && lock(&self.here).is_none()
+        self.is_guarded() && lock(&self.here).is_none()
+    }
+
+    fn is_guarded(&self) -> bool {
+        self.guarded.load(Ordering::Relaxed) && !self.trusted.load(Ordering::Relaxed)
+    }
+
+    pub fn sees_a_stranger(&self, is_there: bool) {
+        self.with_a_stranger.store(is_there, Ordering::Relaxed);
+    }
+
+    pub fn is_with_a_stranger(&self) -> bool {
+        self.with_a_stranger.load(Ordering::Relaxed) && self.is_guarded()
     }
 
     pub fn allow(&self, bot: &BotLink) -> bool {

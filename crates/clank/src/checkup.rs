@@ -81,7 +81,7 @@ impl Witness for Aloud {
             Sight::Face(None) => println!("no face"),
             Sight::Talker(Some((left, _))) => println!("talking: the face {left:.0} degrees left"),
             Sight::Talker(None) if self.talker => println!("talking: nobody he is sure of"),
-            Sight::Talker(None) => {}
+            Sight::Talker(None) | Sight::Stranger(_) => {}
             Sight::Who(name) => println!("this is {}", name.as_deref().unwrap_or("nobody he knows")),
             Sight::Hand(hand) => {
                 let shape = hand.shown.map_or("no sign he knows".into(), |shown| format!("{shown:?}"));

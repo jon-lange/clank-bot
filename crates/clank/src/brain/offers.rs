@@ -4,7 +4,7 @@ use crate::brain::beside::is_about_health;
 use crate::brain::company::asks_to_take_a_photo;
 use crate::brain::harm::without_secrets;
 use crate::brain::keeping::{NOT_NOTED, consents, promises_to_remember};
-use crate::brain::memory::is_same;
+use crate::brain::memory::{Note, is_same};
 use crate::brain::notes::{IT_IS_GONE, KEPT_THE_REST, words};
 use crate::brain::orders::asks_to_remember;
 use crate::brain::promises::NOTHING_FORGOTTEN;
@@ -28,6 +28,7 @@ const FULL: &str = "My memory is full.";
 const SENT_NOTHING: &str = "I sent nothing.";
 const THE_OLD_ONE_IS_GONE: &str = "The old one is gone.";
 const KEEPS: [&str; 6] = ["remember", "save", "keep", "note", "write", "forget"];
+const SETTLED_BY_HAND: &str = "That's settled already.";
 const REALLY_EVERYONE: &str = "Shall I really forget every face I know?";
 
 pub(super) struct Offer {
@@ -38,7 +39,28 @@ pub(super) struct Offer {
     told_by: Option<String>,
     waited: bool,
     last_question: u64,
+    from_the_list: bool,
     pub(super) made: Instant,
+}
+
+impl Offer {
+    pub(super) fn to_forget(note: &Note, last_question: u64) -> Self {
+        Self {
+            everyone: false,
+            facts: Vec::new(),
+            drops: vec![note.text.clone()],
+            job: None,
+            told_by: note.who.clone(),
+            waited: true,
+            last_question,
+            from_the_list: true,
+            made: Instant::now(),
+        }
+    }
+
+    pub(super) fn belongs_to(&mut self, note: &Note) {
+        self.told_by.clone_from(&note.who);
+    }
 }
 
 impl Brain {
@@ -48,7 +70,8 @@ impl Brain {
     }
 
     pub fn awaits_an_answer(&self) -> bool {
-        self.reads_a_task_back() || self.offer.as_ref().is_some_and(|offer| offer.made.elapsed() <= AN_OFFER_LASTS)
+        let is_open = |offer: &Offer| offer.made.elapsed() <= AN_OFFER_LASTS;
+        self.reads_a_task_back() || self.asks_about_the_list() || self.offer.as_ref().is_some_and(is_open)
     }
 
     pub fn drop_offer(&mut self) {
@@ -65,6 +88,7 @@ impl Brain {
             || self.cannot_switch(said)
             || Self::wants_a_secret_kept(said)
             || Self::wants_to_know_what_was_sent(said)
+            || self.is_about_the_list(said)
     }
 
     fn asked_something_else(&self, offer: &Offer) -> bool {
@@ -110,6 +134,11 @@ impl Brain {
         }
         let Offer { facts, drops, job, told_by, .. } = offer;
         let mut reply = Reply { facts, drops, job, told_by, ..Reply::default() };
+        if offer.from_the_list && !reply.drops.iter().all(|note| self.list.still_asks_about(note)) {
+            reply.drops.clear();
+            reply.say(SETTLED_BY_HAND);
+            return Some(reply);
+        }
         reply.say(if reply.facts.is_empty() { "Good." } else { "Got it." });
         if offer.everyone {
             reply.forgets = Some("all".into());
@@ -142,6 +171,7 @@ impl Brain {
             reply.only_plays(said);
         }
         let mut waiting = self.offer.take();
+        self.aim_at_the_corrected_note(reply);
         let agreed = waiting.take_if(|offer| self.drops_one_of(&offer.drops, reply));
         waiting.take_if(|offer| !offer.drops.is_empty());
         reply.keep_what_was_asked(said);
@@ -162,6 +192,7 @@ impl Brain {
         self.do_no_harm(said, reply);
         self.ask_another(&self.with_what_they_take(said), reply);
         self.offer_what_nobody_asked_for(said, agreed, waiting, reply);
+        self.keep_whose_note_it_was(reply);
         self.admit_nothing_switched(said, reply);
         reply.drop_undone_endings();
     }
@@ -218,6 +249,7 @@ impl Brain {
             told_by: reply.told_by.clone(),
             waited: false,
             last_question: self.bots.last_question(),
+            from_the_list: false,
             made: Instant::now(),
         };
         let full = !self.memory.has_room_for(&reply.facts, offer.told_by.as_deref(), &reply.drops);
@@ -284,6 +316,7 @@ impl Brain {
             told_by: Some(who),
             waited: true,
             last_question: self.bots.last_question(),
+            from_the_list: false,
             made: Instant::now(),
         };
         self.make_room(&mut offer, &mut reply);

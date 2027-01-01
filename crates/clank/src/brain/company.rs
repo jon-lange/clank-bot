@@ -138,6 +138,10 @@ for something odd. If it gave no answer, say so, and never promise to try again.
         self.ais.guest(&self.errand, &self.ais.now()?.name, &[Turn::new(Role::User, asked)])
     }
 
+    pub fn is_ai(&self, name: &str) -> bool {
+        self.ais.find(name).is_some()
+    }
+
     pub fn talk_to(&mut self, name: &str, said: &str) -> Result<String> {
         self.see_who_it_is();
         self.note_what_was();

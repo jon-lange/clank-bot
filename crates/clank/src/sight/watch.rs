@@ -1,6 +1,7 @@
 use crate::faults::Step;
 use crate::lock;
 use crate::sight::camera::Frames;
+use crate::sight::doubt::Doubt;
 use crate::sight::faces::{Face, Faces, direction};
 use crate::sight::hands::{Gesture, Gestures, Hand, Hands};
 use crate::sight::lookout::{Motion, News};
@@ -22,6 +23,7 @@ const QUICK: Duration = Duration::from_millis(200);
 const WHO_EVERY: Duration = Duration::from_secs(4);
 const WHO_IS_NEW_EVERY: Duration = Duration::from_secs(1);
 const WHO_AT_FIRST: Duration = Duration::from_millis(400);
+const EVERYONE_EVERY: Duration = Duration::from_millis(500);
 const THINGS_EVERY: Duration = Duration::from_secs(20);
 const PRINT_EVERY: Duration = Duration::from_secs(20);
 
@@ -41,6 +43,7 @@ pub enum Sight {
     Face(Option<Point>),
     Talker(Option<Point>),
     Who(Option<String>),
+    Stranger(bool),
     Met(Met),
     Hand(Hand),
     Gesture(Gesture),
@@ -55,6 +58,9 @@ pub trait Witness: Send + Sync + 'static {
     fn called_by_name(&self) -> bool;
     fn facing(&self) -> f32;
     fn watches_a_print(&self) -> bool;
+    fn checks_everyone(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Default)]
@@ -62,6 +68,7 @@ struct Rhythm {
     face: Option<Instant>,
     mouths: Option<Instant>,
     who: Option<Instant>,
+    everyone: Option<Instant>,
     things: Option<Instant>,
     print: Option<Instant>,
 }
@@ -86,6 +93,7 @@ pub struct Watcher {
     prints: Option<Prints>,
     named: Option<Option<String>>,
     sure: bool,
+    doubt: Doubt,
     talker: Option<Talker>,
 }
 
@@ -108,6 +116,7 @@ impl Watcher {
             prints: None,
             named: None,
             sure: false,
+            doubt: Doubt::default(),
             talker: finds_talker.then(Talker::default),
         })
     }
@@ -132,6 +141,7 @@ impl Watcher {
             let knowledge = self.knowledge.clone();
             if let Some(known) = knowledge.get() {
                 self.recognize(known, picture, faces.len() == 1, now)?;
+                self.look_for_strangers(known, picture, &faces, now)?;
             }
         }
         self.compare_mouths_between_talks(picture, now)?;
@@ -187,6 +197,36 @@ impl Watcher {
         };
         let failed = self.prints.insert(prints).failed(picture)?;
         self.witness.saw(Sight::News(News::Print { failed }));
+        Ok(())
+    }
+
+    fn look_for_strangers(
+        &mut self,
+        known: &Knowledge,
+        picture: &RgbImage,
+        faces: &[Face],
+        now: Instant,
+    ) -> Result<()> {
+        let knows_nobody = {
+            let people = lock(&self.people);
+            people.is_meeting() || people.names().is_empty()
+        };
+        let in_company = self.witness.talking() && faces.len() > 1;
+        if knows_nobody || !self.witness.checks_everyone() && !in_company {
+            self.doubt = Doubt::default();
+            self.witness.saw(Sight::Stranger(false));
+            return Ok(());
+        }
+        if !time_for(&mut self.rhythm.everyone, EVERYONE_EVERY, now) {
+            return Ok(());
+        }
+        let mut unknown = 0;
+        for face in faces {
+            let look = known.recognizer.look(picture, face)?;
+            let people = lock(&self.people);
+            unknown += usize::from(look.as_ref().and_then(|look| people.who(look)).is_none());
+        }
+        self.witness.saw(Sight::Stranger(self.doubt.is_sure(unknown, faces.len(), now)));
         Ok(())
     }
 

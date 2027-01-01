@@ -296,6 +296,7 @@ impl Witness for Senses {
             Sight::Face(place) => self.face(place),
             Sight::Talker(place) => self.shared.change(|view| view.toward = place),
             Sight::Who(name) => self.who(name),
+            Sight::Stranger(is_there) => self.shared.sees_a_stranger(is_there),
             Sight::Met(met) => self.met(met),
             Sight::Hand(_) => {}
             Sight::Gesture(Gesture::Wave) => self.shared.waved(),
@@ -310,6 +311,9 @@ impl Witness for Senses {
         self.shared.phase() != Phase::Idle
     }
 
+    fn checks_everyone(&self) -> bool {
+        self.shared.notes.is_open()
+    }
     fn hears_a_voice(&self) -> bool {
         self.shared.phase() == Phase::Listening && self.shared.meter.hears_a_voice()
     }

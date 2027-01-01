@@ -4,6 +4,7 @@ pub mod desk;
 mod eyes;
 pub mod fit;
 mod games;
+pub mod list;
 mod marks;
 pub mod panel;
 pub mod remote;

@@ -9,12 +9,14 @@ mod games;
 mod harm;
 pub(crate) mod introductions;
 mod keeping;
+pub mod list;
 mod lookback;
 pub mod memory;
 mod notes;
 mod offers;
 mod orders;
 mod promises;
+pub mod recall;
 mod strangers;
 mod thinking;
 pub mod topics;
@@ -23,6 +25,7 @@ use crate::Plain;
 use crate::bots::Bots;
 use crate::brain::ahead::Ahead;
 use crate::brain::ai::{Ais, Choice};
+use crate::brain::list::NoteList;
 use crate::brain::memory::{Memory, Role, Turn, trim};
 use crate::brain::orders::asks_to_remember;
 use crate::brain::topics::{
@@ -310,6 +313,8 @@ pub struct Brain {
     pub sees: String,
     pub follows_up: bool,
     offer: Option<offers::Offer>,
+    list: Arc<NoteList>,
+    recall: recall::Recall,
     talk: lookback::Talk,
     features: features::Features,
     wants_a_name: Option<Instant>,
@@ -341,6 +346,8 @@ impl Brain {
             sees: String::new(),
             follows_up: false,
             offer: None,
+            list: Arc::default(),
+            recall: recall::Recall::default(),
             talk: lookback::Talk::default(),
             features: features::Features::default(),
             wants_a_name: None,
@@ -392,7 +399,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         trim(&mut turns, TURNS_SENT);
         let jobs = if about_bots { self.bots.report() } else { self.bots.just_asked() };
         let asked = if jobs.is_empty() { said.into() } else { format!("{JOBS_NOTE}{jobs}\n\n{said}") };
-        turns.push(Turn::new(Role::User, asked));
+        turns.push(Turn::new(Role::User, self.note_he_corrects() + &asked));
         turns
     }
 
@@ -424,7 +431,7 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         self.see_who_it_is();
         let speaker = self.bots.owners.here();
         self.follow_the_feature(said);
-        let accepted = self.settle_the_feature(said).or_else(|| self.declined(said));
+        let accepted = self.recalls(said).or_else(|| self.settle_the_feature(said)).or_else(|| self.declined(said));
         let accepted = accepted.or_else(|| self.accepted(said));
         let accepted = accepted.or_else(|| self.introduced(said)).or_else(|| self.nothing_connected(said));
         let accepted = accepted.or_else(|| Self::keeps_no_secret(said)).or_else(|| self.tells_what_was_sent(said));
@@ -449,12 +456,9 @@ Bots you can pass jobs to: {bots} Your dials: {dials}. {}{private}\n\n{}\n{}\nIt
         self.carry_out(&now, &mut reply);
         self.use_gadgets(said, &mut reply);
         self.errand.check()?;
+        self.end_the_recall(&reply);
         self.note_the_talk(said, speaker, &reply);
         Ok(reply)
-    }
-
-    pub fn is_ai(&self, name: &str) -> bool {
-        self.ais.find(name).is_some()
     }
 }
 

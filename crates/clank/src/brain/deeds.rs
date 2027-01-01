@@ -21,7 +21,7 @@ impl Brain {
     pub(super) fn note_what_was(&mut self) {
         if self.before.is_none() {
             self.before = Some(Before {
-                memory: self.memory.saved().clone(),
+                memory: self.memory.remember_this_moment(),
                 stranger_talk: self.stranger_talk.clone(),
                 aside: self.aside.clone(),
                 banter: self.banter.clone(),
