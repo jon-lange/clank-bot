@@ -176,3 +176,16 @@ fn a_stranger_cuts_short_only_the_words_that_tell_notes() {
         assert_eq!(desk.clank.shared.phase() == Phase::Idle, asks, "{phase:?}");
     }
 }
+
+#[test]
+fn a_trick_ends_the_question_about_the_list() {
+    for trick in [Trick::Pong, Trick::Toss] {
+        let mut desk = Desk::new("yes");
+        desk.clank.respond("What do you remember?").unwrap();
+        assert!(desk.clank.brain.awaits_an_answer());
+        desk.clank.perform(trick, "play Pong").unwrap();
+        assert!(!desk.clank.brain.awaits_an_answer(), "{trick:?}");
+        desk.clank.respond("Yes.").unwrap();
+        assert!(!desk.clank.shared.notes.is_open(), "{trick:?}");
+    }
+}

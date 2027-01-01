@@ -52,7 +52,7 @@ impl Shared {
 
 impl Robot {
     pub(super) fn let_the_list_go(&mut self) {
-        self.brain.drop_offer();
+        self.brain.drop_questions();
         self.shared.notes.close(Instant::now());
     }
 

@@ -106,6 +106,11 @@ impl Brain {
         self.list = list;
     }
 
+    pub fn drop_questions(&mut self) {
+        self.drop_offer();
+        (self.recall.shows, self.recall.asked_what_is_right) = (None, None);
+    }
+
     fn may_tell_notes(&self) -> bool {
         !self.with_stranger && !self.bots.owners.is_with_a_stranger()
     }

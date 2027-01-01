@@ -27,6 +27,7 @@ const LONGEST_TASK: usize = 160;
 const FULL: &str = "My memory is full.";
 const SENT_NOTHING: &str = "I sent nothing.";
 const THE_OLD_ONE_IS_GONE: &str = "The old one is gone.";
+const MEANS_ANOTHER: [&str; 6] = ["other", "another", "mean", "meant", "instead", "rather"];
 const KEEPS: [&str; 6] = ["remember", "save", "keep", "note", "write", "forget"];
 const SETTLED_BY_HAND: &str = "That's settled already.";
 const REALLY_EVERYONE: &str = "Shall I really forget every face I know?";
@@ -74,7 +75,7 @@ impl Brain {
         self.reads_a_task_back() || self.asks_about_the_list() || self.offer.as_ref().is_some_and(is_open)
     }
 
-    pub fn drop_offer(&mut self) {
+    pub(super) fn drop_offer(&mut self) {
         if let Some(Offer { facts, told_by: Some(who), .. }) = self.offer.take() {
             self.note_a_no(&who, facts);
         }
@@ -129,7 +130,7 @@ impl Brain {
                 && !self.asked_something_else(offer)
                 && !self.is_settled_by_hand(offer)
         };
-        self.offer.as_ref().is_some_and(may) && goes_ahead(said)
+        self.offer.as_ref().is_some_and(may) && goes_ahead(said) && !has_a_word(said, &MEANS_ANOTHER)
     }
 
     pub(super) fn accepted(&mut self, said: &str) -> Option<Reply> {

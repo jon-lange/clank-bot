@@ -117,7 +117,7 @@ impl Robot {
         }
         if reply.off {
             self.mind.asked_to_turn_off = true;
-            self.brain.drop_offer();
+            self.brain.drop_questions();
             self.speak(REALLY_OFF, REALLY_OFF);
         }
         if reply.sleep {

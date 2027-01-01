@@ -79,7 +79,7 @@ impl Robot {
     }
 
     pub(super) fn perform(&mut self, trick: Trick, said: &str) -> Result<()> {
-        self.brain.drop_offer();
+        self.brain.drop_questions();
         self.shared.settle(|view| view.mood = Mood::Neutral)?;
         match trick {
             Trick::Faces | Trick::Pong | Trick::Corner => self.speak("", "Watch."),

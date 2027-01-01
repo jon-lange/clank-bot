@@ -130,7 +130,7 @@ impl Robot {
     }
 
     fn is_heard(&mut self, shown: &str, spoken: &str) -> bool {
-        self.brain.drop_offer();
+        self.brain.drop_questions();
         self.speak_on(shown, spoken)
     }
 

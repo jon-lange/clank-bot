@@ -2,14 +2,14 @@ use super::{Brain, Reply};
 use crate::brain::company::without;
 use crate::brain::memory::Turn;
 use crate::brain::orders::asks_to_remember;
-use crate::brain::topics::{goes_ahead, has_a_word, is_about_bots, negations, simple};
+use crate::brain::topics::{POLITE, goes_ahead, has_a_word, is_about_bots, negations, simple};
 
 pub(super) const RULE: &str = "
 You can play by yourself on your own screen: short animations with your own eyes, which the person watches. You have Pong, the corner, where your eyes \
 drift about and try to land right in a corner, funny faces and text faces (kaomoji), a staring contest, and a few small \"bored games\". \
 If the person asks you to play, start or show one now, in any words, say one short line that fits what they said, in your own style and with no \
 question, photo, skill or Bot, and end with [play: pong], [play: corner], [play: faces], [play: staring], or [play: any] if they name none. \
-You don't know which one [play: any] brings. If they ask for your \"board games\", they mean your bored games. \
+For [play: any] the choice is yours and made by chance, so you don't know which one it brings, and never ask or tell them to pick one. If they ask for your \"board games\", they mean your bored games. \
 If they want to play one of them against you or with you, be honest that you play it yourself and they watch, and start it all the same. Only in the \
 staring contest do they join in, by staring back. If they ask you to play music, chess, tic-tac-toe or any other game, say that you can't play that, and write no [play]. The same goes for video games, such as Mario Kart.
 Without such a request, write no [play] either: not for a fact or a memory, such as \"I had Pong as a kid\", not for a question about a game, and \
@@ -73,6 +73,13 @@ fn may_mean_play(said: &str) -> bool {
     names_play(said) || has_a_word(said, &ways) || once_more || goes_ahead(said)
 }
 
+fn leaves_the_choice_to_them(reply: &Reply) -> bool {
+    let leads = |word: &&str| POLITE.contains(word) || ["may", "its", "your"].contains(word);
+    let first = |part: &str| simple(part).split_whitespace().find(|word| !leads(word)).map(str::to_owned);
+    let tells = |part: &str| first(part).is_some_and(|word| word == "pick" || word == "choose");
+    reply.endings.contains("[play: any]") && reply.text.split(['.', '!', '?', ',', ';', ':', '—']).any(tells)
+}
+
 pub(super) fn without_old_refusals(said: &str, turns: Vec<Turn>) -> Vec<Turn> {
     if !may_mean_play(said) {
         return turns;
@@ -87,7 +94,7 @@ impl Brain {
     pub(super) fn plays_only_when_asked(&self, said: &str, reply: &mut Reply) {
         let hears_of_others = is_about_bots(said, &self.bots.names()) || self.friends.is_named_in(said);
         let is_asked = if hears_of_others { names_play(said) } else { may_mean_play(said) };
-        if !is_asked || only_remembers(said) || wants_music(said) {
+        if !is_asked || only_remembers(said) || wants_music(said) || leaves_the_choice_to_them(reply) {
             reply.plays = None;
             reply.endings = without(&reply.endings, &["play"]);
         }
@@ -169,12 +176,34 @@ mod tests {
             ("Again!", true),
             ("One more.", true),
             ("Yes, please.", true),
+            ("Yes, the other one.", true),
+            ("Yes, I'd rather see that.", true),
+            ("Okay, do it instead.", true),
         ] {
             let folder = tempfile::tempdir().unwrap();
             let (mut clank, _) = brain(&folder, &[raw]);
             let reply = clank.answer(said, no_photo).unwrap();
             assert_eq!((reply.plays.is_some(), reply.text.as_str()), (plays, "Those were the days."), "{said}");
             assert_eq!(clank.memory.turns()[1].content.contains("[play"), plays, "{said}");
+        }
+    }
+
+    #[test]
+    fn nothing_starts_while_he_leaves_the_choice_to_them() {
+        for (said, raw, plays) in [
+            ("show me one of your games", "[playful] Pick one and I will start it right now. [play: any]", false),
+            ("show me a game", "[playful] Fine, you choose. [play: any]", false),
+            ("show me a game", "[playful] You may pick. [play: any]", false),
+            ("show me a game", "[playful] I pick, you watch. [play: any]", true),
+            ("show me a game", "[playful] You don't get to pick. Watch. [play: any]", true),
+            ("show me a game", "[playful] Ready? [play: any]", true),
+            ("show me a game", "[playful] Which corner will I hit? Watch. [play: corner]", true),
+            ("stare at me", "[playful] Pick a good seat. [play: staring]", true),
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            let (mut clank, _) = brain(&folder, &[raw]);
+            let (heard, reply) = aloud(&mut clank, said);
+            assert!(reply.plays.is_some() == plays && raw.contains(&heard), "{said} {raw} {heard}");
         }
     }
 
