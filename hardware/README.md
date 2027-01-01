@@ -38,7 +38,7 @@ USB microphone and any speaker are enough to talk to Clank until it arrives. The
 board, but needs [the USB firmware](https://wiki.seeedstudio.com/reSpeaker_usb_v3/) first.
 
 **Or build the sound board yourself**, from a Raspberry Pi Pico 2 W and a "2-Mics Pi HAT" with ten push-on wires, no
-soldering. [Step by step, with a picture for each](soundboard/README.md). Tested on the table, not yet in the robot.
+soldering. [Step by step, with a picture for each](soundboard/README.md). It works on the robot, but nobody has closed the base over it yet.
 
 ### What it costs
 

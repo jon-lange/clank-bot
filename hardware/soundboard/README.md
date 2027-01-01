@@ -6,9 +6,10 @@ act as one sound card with two microphones and a speaker.
 This is the other way to do it. The [main guide](../README.md#main-parts) uses a ready-made reSpeaker Lite. You need only
 one of the two.
 
-**Tested on the table, 1 January 2027.** The wiring test passed all five parts: 48,000 samples a second, both microphones
+**Tested on the robot, 1 January 2027, with the boards still outside the base.** Plugged into Clank's own computer, it heard a
+question and he answered out loud. Before that the wiring test passed all five parts: 48,000 samples a second, both microphones
 working, and a beep from the speaker that the microphones and a person heard. Then it showed up on a Mac as a USB sound card
-called "Clank sound", and it played and recorded speech. Not tried yet: on the robot's own computer, for many hours, and
+called "Clank sound", and it played and recorded speech. Not tried yet: for many hours, and
 inside the closed base.
 
 ## What you need
@@ -18,7 +19,7 @@ inside the closed base.
 | Raspberry Pi Pico 2 W **with header pins** | 1 | The pins must be soldered on already. Without them you have to solder |
 | Seeed ReSpeaker 2-Mics Pi HAT **V2.0** | 1 | The back must say V2.0. The older V1 has another sound chip and doesn't work |
 | Jumper wires, socket on one end and pin on the other, 10 to 20 cm | 11 | Ten stay. One is a test lead |
-| Micro USB **data** cable | 1 | Some cables only charge |
+| Micro USB **data** cable | 1 | Some cables only charge. Use one cable from the first test to the finished robot |
 | Small **8 ohm**, 3 W speaker with a PH2.0 plug | 1 | Not 4 ohm: this board's amplifier is not made for it |
 | Multimeter that can beep | 1 | **Not optional.** It finds a wrong wire before the power does |
 | A Mac or Linux computer | 1 | You read the test on it. We used a Mac. Nobody has tried Windows |
@@ -307,6 +308,18 @@ The same command as in step 18 now shows one line a second. `codec found, ready`
 
 > It says `The sound board stopped answering`? A wire is loose. Unplug USB before you touch it.
 
+## Plug it into Clank
+
+1. Take the cable that worked on your computer. Another one may only charge, and then nothing shows up.
+2. Plug it into the **Pico** and straight into one of Clank's USB sockets, not into a hub. Never into the sound board's POWER socket.
+3. Unplug any other USB microphone or speaker.
+4. Log in and run `cd clank && deploy/setup.sh && sudo reboot` once, so he uses it.
+5. Say "Hey Clank, tell me a joke."
+
+Too quiet? Say "Set your volume to 100." This speaker is small.
+
+> Nothing happens? Look at the cable first: is it the same one, and is it in the Pico?
+
 ## Put both boards in the holder
 
 Print [holder.3mf](holder.3mf) in PETG, flat side down, as the file opens. It was made for a Bambu P1S, like
@@ -343,7 +356,16 @@ If you see the white sockets from the Pico's side, turn the board over:
 
 On the base, this holder takes the place of the sound board holder and the fuse tray in
 [step 14](../build-guide/README.md#14-fit-the-ears-and-the-fuse). It uses the same two M2.5 x 6 screws and the same two raised
-bumps on the deck. The fuse goes on its flat front with foam tape. Nobody has closed the base over it yet.
+bumps on the deck. The sound board hides one of the two screw holes, so lift it out first:
+
+![Find the two raised posts on the deck, then set the holder on them and put in two M2.5 x 6 screws](22-holder-on-the-base.png)
+
+1. Unplug USB. Take out the sound board's two screws and lift it out of its grooves. The wires stay on.
+2. Lay the speaker's wire flat, so nothing pinches it.
+3. Set the holder on the two raised posts. Two M2.5 x 6 screws, just snug.
+4. Put the sound board back, as in step 22, and look at all ten wires.
+
+The fuse goes on the holder's flat front with foam tape. Nobody has closed the base over it yet.
 
 ## The program
 
